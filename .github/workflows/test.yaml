@@ -1,0 +1,66 @@
+name: Test
+
+on:
+  push:
+    branches-ignore:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    outputs:
+      site: ${{ steps.site.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Lint GitHub Actions workflows
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+
+      - name: Check the design document and its README link
+        run: |
+          document=docs/break-squelch-game-design-document.md
+          test -s "$document"
+          grep -Fq "($document)" README.md
+
+      - name: Set up Node.js
+        id: node
+        if: hashFiles('package.json') != ''
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24.x
+          cache: npm
+
+      - name: Test and build the game
+        id: build
+        if: steps.node.outcome == 'success'
+        run: |
+          npm ci
+          npm test
+          npm run build
+          test -s dist/index.html
+
+      - name: Save the tested site
+        id: site
+        if: github.ref == 'refs/heads/vue' && steps.build.outcome == 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: site
+          path: dist/
+          if-no-files-found: error
+
+  deploy:
+    needs: check
+    if: github.ref == 'refs/heads/vue' && needs.check.outputs.site != ''
+    permissions:
+      contents: write
+      pages: write
+    uses: ./.github/workflows/deploy.yaml
