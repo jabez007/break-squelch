@@ -71,6 +71,9 @@ test('from the first fuse to free exploration without a network connection',asyn
   await expect(page.getByText(/Millcross replies/)).toBeVisible()
   await choose(page,'Basin map')
   await expect(log).toContainText('Two-way contact via Alder Ridge')
+  await choose(page,'Close','Traffic desk','Accept request','Receive message')
+  await expect(page.getByRole('textbox',{name:'Copy message'})).toBeFocused()
+  await expect(page.getByText('OFFER SIX SEED BAGS AT LANDING',{exact:true})).toBeVisible()
 })
 
 test('a v1 export starts a guided field repair and independent access on a phone',async ({page}) => {

@@ -130,3 +130,15 @@ test('the direct check updates the existing station and map records',async () =>
   assert.equal(r.last?.reading?.via,false)
   assert.equal(r.last?.minute,r.traffic!.landing.messages[0].received.minute)
 })
+
+test('a receipt cannot come from the wrong channel and an import cannot hide the seed request',async () => {
+  const g = await decode(await readFile('tests/fixtures/traffic-v4.json','utf8'))
+  const r = dispatch(g.region!,seed('ack'))
+  const wrong = structuredClone(r)
+  wrong.traffic!.seeds.messages[0].ack!.khz = 146520
+  await assert.rejects(encode({...g,region:wrong}))
+  const blank = run(g.region!,{request:'landing',op:'accept'})
+  const hidden = structuredClone(blank)
+  hidden.traffic!.seeds = {messages:[],notice:'',errors:0,guided:false,draft:'',round:1}
+  await assert.rejects(encode({...g,region:hidden}))
+})

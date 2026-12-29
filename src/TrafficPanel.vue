@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { ArrowUp, ClipboardList, Headphones, Lightbulb } from '@lucide/vue'
 import { online, type Region } from './region.ts'
 import { assess } from './network.ts'
@@ -23,6 +23,11 @@ const status = ref<HTMLElement>()
 const phaseHeading = ref<HTMLElement>()
 const field = ref<HTMLInputElement>()
 const monitor = ref('')
+// An imported checkpoint can predate discovery of the selected request.
+watch(tickets, next => {
+  if (!next[selected.value].found) selected.value = 'seeds'
+})
+watch([() => props.region.rig,() => props.region.minute], () => { monitor.value = '' })
 const labels = {
   available:'Available', accepted:'Ready to receive', received:'Received', recorded:'Copy verified',
   sent:'Awaiting acknowledgment',complete:'Confirmed',undiscovered:'Off the log',

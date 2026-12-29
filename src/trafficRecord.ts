@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { correspondents, requests, type RequestId } from './trafficContent.ts'
+import { correspondents, frequencies, requests, stationOf, type Correspondent, type RequestId } from './trafficContent.ts'
 
 const minute = z.int().nonnegative()
 const support = z.enum(['independent','guided','feedback'])
@@ -30,8 +30,18 @@ export function sameWords(a:string,b:string) {
   return a.trim().toUpperCase().replace(/\s+/g,' ') === b.trim().toUpperCase().replace(/\s+/g,' ')
 }
 
+// Check recorded endpoints, never today's propagation or listening window.
+function matches(operator:Correspondent,link:Message['received']) {
+  return frequencies(stationOf(operator)).some(c => c.khz === link.khz && c.via === link.via)
+}
+
+function addressed(m:Message) {
+  return matches(m.origin,m.received) && (!m.sent || matches(m.recipient,m.sent))
+    && (!m.ack || matches(m.recipient,m.ack))
+}
+
 function consistent(m:Message, earliest:number, now:number) {
-  if (m.sent && !m.copy || m.ack && !m.sent) return false
+  if (!addressed(m) || (m.sent && !m.copy) || (m.ack && !m.sent)) return false
   if (m.copy && !sameWords(m.content,m.copy.text)) return false
   let previous = earliest
   for (const step of [m.received,m.copy,m.sent,m.ack]) {
@@ -53,13 +63,19 @@ function validExchange(id:RequestId, messages:Message[], start:number, now:numbe
     && back.received.minute === out.ack.minute && consistent(back,out.ack.minute,now)
 }
 
+function validDiscovery(id:RequestId,t:Ticket) {
+  if (requests[id].discovery === 'link') return t.found === 'station log'
+  return t.found !== 'station log'
+}
+
 export function validTicket(id:RequestId,t:Ticket,start:number,now:number) {
+  if (!validDiscovery(id,t)) return false
   if (t.first) {
     const end = t.first.at(-1)?.ack
     if (!end || t.round < 2 || !validExchange(id,t.first,start,now)) return false
     start = end.minute
   } else if (t.round !== 1) return false
-  if (!t.accepted) return !t.messages.length && !t.draft && !t.first
+  if (t.accepted === undefined) return !t.messages.length && !t.draft && !t.first
   if (!t.found || t.accepted < start || t.accepted > now) return false
   return validExchange(id,t.messages,t.accepted,now)
 }
