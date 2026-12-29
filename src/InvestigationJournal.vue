@@ -12,6 +12,9 @@ const emit = defineEmits<{act:[step:Step]}>()
 const first = ref<RecordId>()
 const second = ref<RecordId>()
 const claim = ref<Claim>('storm')
+const titles:Record<Claim,string> = {
+  storm:'Storm damage',silence:'Total radio loss',recovery:'Recovery efforts',restored:'Services restored',
+}
 const chronology = computed(() => [...props.echo.conclusions].sort((a,b) =>
   Number(a.claim === 'recovery') - Number(b.claim === 'recovery')))
 const labels = {feedback:'Feedback-assisted',guided:'Guided',independent:'Independent'}
@@ -32,7 +35,7 @@ function link() {
     <p v-if="editable && !echo.records.some(r => r.id === 'clue.e08')">Use the packet bench at Bellweather to locate and file the missing dispatch before drawing conclusions.</p>
     <form v-else-if="editable" @submit.prevent="link">
       <label>Working claim
-        <select v-model="claim"><option v-for="(text,id) in claims" :key="id" :value="id">{{ text }}</option></select>
+        <select v-model="claim"><option v-for="(text,id) in titles" :key="id" :value="id">{{ text }}</option></select>
       </label>
       <p>{{ claims[claim] }}</p>
       <label>First record<select v-model="first" required>
@@ -54,10 +57,10 @@ function link() {
       <small>{{ r.limit }}</small>
     </section>
     <h3>Receiver practice · {{ curriculum }}</h3>
-    <template v-for="(task,id) in echo.skills" :key="id">
-      <section v-if="task.success || task.observation" class="finding">
-        <strong class="live">{{ tasks[id].group }} · {{ task.success ? labels[task.success.support] : 'Observation' }}</strong>
-        <p>{{ tasks[id].title }} · {{ task.success?.note ?? task.observation }}</p>
+    <template v-for="(task,id) in { ...echo.skills, home:echo.home?.record }" :key="id">
+      <section v-if="task?.success || task?.observation" class="finding">
+        <strong class="live">{{ id === 'home' ? 'T7B' : tasks[id].group }} · {{ task.success ? labels[task.success.support] : 'Observation' }}</strong>
+        <p>{{ id === 'home' ? 'Northlight check' : tasks[id].title }} · {{ task.success?.note ?? task.observation }}</p>
         <span v-if="task.success" class="mono">{{ localTime(task.success.minute) }}</span>
       </section>
     </template>

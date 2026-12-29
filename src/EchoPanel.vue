@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { Check, MapPin, Truck, Archive, Radio, Satellite, NotebookPen } from '@lucide/vue'
+import { newCheck } from './homeCheck.ts'
 import { localTime } from './schedule.ts'
 import { readyToReturn, type Echo } from './echoRecord.ts'
 import { tasks } from './echoPractice.ts'
@@ -11,7 +12,8 @@ import EchoBench from './EchoBench.vue'
 const props = defineProps<{echo:Echo,minute:number}>()
 const emit = defineEmits<{act:[step:Step]}>()
 const away = computed(() => props.echo.view === 'archive')
-const tab = ref<'site'|'packet'|'pass'|'notes'>('site')
+const home = computed(() => props.echo.home ?? newCheck())
+const tab = ref<'site'|'packet'|'pass'|'notes'|'check'>('site')
 const showNotice = ref(false)
 const notice = computed(() => showNotice.value ? props.echo.notice : '')
 const goals = computed(() => [
@@ -54,6 +56,7 @@ async function act(step:Step) {
             <button :aria-pressed="tab==='packet'" @click="select('packet')"><Radio /> Packet bench</button>
             <button :aria-pressed="tab==='pass'" @click="select('pass')"><Satellite /> Satellite trainer</button>
           </template>
+          <button v-if="echo.completedAt && !away" :aria-pressed="tab==='check'" @click="select('check')">Northlight check</button>
           <button :aria-pressed="tab==='notes'" @click="select('notes')"><NotebookPen /> Investigation journal</button>
         </div>
         <div class="rule"></div>
@@ -69,13 +72,27 @@ async function act(step:Step) {
           </template>
           <template v-else>
             <h2 class="speaker">Ev Calder <span>Northlight</span></h2>
-            <p>“Rowan says Imani Bell kept the dispatch boxes at Bellweather. I have my log from the storm. Maybe we can work out who was still on the air.”</p>
+            <p v-if="echo.completedAt">“We were still answering Quarry three days in. I couldn't see that whole week until you put the records side by side. Can you check the noise on the dock?”</p>
+            <p v-else>“Rowan says Imani Bell kept the dispatch boxes at Bellweather. I have my log from the storm. Maybe we can work out who was still on the air.”</p>
             <div class="actions">
               <button @click="act('log')">Read Ev’s storm log</button>
               <button class="primary" @click="act('visit')"><Truck /> Ride to Bellweather · 45 min</button>
             </div>
           </template>
           <p id="field-result" tabindex="-1" role="status" class="feedback">{{ notice }}</p>
+        </template>
+        <template v-else-if="tab==='check'">
+          <h2>Northlight · Dock receiver</h2>
+          <p>The test frame breaks up at the bench. The decoder is already set to 1200 baud. Measure the starting noise, investigate the equipment here and document a working setup.</p>
+          <p class="mono">Original noise {{ home.baseline ?? '…' }} dBm · Current reading {{ home.reading ?? '…' }} dBm</p>
+          <div class="actions">
+            <button :aria-pressed="home.lamp" @click="act({home:'lamp'})">Work light {{ home.lamp ? 'on' : 'off' }}</button>
+            <button :aria-pressed="home.battery" @click="act({home:'battery'})">Battery power</button>
+            <button :aria-pressed="home.remote" @click="act({home:'remote'})">Move pickup away</button>
+            <button @click="act({home:'measure'})">Measure dock noise</button>
+            <button class="primary" @click="act({home:'decode'})">Check test frame</button>
+          </div>
+          <p role="status" class="feedback">{{ notice }}</p>
         </template>
         <InvestigationJournal v-else-if="tab==='notes'" :echo="echo" :notice="notice" editable @act="act" />
         <EchoBench v-else :echo="echo" :satellite="tab==='pass'" :notice="notice" @act="act" />
@@ -95,6 +112,7 @@ async function act(step:Step) {
             <i><Check v-if="goal.done" /></i><span><span v-if="goal.done" class="sr">Done · </span>{{ goal.title }}</span>
           </li>
         </ol>
+        <p v-if="echo.completedAt && !away" class="live">{{ home.record.success ? 'Dock check logged.' : 'Optional work · Northlight check' }}</p>
         <p class="mono">You can leave and return. The kit and all filed records travel with you. Hints count as guidance on the indicated task.</p>
       </section>
     </aside>

@@ -1,3 +1,4 @@
+import { homeCheck } from './homeCheck.ts'
 import { z } from 'zod'
 import { archiveEntry, conclusion, validConclusion } from './investigation.ts'
 import { skills } from './echoPractice.ts'
@@ -12,7 +13,7 @@ export const echoRecord = z.strictObject({
   }),
   baseline:z.number().optional(),index:z.int().min(0).max(endOfPass),
   khz:z.int().min(center-10).max(center+10).multipleOf(5),
-  skills,notice:z.string().max(360),
+  home:homeCheck.optional(),skills,notice:z.string().max(360),
   records:z.array(archiveEntry).max(5),conclusions:z.array(conclusion).max(2),
 })
 export type Echo = z.infer<typeof echoRecord>
@@ -66,6 +67,9 @@ export function validEcho(r:Region) {
   const e = r.echo
   if (!e) return true
   if (!validTrip(r,e)) return false
+  if (e.home && !e.completedAt) return false
+  const transfer = e.home?.record.success
+  if (transfer && (transfer.minute < e.completedAt! || transfer.minute > r.minute || e.home?.baseline === undefined)) return false
   const end = e.completedAt ?? r.minute
   if (!validSources(e,r.minute) || !validWork(e,end)) return false
   if (new Set(e.conclusions.map(item => item.claim)).size !== e.conclusions.length) return false

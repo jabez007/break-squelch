@@ -7,10 +7,10 @@ export interface Receiver {
   attenuator:boolean
 }
 
-export function meter(rig:Receiver) {
+export function meter(rig:Receiver,interfering = !rig.battery) {
   const signal = -95 - (rig.attenuator ? 20 : 0)
   const interference = -101 - (rig.remote ? 15 : 0) - (rig.attenuator ? 20 : 0)
-  const noise = rig.battery ? -120 : 10 * Math.log10(10 ** (interference / 10) + 10 ** -12)
+  const noise = !interfering ? -120 : 10 * Math.log10(10 ** (interference / 10) + 10 ** -12)
   return {signal,noise:Math.round(noise),snr:Math.round(signal - noise)}
 }
 
@@ -20,8 +20,8 @@ function sum(bytes:Uint8Array) {
 
 // One repeatable bit error in a marginal frame. The teaching checksum detects it,
 // but does not reconstruct missing words or implement AX.25 framing.
-export function packet(rig:Receiver,text:string) {
-  const reading = meter(rig)
+export function packet(rig:Receiver,text:string,interfering = !rig.battery) {
+  const reading = meter(rig,interfering)
   const bytes = new TextEncoder().encode(text)
   const expected = sum(bytes)
   if (reading.snr < 6) return {...reading,expected,result:'weak',check:null} as const

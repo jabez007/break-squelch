@@ -1,3 +1,4 @@
+import { checkAtHome, newCheck, type HomeAction } from './homeCheck.ts'
 import { exchangeTime, readyToReturn, type Echo } from './echoRecord.ts'
 import { collect, compare, claims, type Claim, type RecordId } from './investigation.ts'
 import { beacon, center, endOfPass, meter, packet, pass } from './echoRadio.ts'
@@ -8,7 +9,7 @@ import { refreshStation } from './traffic.ts'
 type Bench = 'measure'|'battery'|'remote'|'attenuator'|'decode'|'listen'|'next'|'reset'
   | {baud:300|1200} | {khz:number} | {help:Task}
 export type Step = 'open'|'close'|'visit'|'return'|'log'|'ledger'|'kit'|'file'|'live'|'copy'
-  | Bench | {claim:Claim,links:[RecordId,RecordId]}
+  | Bench | {home:HomeAction} | {claim:Claim,links:[RecordId,RecordId]}
 
 function start(started:number):Echo {
   const task = () => ({guided:false,missed:false})
@@ -43,14 +44,21 @@ function measure(e:Echo,minute:number) {
   const task = e.skills.interference
   const note = 'Signal ' + signal + ' dBm · Noise ' + noise + ' dBm · S/N ' + snr + ' dB.'
   observe(task,note)
-  if (e.receiver.attenuator) return note + ' Bypass the attenuator for a comparable reading.'
+  if (e.receiver.attenuator) return note + ' Input attenuated. Keep both measurements at the same input gain.'
   if (!e.receiver.battery && !e.receiver.remote) {
     e.baseline ??= noise
     return note + ' Baseline recorded at the bench.'
   }
-  if (e.baseline === undefined) return note + ' Compare with the converter running and pickup nearby.'
+  if (e.baseline === undefined) {
+    observe(task,note,true)
+    return note + ' Compare with the converter running and pickup nearby.'
+  }
   const change = e.baseline - noise
   if (change <= 0) return note
+  if (e.receiver.battery && e.receiver.remote) {
+    observe(task,note,true)
+    return note + ' Two settings changed. Isolate one change to identify its effect.'
+  }
   const method = e.receiver.battery ? 'battery power' : 'pickup separation'
   const result = 'Noise fell ' + change + ' dB with ' + method + '. ' + note
   demonstrate(task,result,minute)
@@ -115,6 +123,7 @@ function bench(e:Echo,step:Bench,minute:number) {
 }
 
 function archive(e:Echo,step:'kit'|'ledger'|'file'|'live'|'copy',minute:number) {
+  if (e.view !== 'archive') return
   if (step === 'kit') {
     e.kit = true
     e.notice = 'Recovered a portable receiver, packet decoder and satellite trainer.'
@@ -137,6 +146,10 @@ function travel(e:Echo,minute:number) {
 }
 
 function work(e:Echo,step:Exclude<Step,'open'|'close'|'visit'|'return'>,minute:number) {
+  if (typeof step === 'object' && 'home' in step) {
+    if (e.completedAt && e.view === 'shack') e.notice = checkAtHome(e.home ??= newCheck(),step.home,minute)
+    return
+  }
   if (typeof step === 'object' && 'claim' in step) {
     e.notice = link(e,step,minute)
     return
@@ -144,7 +157,7 @@ function work(e:Echo,step:Exclude<Step,'open'|'close'|'visit'|'return'>,minute:n
   switch (step) {
     case 'log': if (e.view === 'shack') recover(e,'clue.e09',minute); break
     case 'kit': case 'ledger': case 'live': case 'copy': case 'file':
-      if (e.view === 'archive') archive(e,step,minute)
+      archive(e,step,minute)
       break
     default: if (e.kit) e.notice = bench(e,step,minute)
   }

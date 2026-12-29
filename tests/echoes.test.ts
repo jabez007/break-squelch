@@ -77,3 +77,41 @@ test('old readings are snapshots and an import cannot invent independent sources
   e.conclusions = []
   await assert.rejects(encode({...g,region}))
 })
+
+test('the Northlight check needs fresh measurements and a different noise remedy',async () => {
+  const g = await saved()
+  const finished = run(complete(g.region!),'open','log',...field,...finish,'open')
+  const baseline = run(finished,{home:'measure'})
+  const battery = run(baseline,{home:'battery'},{home:'measure'},{home:'decode'})
+  assert.match(battery.echo!.notice,/rejected/)
+  assert.equal(battery.echo!.home!.record.success,undefined)
+  const remote = run(battery,{home:'remote'},{home:'measure'},{home:'decode'})
+  assert.equal(remote.echo!.home!.record.success?.support,'feedback')
+  const lamp = run(baseline,{home:'lamp'},{home:'measure'},{home:'decode'})
+  assert.equal(lamp.echo!.home!.record.success?.support,'independent')
+  assert.deepEqual(lamp.echo!.conclusions,finished.echo!.conclusions)
+  assert.deepEqual(lamp.echo!.skills,finished.echo!.skills)
+  assert.deepEqual((await decode(await encode({...g,region:lamp}))).region,lamp)
+})
+
+test('two simultaneous changes cannot isolate the cause and a retry keeps its support level',async () => {
+  const g = await saved()
+  const start = run(complete(g.region!),'open','visit','kit','measure','remote','battery','measure')
+  assert.match(start.echo!.notice,/Two settings/)
+  assert.equal(start.echo!.skills.interference.success,undefined)
+  const fixed = run(start,'remote','measure')
+  assert.equal(fixed.echo!.skills.interference.success?.support,'feedback')
+  const again = run(fixed,{help:'interference'},'measure')
+  assert.deepEqual(again.echo!.skills.interference.success,fixed.echo!.skills.interference.success)
+})
+
+test('practice traffic keeps the first receipt and cannot reset Bellweather',async () => {
+  const g = await saved()
+  const r = run(complete(g.region!),'open','log',...field,...finish)
+  const practice = dispatch(dispatch(r,'wait'),{request:'seeds',op:'repeat'})
+  assert.equal(practice.traffic!.seeds.round,2)
+  const reopened = journey(practice,'open')
+  assert.equal(reopened.echo!.view,'shack')
+  assert.deepEqual(reopened.echo!.conclusions,r.echo!.conclusions)
+  assert.deepEqual((await decode(await encode({...g,region:reopened}))).region,reopened)
+})

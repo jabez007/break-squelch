@@ -7,7 +7,7 @@ export const tasks = {
   depart:{group:'T8B',title:'Copy the receding beacon',hint:'Try minute 7 with the receiver 10 kHz below the nominal channel.'},
 }
 export type Task = keyof typeof tasks
-const activity = z.strictObject({
+export const activity = z.strictObject({
   guided:z.boolean(),missed:z.boolean(),
   observation:z.string().max(240).optional(),
   success:z.strictObject({
