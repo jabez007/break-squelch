@@ -2,16 +2,20 @@
 import { computed, ref, onUnmounted, watch } from 'vue'
 import { Radio, Minus, Plus, Headphones, Mic, Volume2, VolumeX, NotebookPen } from '@lucide/vue'
 import { low, high, mhz, strength, receive } from './radio.ts'
+import { acknowledgement, identify, report } from './story.ts'
+import { clockTime, localTime, nextChange, onAir } from './schedule.ts'
 import type { Command, Game } from './game.ts'
 
 const props = defineProps<{ game: Game }>()
 const emit = defineEmits<{ act: [action: Command] }>()
 const dial = computed(() => props.game.radio)
-const signal = computed(() => receive(dial.value))
+const signal = computed(() => receive(dial.value, props.game.minute))
+const active = computed(() => onAir(props.game.minute))
+const change = computed(() => nextChange(props.game.minute))
 const bars = Array.from({ length: (high - low) / 5 + 1 }, (_, i) => low + i * 5)
 const text = computed(() => {
   if (!dial.value.listening) return 'Listen to check the signal at this frequency.'
-  if (props.game.called) return 'Pine Ridge, this is Alder Lookout. Good to hear you! How do you read me? Over.'
+  if (props.game.called) return acknowledgement
   return signal.value.text
 })
 
@@ -56,6 +60,15 @@ onUnmounted(() => audio?.close())
         <Volume2 v-if="sound" /><VolumeX v-else /> {{ audioError ? 'Audio unavailable' : 'Hiss' }}
       </button>
     </div>
+    <div class="row schedule">
+      <div>
+        <div class="mono">{{ localTime(game.minute) }}</div>
+        <span>{{ active ? 'Calling window closes' : 'Next calling window' }} at {{ clockTime(change) }}</span>
+      </div>
+      <button @click="emit('act', 'wait')" :class="{primary: !active}">
+        {{ active ? 'Wait ' + (change - game.minute) + ' minutes' : 'Skip to next window' }}
+      </button>
+    </div>
     <div class="display mono">
       <div class="row">
         <strong>{{ mhz(dial.khz) }} <small>MHz</small></strong>
@@ -64,7 +77,7 @@ onUnmounted(() => audio?.close())
       <div class="spectrum" aria-hidden="true">
         <button v-for="f in bars" :key="f" tabindex="-1" :class="{ tuned: dial.khz === f }"
                 :title="mhz(f) + ' MHz'" @click="emit('act', { khz: f })">
-          <i :style="{ height: strength(f) * 10 + '%' }"></i>
+          <i :style="{ height: strength(f, game.minute) * 10 + '%' }"></i>
         </button>
       </div>
       <div class="row"><span>{{ mhz(low) }}</span><span>146.500</span><span>{{ mhz(high) }}</span></div>
@@ -95,10 +108,10 @@ onUnmounted(() => audio?.close())
         <h3>{{ game.called ? 'Give a signal report' : 'Transmit a reply' }}</h3>
         <div v-if="!game.called" class="actions">
           <button @click="emit('act', 'anonymous')">Hello? Anyone there?</button>
-          <button @click="emit('act', 'identify')">Alder Lookout, this is Pine Ridge. Over.</button>
+          <button @click="emit('act', 'identify')">{{ identify }}</button>
         </div>
         <div v-else class="actions">
-          <button @click="emit('act', 'report')">Loud and clear. Pine Ridge out.</button>
+          <button @click="emit('act', 'report')">{{ report }}</button>
           <button @click="emit('act', 'unclear')">Unreadable. Say again.</button>
         </div>
       </template>

@@ -57,6 +57,10 @@ aside { gap:18px }
 .speech p { font-size:clamp(18px,1.5vw,21px); max-width:69ch; margin-top:13px }
 .actions { gap:12px; flex-wrap:wrap }
 .speech .actions { margin-top:26px }
+.incoming { padding-bottom:18px; margin-bottom:18px; border-bottom:1px solid var(--line) }
+.incoming .speaker { color:var(--green) }
+.entry p { white-space:pre-line }
+.entry .mono { margin-top:6px; color:var(--muted) }
 .speech button { font-size:17px; min-height:48px; padding-inline:20px }
 .mission,.status { padding:24px 26px }
 .mission { flex:1; display:flex; flex-direction:column; background:linear-gradient(150deg,#212e38, var(--panel) 42%) }
@@ -99,7 +103,7 @@ dialog p { margin:12px 0 18px }
   .scene { aspect-ratio:1.48; }
   .scene div { top:8px; font-size:11px; padding:4px 6px }
   .location { left:8px }
-  .time { right:8px }
+  .time { right:8px; top:auto; bottom:8px }
   .speech,.instrument { padding:17px }
   .actions button { flex:1 1 auto }
   aside { grid-template-columns:1fr }

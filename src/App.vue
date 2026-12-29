@@ -12,7 +12,8 @@ import BenchPanel from './BenchPanel.vue'
 import RadioPanel from './RadioPanel.vue'
 import { practice } from './learning.ts'
 import { circuit } from './bench.ts'
-import { channel, mhz, message } from './radio.ts'
+import { headings, routeRequest } from './story.ts'
+import { localTime } from './schedule.ts'
 import depot from './art/depot.png'
 import shack from './art/shack.png'
 
@@ -21,6 +22,7 @@ const { offline, install } = useOffline()
 const production = import.meta.env.PROD
 const dialog = ref<HTMLDialogElement>()
 const panel = ref('')
+const account = computed(() => game.value.evidence.find(e => e.id === 'clue.e01'))
 const record = computed(() => practice(game.value))
 const powered = computed(() => game.value.bench.fixed && game.value.bench.on)
 function open(title: string) {
@@ -53,15 +55,19 @@ function restore(next = newGame()) {
   <main class="wrap">
     <article>
       <div v-if="[0,5,7].includes(game.step) && !game.testing" class="scene">
-        <img v-if="game.away" :src="depot" alt="A trail leads through the pines to a signal hut and a tool case.">
-        <img v-else :src="shack" alt="Mara sits by a radio overlooking the forest and a distant tower at sunset.">
-        <div class="location"><MapPin /> {{ game.away ? 'West Ridge Hut' : 'Pine Ridge Shack' }}</div>
-        <div class="time"><Sunset /> Day 1 &nbsp; {{ game.step === 7 ? '19:25' : game.away ? '19:05' : game.step === 5 ? '18:50' : '18:40' }}</div>
+        <img v-if="game.away" :src="depot" alt="A trail leads through the pines to Larch Depot and a tool case.">
+        <img v-else :src="shack" alt="Ev Calder sits by a radio overlooking the forest and a distant tower at sunset.">
+        <div class="location"><MapPin /> {{ game.away ? 'Larch Depot' : 'Northlight Shack' }}</div>
+        <div class="time"><Sunset /> {{ localTime(game.minute) }}</div>
       </div>
       <RadioPanel v-else-if="[3,4,6].includes(game.step)" :game="game" @act="act" />
       <BenchPanel v-else :bench="game.testing ? game.field : game.bench" @operate="act({ bench: $event })" @done="act('continue')" />
       <section class="speech">
-        <div class="speaker"><AudioLines /> {{ game.away ? 'Field notes' : 'Mara' }} <span>{{ game.away ? 'West Ridge' : 'Station mentor' }}</span></div>
+        <div v-if="game.step === 7" class="incoming">
+          <div class="speaker"><Radio /> Rowan Hale <span>Millcross</span></div>
+          <p aria-live="polite">{{ account?.text || routeRequest }}</p>
+        </div>
+        <div class="speaker"><AudioLines /> {{ game.away ? 'Field notes' : 'Ev Calder' }} <span>{{ game.away ? 'Larch Depot' : 'Station mentor' }}</span></div>
         <p aria-live="polite">{{ mentor(game) }}</p>
         <div v-if="game.step === 0" class="actions">
           <button class="primary" @click="act('start')">Inspect the circuit <ArrowRight /></button>
@@ -69,7 +75,7 @@ function restore(next = newGame()) {
         </div>
         <div v-if="game.step === 5" class="actions">
           <button v-if="!game.packed" class="primary" @click="act('pack')">Pack meter and spares</button>
-          <button v-else-if="!game.away" class="primary" @click="act('travel')">Hike to West Ridge <ArrowRight /></button>
+          <button v-else-if="!game.away" class="primary" @click="act('travel')">Ride to Larch Depot <ArrowRight /></button>
           <template v-else>
             <button v-if="!game.testing && !circuit(game.field).amps" class="primary" @click="act('test')">Inspect the tester</button>
             <button v-else-if="!game.testing && !game.microphone" class="primary" @click="act('take')">Take microphone</button>
@@ -77,7 +83,8 @@ function restore(next = newGame()) {
           </template>
         </div>
         <div v-if="game.step === 7" class="actions">
-          <button class="primary" @click="open('Logbook')"><NotebookPen /> Review contact</button>
+          <button v-if="!account" class="primary" @click="act('ask-rowan')">Ask Rowan about the Silence</button>
+          <button :class="{ primary: account }" @click="open('Logbook')"><NotebookPen /> Review contact</button>
           <button @click="open('Restart mission?')">Play again</button>
         </div>
       </section>
@@ -120,23 +127,20 @@ function restore(next = newGame()) {
       <h3>Finding a voice</h3>
       <p>Frequency tells you where to listen. One step here is 5 kHz, or 0.005 MHz. Peaks show relative signal strength. You can also use the arrow keys on the tuning slider.</p>
       <p>FM carries sound in frequency changes. AM uses amplitude changes. Use the matching mode and set squelch at or below the signal level to hear it.</p>
+      <p>Millcross listens for ten minutes every half hour, starting at 20 and 50 minutes past the hour. Use the wait button to advance local time. A missed call will repeat.</p>
       <h3>Making a call</h3>
       <p>Listen for an invitation, name the station you want, then give your own ID. Report how clearly you hear them. These fictional IDs and channels are for simulation only.</p>
     </template>
     <template v-else-if="panel === 'Logbook'">
-      <h3>Day 1 · Pine Ridge</h3>
-      <p v-if="!game.step">A silent receiver and an operator named Mara.</p>
-      <p v-else>Mara and I checked the station supply.</p>
-      <template v-if="game.step >= 5">
-        <h3>18:50 · {{ mhz(channel) }} MHz FM</h3>
-        <p>Alder Lookout, unconfirmed witness account.</p>
-        <blockquote>{{ message }}</blockquote>
-      </template>
-      <p v-if="game.microphone">Recovered a working microphone at West Ridge.</p>
-      <template v-if="game.step === 7">
-        <h3>19:25 · First contact</h3>
-        <p>Pine Ridge called Alder Lookout on {{ mhz(game.radio.khz) }} MHz FM, two meters. Report sent: loud and clear.</p>
-      </template>
+      <h3>Northlight station log</h3>
+      <p v-if="!game.evidence.length">Ev has handed me a silent receiver. No measurements recorded yet.</p>
+      <section v-for="item in game.evidence" :key="item.id" class="entry">
+        <h3>{{ headings[item.id] }}</h3>
+        <div class="mono">{{ localTime(item.minute) }} · {{ item.source }}</div>
+        <p>{{ item.text }}</p>
+        <p v-if="item.id === 'clue.e01'" class="feedback">This account concerns one receiver in Millcross. We have no independent confirmation.</p>
+      </section>
+      <p v-if="game.microphone">Recovered a working microphone at Larch Depot.</p>
       <h3 v-if="record.length">Practice record</h3>
       <p v-for="entry in record" :key="entry.group">
         <span class="mono live">{{ entry.group }}</span> · {{ entry.note }}

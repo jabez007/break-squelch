@@ -2,14 +2,15 @@
 
 The world went silent. Find out why.
 
-In **First Contact**, Mara's receiver has gone quiet. Trace the fault at
-her workbench, search the band for a voice, and hike to West Ridge for
+In **First Contact**, Ev Calder's receiver has gone quiet. Trace the fault at
+her workbench, search the band for a voice, and ride to Larch Depot for
 the equipment you need to reply.
 
-This playable slice explores one evening in the valley. The
+The story opens at Northlight Shack eleven months into the Silence. The
 [game design document](docs/break-squelch-game-design-document.md)
 proposes a larger campaign. The chapter plan, technology choices, and
-expedition format remain open. So does the cause of the Silence.
+expedition format remain open. The [draft world and narrative bible](docs/break-squelch-world-and-narrative-bible.md)
+contains campaign spoilers and proposed explanations for the Silence.
 
 ## Play locally
 
@@ -30,7 +31,10 @@ resume. For development, `npm run dev` serves the game without offline caching.
 - Tap the spectrum or use the tuning slider. The arrow keys change frequency
   in 5 kHz steps. Select **Listen** to read what comes through. The optional
   hiss models receiver noise. The dialogue uses text throughout.
+- Millcross calls for ten minutes every half hour. Use **Skip to next window**
+  to advance simulated time. You never need to wait in real time.
 - Check the logbook for frequencies, witness accounts, and practice records.
+  Ask Rowan about the Silence after you make contact to record their account.
   The simulation uses fictional station IDs and never transmits radio signals.
 
 ### Keep a backup
@@ -40,6 +44,10 @@ checkpoint. In **Settings**, choose **Export save** before clearing site
 data or changing devices. To load a file, choose **Import save**, review
 the mission step, and confirm replacement.
 
+Earlier saves keep their mission progress. The original format did not store
+transcripts, so imported calls appear as summaries. New saves preserve
+the words you heard and the local time of each observation.
+
 If another tab saves first, this tab stops saving. Export any progress you
 want to keep before reloading. The same advice applies when the browser
 blocks local storage.
@@ -47,9 +55,9 @@ blocks local storage.
 ## Simulation limits
 
 The [workbench](src/bench.ts) models an ideal DC source, a series break,
-and a resistive load. The [receiver](src/radio.ts) models two fixed signals
-with a relative strength scale, a tuning response, mode matching, and a
-squelch threshold. It does not predict real coverage.
+and a resistive load. The [receiver](src/radio.ts) models a continuous beacon
+and a scheduled voice signal with a relative strength scale, a tuning
+response, mode matching, and a squelch threshold. It does not predict real coverage.
 
 The [practice record](src/learning.ts) maps observations to selected
 Technician groups in the design document. It records predictions and hints

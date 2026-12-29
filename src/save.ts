@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import type { Game } from './game.ts'
+import { entry, ids, type Entry } from './story.ts'
+import { arrival, firstCall, onAir } from './schedule.ts'
 import { high, low, receive } from './radio.ts'
 
 export const maxBytes = 16384
@@ -14,7 +16,7 @@ function bench(fault: 'Lead' | 'Fuse', supply: number) {
   }).refine(b => (!b.fixed || b.diagnosed) && (!b.prediction || b.fixed))
 }
 
-const schema = z.strictObject({
+const original = z.strictObject({
   step: z.int().min(0).max(7), asked: flag,
   bench: bench('Fuse', 12), field: bench('Lead', 9),
   radio: z.strictObject({
@@ -37,7 +39,42 @@ const schema = z.strictObject({
   return g.step !== 7 || g.called
 })
 
-async function checksum(game: Game) {
+type Original = z.infer<typeof original>
+const minute = z.int().min(arrival).max(100_000_000)
+const record = z.strictObject({
+  id: z.enum(ids), minute, source: z.string().min(1).max(100), text: z.string().min(1).max(500),
+})
+
+function validJournal(g: Game) {
+  const count = g.step < 2 ? 0 : g.step < 5 ? 1 : g.step < 7 ? 2 : 3
+  if (g.evidence.length !== count && !(g.step === 7 && g.evidence.length === 4)) return false
+  if (g.called && !receive(g.radio, g.minute).readable) return false
+  return g.evidence.every((item, i) =>
+    item.id === ids[i] && item.minute <= g.minute &&
+    (i === 0 || (item.minute >= g.evidence[i - 1].minute && onAir(item.minute)))
+  )
+}
+
+const schema = original.safeExtend({ minute, evidence: z.array(record).max(ids.length) }).refine(validJournal)
+
+// Version 1 saved milestones but no transcript. Preserve the observed actions
+// without attributing new dialogue or testimony to an earlier playthrough.
+function migrate(old: Original): Game {
+  const evidence: Entry[] = []
+  if (old.bench.diagnosed) evidence.push(entry('clue.e02', arrival))
+  if (old.step >= 5) evidence.push({
+    ...entry('observation.millcross.first-reception', firstCall),
+    text: 'Voice received. The original save did not include a transcript.',
+  })
+  const contactTime = 19 * 60 + 25
+  if (old.step === 7) evidence.push({
+    ...entry('clue.e03', contactTime), text: 'Two-way contact. Signal report sent loud and clear.',
+  })
+  const time = old.step >= 6 ? contactTime : old.away ? firstCall + 15 : old.step >= 3 ? firstCall : arrival
+  return { ...old, minute: time, evidence, feedback: '' }
+}
+
+async function checksum(game: Original) {
   const bytes = new TextEncoder().encode(JSON.stringify(game))
   const digest = await crypto.subtle.digest('SHA-256', bytes)
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2,'0')).join('')
@@ -45,14 +82,16 @@ async function checksum(game: Game) {
 
 export async function encode(snapshot: Game) {
   const game = schema.parse(snapshot)
-  return JSON.stringify({ mission: 'first-contact', version: 1, game, checksum: await checksum(game) })
+  return JSON.stringify({ mission: 'first-contact', version: 2, game, checksum: await checksum(game) })
 }
 
 export async function decode(raw: string): Promise<Game> {
   if (typeof raw !== 'string' || raw.length > maxBytes) throw Error('Invalid save size')
-  const save = z.strictObject({
-    mission: z.literal('first-contact'), version: z.literal(1), game: schema, checksum: z.string(),
-  }).parse(JSON.parse(raw))
+  const header = { mission: z.literal('first-contact'), checksum: z.string() }
+  const save = z.discriminatedUnion('version', [
+    z.strictObject({ ...header, version: z.literal(1), game: original }),
+    z.strictObject({ ...header, version: z.literal(2), game: schema }),
+  ]).parse(JSON.parse(raw))
   if (save.checksum !== await checksum(save.game)) throw Error('Invalid checksum')
-  return save.game
+  return save.version === 1 ? schema.parse(migrate(save.game)) : save.game
 }
