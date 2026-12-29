@@ -1,5 +1,5 @@
 import { localTime } from './schedule.ts'
-import { assess, initialRig, nextWindow, type Rig, type Location } from './network.ts'
+import { assess, initialRig, nextWindow, type Rig, type Location, type Assessment } from './network.ts'
 import { circuit, newController, repair, type Controller, type Repair } from './controller.ts'
 import { operate, startBench, type Bench, type BenchAction } from './bench.ts'
 
@@ -11,6 +11,8 @@ interface Attempt {
   site: Location
   online: boolean
   support: Support
+  // Version 2 recorded the equipment and time but no receiver readings.
+  reading?: Pick<Assessment,'station' | 'via' | 'reason'> & { dbm:number, obstruction:number }
 }
 
 export interface Region {
@@ -46,18 +48,18 @@ export function online(r: Region) {
   return circuit(r.controller).amps > 0
 }
 
-export function result(attempt: Attempt) {
-  return assess(attempt.rig, attempt.site, attempt.minute, attempt.online)
-}
-
 function support(task: {guided:boolean, missed:boolean}): Support {
   if (task.guided) return 'guided'
   return task.missed ? 'feedback' : 'independent'
 }
 
 function call(r: Region): Region {
-  const last = { rig:r.rig, minute:r.minute, site:r.site, online:online(r), support:support(r) }
-  const signal = result(last)
+  const signal = assess(r.rig,r.site,r.minute,online(r))
+  const {station, via, reason, down} = signal
+  const last = {
+    rig:r.rig, minute:r.minute, site:r.site, online:signal.online, support:support(r),
+    reading:{station, via, reason, dbm:down.dbm, obstruction:down.obstruction},
+  }
   const next = {...r, last}
   if (signal.station !== 'Riverbend' || !signal.active) return next
   if (signal.reason === 'contact') {
@@ -126,9 +128,10 @@ export function regionalPractice(r: Region): Observation[] {
       + p.before.toFixed(1) + ' to ' + p.after.toFixed(1) + ' dBm.'})
   }
   if (r.trial) {
-    const {down} = result(r.trial)
-    log.push({group:'T3C', note:'Tested the direct path from ' + r.trial.site + '. Terrain loss was '
-      + down.obstruction.toFixed(1) + ' dB. Estimated received power was ' + down.dbm.toFixed(1) + ' dBm.'})
+    const {site,reading} = r.trial
+    const measurements = reading ? ' Terrain loss was ' + reading.obstruction.toFixed(1)
+      + ' dB. Estimated received power was ' + reading.dbm.toFixed(1) + ' dBm.' : ''
+    log.push({group:'T3C', note:'Tested the direct path from ' + site + '.' + measurements})
   }
   if (r.direct) log.push({group:'T2A', note:localTime(r.direct.minute) + '. Reached Riverbend on simplex from '
     + r.direct.site + ' with the ' + r.direct.rig.antenna + ' at ' + r.direct.rig.watts + ' W.'})

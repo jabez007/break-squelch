@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { Radio, Clock, Mic, Lightbulb } from '@lucide/vue'
 import { assess, band, channels, nextWindow, type Assessment, type Rig } from './network.ts'
-import { online, result, type Action, type Region } from './region.ts'
+import { online, type Action, type Region } from './region.ts'
 import { mhz } from './radio.ts'
 import { clockTime } from './schedule.ts'
 import PathProfile from './PathProfile.vue'
@@ -11,7 +11,7 @@ const props = defineProps<{ region:Region }>()
 const emit = defineEmits<{ act:[action:Action] }>()
 const rig = computed(() => props.region.rig)
 const signal = computed(() => assess(rig.value, props.region.site, props.region.minute, online(props.region)))
-const last = computed(() => props.region.last && result(props.region.last))
+const last = computed(() => props.region.last?.reading)
 const next = computed(() => clockTime(nextWindow(signal.value.station,props.region.minute)))
 const preview = computed(() => channels.map(channel =>
   assess({...rig.value, khz:channel.khz}, props.region.site, props.region.minute, online(props.region))))
@@ -20,7 +20,7 @@ const tune = (change:Partial<Rig>) => emit('act',{ tune:change })
 function value(event: Event) {
   return (event.target as HTMLInputElement).value
 }
-function explain(s: Assessment) {
+function explain(s: Pick<Assessment,'station' | 'via' | 'reason'>) {
   switch (s.reason) {
     case 'quiet': return s.station + ' is off watch. Advance to the next window.'
     case 'input': return 'This is the repeater input. The relay sends replies on its output.'
@@ -78,9 +78,9 @@ function explain(s: Assessment) {
       <p aria-live="polite" :class="{live:signal.heard}">{{ signal.heard ? signal.station + ' · “Listening for calls. Over.”' : explain(signal) }}</p>
       <button class="primary" @click="emit('act','call')"><Mic /> Make call</button>
     </div>
-    <p v-if="last && region.last" class="response" :class="{live:last.reason==='contact'}" role="status">
+    <p v-if="region.last" class="response" :class="{live:last?.reason==='contact'}" role="status">
       <span class="mono">Last call · {{ clockTime(region.last.minute) }} · {{ mhz(region.last.rig.khz) }} MHz</span>
-      {{ explain(last) }}
+      {{ last ? explain(last) : 'No receiver report was saved for this call.' }}
     </p>
     <div class="row">
       <h2>Path estimate</h2>

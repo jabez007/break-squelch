@@ -75,10 +75,12 @@ Wait for **Saved locally** before leaving. In **Settings**, choose **Export save
 before clearing site data or changing devices. To load a file, choose **Import save**, review
 the mission step, and confirm replacement.
 
-The [save reader](src/save.ts) accepts First Contact version 1 files and
-local checkpoints, including unfinished missions. It verifies their checksum
-before loading them. New writes use version 2. Regional play keeps the original
-station log and stores its own clock, rig, lab, controller and observations.
+The [save reader](src/save.ts) verifies the checksum of each export or local
+checkpoint. It accepts unfinished First Contact saves from version 1 and
+regional saves from version 2. New saves use version 3 and keep the outcome
+and signal readings from each logged call. Version 2 logs retain their
+contacts and omit readings that were never recorded. Changing the terrain
+or listening windows affects new calls and leaves the log intact.
 
 If both checkpoints are unreadable, use **Restart mission** or **Import save**
 in Settings to replace the damaged progress. If a newer version wrote the
