@@ -1,0 +1,55 @@
+export type Part = 'Fuse' | 'Lead'
+export const probes = ['Supply', 'After fuse', 'Load input']
+export type BenchAction = number | Part | 'power' | 'load' | 'fit' | 'hint'
+
+export function startBench(fault: Part) {
+  return {
+    fault, supply: fault === 'Fuse' ? 12 : 9, resistance: 24,
+    on: true, diagnosed: false, fixed: false, assisted: false,
+    measured: [false, false, false], probe: -1, message: '',
+  }
+}
+export type Bench = ReturnType<typeof startBench>
+
+// Series circuit with an ideal source, a grounded resistive load and one open.
+export function circuit(b: Bench) {
+  const source = b.on ? b.supply : 0
+  const middle = !b.fixed && b.fault === 'Fuse' ? 0 : source
+  const load = b.fixed ? source : 0
+  return { volts: [source, middle, load], amps: load / b.resistance }
+}
+
+function diagnose(b: Bench, part: Part) {
+  if (b.diagnosed) return b
+  const i = part === 'Fuse' ? 0 : 1
+  if (!b.on || !b.measured[i] || !b.measured[i + 1]) {
+    return { ...b, assisted: true, message: 'With power on, measure both ends of that part first.' }
+  }
+  if (part !== b.fault) {
+    return { ...b, assisted: true, message: 'Both ends have the same voltage. Find the drop before the load.' }
+  }
+  return { ...b, diagnosed: true, message: 'The full supply voltage drops across the open ' + part.toLowerCase() + '.' }
+}
+
+export function operate(b: Bench, action: BenchAction): Bench {
+  if (typeof action === 'number') {
+    if (!Number.isInteger(action) || !probes[action]) return b
+    const measured = b.measured.map((seen, i) => seen || (i === action && b.on))
+    return { ...b, measured, probe: action, message: b.on ? '' : 'The switch is open. All three points read zero.' }
+  }
+  switch (action) {
+    case 'Lead':
+    case 'Fuse':
+      return diagnose(b, action)
+    case 'power':
+      return { ...b, on: !b.on, probe: -1, measured: [false, false, false], message: '' }
+    case 'load':
+      return { ...b, resistance: b.resistance === 24 ? 48 : 24, message: '' }
+    case 'fit':
+      if (!b.diagnosed || b.fixed) return b
+      if (b.on) return { ...b, message: 'Switch off the simulated supply before changing parts.' }
+      return { ...b, fixed: true, message: 'Circuit connected. Switch on to check the current.' }
+    case 'hint':
+      return { ...b, assisted: true, message: 'Follow the voltage from left to right. The open part sits between the last high reading and the first zero.' }
+  }
+}
