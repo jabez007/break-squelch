@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Radio, Clock, Mic, Lightbulb } from '@lucide/vue'
-import { assess, band, channels, nextWindow, type Assessment, type Rig } from './network.ts'
+import { assess, band, channels, nextWindow, type Rig } from './network.ts'
 import { online, type Action, type Region } from './region.ts'
 import { mhz } from './radio.ts'
 import { clockTime } from './schedule.ts'
+import { explain } from './radioReport.ts'
 import PathProfile from './PathProfile.vue'
 
 const props = defineProps<{ region:Region }>()
@@ -19,22 +20,6 @@ const scale = (khz:number) => (khz - band.low) / (band.high - band.low) * 100 + 
 const tune = (change:Partial<Rig>) => emit('act',{ tune:change })
 function value(event: Event) {
   return (event.target as HTMLInputElement).value
-}
-function explain(s: Pick<Assessment,'station' | 'via' | 'reason'>) {
-  switch (s.reason) {
-    case 'quiet': return s.station + ' is off watch. Advance to the next window.'
-    case 'input': return 'This is the repeater input. The relay sends replies on its output.'
-    case 'detuned': return 'Between channels. Center the dial on a station frequency.'
-    case 'offline': return 'No carrier from Alder. Check the repeater controller at the ridge.'
-    case 'mode': return 'The signal is frequency modulated. The AM detector distorts the audio.'
-    case 'remote': return 'The link between Alder and Riverbend is too weak.'
-    case 'weak-rx': return 'Below the receiver threshold. Check the ridge profile and antenna placement.'
-    case 'muted': return 'Squelch is above the incoming signal. The receiver stays muted.'
-    case 'weak-tx': return 'You can hear them, but your signal is too weak at the other end.'
-    case 'offset': return s.via ? 'Your transmit frequency misses the repeater input.' : 'Simplex uses the same frequency in both directions.'
-    case 'tone': return 'The input frequency is right. The access tone does not match the service plate.'
-    case 'contact': return s.station + ' replies, “We copy you' + (s.via ? ' through Alder' : ' direct') + '. Over.”'
-  }
 }
 </script>
 
