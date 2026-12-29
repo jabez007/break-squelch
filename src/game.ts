@@ -1,3 +1,4 @@
+import type { Region } from './region.ts'
 import { entry, type Entry } from './story.ts'
 import { arrival, firstCall, nextChange, onAir } from './schedule.ts'
 import { adjust, newRadio, receive, type Setting } from './radio.ts'
@@ -16,7 +17,7 @@ export function newGame() {
     microphone: false, connected: false, called: false, coached: false, feedback: '',
   }
 }
-export type Game = ReturnType<typeof newGame>
+export type Game = ReturnType<typeof newGame> & { region?: Region }
 export type Command = 'ask' | 'start' | 'continue' | 'manual' | { bench: BenchAction }
   | Setting | 'wait' | 'ask-rowan' | 'listen' | 'log' | 'pack' | 'travel' | 'test' | 'take' | 'return'
   | 'connect' | 'identify' | 'anonymous' | 'report' | 'unclear'

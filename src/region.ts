@@ -1,0 +1,130 @@
+import { assess, initialRig, nextWindow, type Rig, type Location } from './network.ts'
+import { circuit, newController, repair, type Controller, type Repair } from './controller.ts'
+import { operate, startBench, type Bench, type BenchAction } from './bench.ts'
+
+type Support = 'guided' | 'feedback' | 'independent'
+type Prediction = 'stronger' | 'weaker'
+interface Attempt {
+  rig: Rig
+  minute: number
+  site: Location
+  online: boolean
+  support: Support
+}
+
+export interface Region {
+  minute: number
+  site: Location
+  view: 'radio' | 'repair' | 'lab'
+  rig: Rig
+  lab: Bench
+  controller: Controller
+  guided: boolean
+  missed: boolean
+  prediction: { choice: Prediction, before: number, after: number } | null
+  trial: Attempt | null
+  direct: Attempt | null
+  relay: Attempt | null
+  last: Attempt | null
+  completedAt: number | null
+}
+
+export type Action = Repair | 'travel' | 'radio' | 'workbench' | 'call' | 'wait' | 'reset-lab'
+  | { tune: Partial<Rig> } | { predict: Prediction } | { lab: BenchAction }
+
+export function startRegion(minute: number, lab = startBench('Fuse')): Region {
+  return {
+    minute:nextWindow('Riverbend',minute), site:'Northlight', view:'radio', rig:{...initialRig},
+    controller:newController(), lab, guided:false, missed:false,
+    trial:null, direct:null, relay:null, last:null, prediction:null, completedAt:null,
+  }
+}
+
+export function online(r: Region) {
+  return circuit(r.controller).amps > 0
+}
+
+export function result(attempt: Attempt) {
+  return assess(attempt.rig, attempt.site, attempt.minute, attempt.online)
+}
+
+function support(task: {guided:boolean, missed:boolean}): Support {
+  if (task.guided) return 'guided'
+  return task.missed ? 'feedback' : 'independent'
+}
+
+function call(r: Region): Region {
+  const last = { rig:r.rig, minute:r.minute, site:r.site, online:online(r), support:support(r) }
+  const signal = result(last)
+  const next = {...r, last}
+  if (signal.station !== 'Riverbend' || !signal.active) return next
+  if (signal.reason === 'contact') {
+    if (signal.via) return {...next, relay:r.relay ?? last}
+    return {...next, direct:r.direct ?? last, trial:r.trial ?? last}
+  }
+  if (signal.via && last.online) return {...next, missed:true}
+  if (r.rig.khz === signal.khz && !signal.via) return {...next, trial:r.trial ?? last}
+  return next
+}
+
+function experiment(r: Region, choice: Prediction): Region {
+  if (r.site !== 'Northlight' || r.rig.placement !== 'low' || r.prediction) return r
+  const rig = {...r.rig, placement:'mast' as const}
+  const before = assess(r.rig,r.site,r.minute,online(r))
+  if (before.khz !== r.rig.khz || !before.active || before.via) return r
+  const after = assess(rig,r.site,r.minute,online(r))
+  return {...r, rig, prediction:{ choice, before:before.down.dbm, after:after.down.dbm }}
+}
+
+function equipment(r: Region, action: Exclude<Action, 'wait' | 'travel' | 'call'>): Region {
+  if (typeof action === 'object') {
+    if ('tune' in action) return {...r, rig:{...r.rig,...action.tune}}
+    if ('predict' in action) return experiment(r, action.predict)
+    if ('lab' in action) return r.view === 'lab' ? {...r, lab:operate(r.lab, action.lab)} : r
+  } else {
+    if (action === 'guide' && r.view === 'radio') return r.relay ? r : {...r, guided:true}
+    if (action === 'reset-lab') return r.view === 'lab' ? {...r,lab:startBench('Fuse')} : r
+    if (action === 'radio') return {...r,view:'radio'}
+    if (action === 'workbench') return {...r,view:r.site === 'Ridge' ? 'repair' : 'lab'}
+  }
+  if (r.view !== 'repair' || r.site !== 'Ridge') return r
+  return {...r,controller:repair(r.controller, action)}
+}
+
+export function advance(r: Region, action: Action): Region {
+  if (action === 'wait') {
+    const {station} = assess(r.rig,r.site,r.minute,online(r))
+    return {...r, minute:nextWindow(station,r.minute)}
+  }
+  let next = r
+  if (action === 'travel') {
+    const home = r.site === 'Ridge'
+    next = {...r, minute:r.minute + 30, site:home ? 'Northlight' : 'Ridge', view:home ? 'radio' : 'repair'}
+  } else if (action === 'call') next = call(r)
+  else return equipment(r,action)
+  if (next.relay && next.site === 'Northlight' && !next.completedAt) return {...next, completedAt:next.minute}
+  return next
+}
+
+interface Observation {
+  group: string
+  note: string
+  support?: Support
+}
+export function regionalPractice(r: Region): Observation[] {
+  const log: Observation[] = []
+  if (r.controller.diagnosed) log.push({
+    group:'T7D', note:'Measured 12 V across the open return with no coil current.', support:support(r.controller),
+  })
+  if (r.prediction) {
+    const p = r.prediction
+    log.push({group:'T9A', note:'Predicted a ' + p.choice + ' signal on the mast. Received power changed from '
+      + p.before.toFixed(1) + ' to ' + p.after.toFixed(1) + ' dBm.'})
+  }
+  if (r.trial) log.push({group:'T3C', note:'Tested the direct path from ' + r.trial.site + '. Terrain loss was '
+    + result(r.trial).down.obstruction.toFixed(1) + ' dB.'})
+  if (r.direct) log.push({group:'T2A', note:'Reached Riverbend on simplex from ' + r.direct.site + '.'})
+  if (r.relay) log.push({group:'T2B', support:r.relay.support, note:'Reached Riverbend through Alder with '
+    + r.relay.rig.offset + ' kHz transmit offset and a ' + r.relay.rig.tone + ' Hz tone.'})
+  return log
+}

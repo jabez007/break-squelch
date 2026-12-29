@@ -1,11 +1,13 @@
 import { z } from 'zod'
 import type { Game } from './game.ts'
+import { band, riverbend, repeater } from './network.ts'
+import { result, type Region } from './region.ts'
 import { ids } from './story.ts'
 import { arrival, onAir } from './schedule.ts'
 import { high, low, receive } from './radio.ts'
 
 export const maxBytes = 16384
-const version = 1
+const version = 2
 export class NewerSaveError extends Error {}
 const flag = z.boolean()
 const feedback = z.string().max(200)
@@ -24,7 +26,7 @@ const record = z.strictObject({
   id: z.enum(ids), minute, source: z.string().min(1).max(100), text: z.string().min(1).max(500),
 })
 
-const schema = z.strictObject({
+const firstContact = z.strictObject({
   minute, evidence: z.array(record).max(ids.length), fieldStarted: flag,
   step: z.int().min(0).max(7), asked: flag,
   bench: bench('Fuse', 12), field: bench('Lead', 9),
@@ -59,9 +61,50 @@ function validJournal(g: Game) {
   )
 }
 
-const saveFile = z.strictObject({
-  mission: z.literal('first-contact'), version: z.literal(version), game: schema, checksum: z.string(),
+const rig = z.strictObject({
+  khz: z.int().min(band.low).max(band.high).multipleOf(band.step), mode: z.enum(['FM','AM']),
+  squelch: z.int().min(0).max(10), offset: z.literal([-600,0,600]), tone: z.literal([0,88.5,100]),
+  watts: z.literal([0.25,1,5]), antenna: z.enum(['whip','vertical','beam']), placement: z.enum(['low','mast']),
 })
+const site = z.enum(['Northlight','Ridge'])
+const attempt = z.strictObject({
+  rig, minute, site, online:flag, support:z.enum(['guided','feedback','independent']),
+})
+const controller = z.strictObject({
+  on:flag, diagnosed:flag, fixed:flag, guided:flag, missed:flag, measured:z.array(flag).length(4), message:feedback,
+}).refine(c => !c.fixed || c.diagnosed)
+
+function validRegion(r: Region) {
+  if (r.view === 'repair' && r.site !== 'Ridge') return false
+  if (r.view === 'lab' && r.site !== 'Northlight') return false
+  if (r.completedAt !== null && (!r.relay || r.completedAt < r.relay.minute || r.completedAt > r.minute)) return false
+  if (r.relay && r.site === 'Northlight' && !r.completedAt) return false
+  for (const log of [r.trial,r.direct,r.relay,r.last]) {
+    if (!log) continue
+    if (log.minute > r.minute || (log.online && !r.controller.fixed)) return false
+  }
+  return true
+}
+
+const region = z.strictObject({
+  minute, site, view:z.enum(['radio','repair','lab']), rig, controller, lab:bench('Fuse',12),
+  guided:flag, missed:flag, completedAt:minute.nullable(),
+  prediction:z.strictObject({choice:z.enum(['stronger','weaker']),before:z.number(),after:z.number()}).nullable(),
+  trial:attempt.refine(a => a.rig.khz === riverbend && result(a).active).nullable(),
+  direct:attempt.refine(a => a.rig.khz === riverbend && result(a).reason === 'contact').nullable(),
+  relay:attempt.refine(a => a.rig.khz === repeater.output && result(a).reason === 'contact').nullable(),
+  last:attempt.nullable(),
+}).refine(validRegion)
+
+const schema = firstContact.safeExtend({region:region.optional()})
+  .refine(g => !g.region || (g.step === 7 && g.region.minute >= g.minute))
+
+// Keep the original checksum order. A v1 game has no regional state until the player continues.
+const header = { mission:z.literal('first-contact'), checksum:z.string() }
+const saveFile = z.discriminatedUnion('version', [
+  z.strictObject({...header, version:z.literal(1), game:firstContact}),
+  z.strictObject({...header, version:z.literal(version), game:schema}),
+])
 
 async function checksum(game: Game) {
   const bytes = new TextEncoder().encode(JSON.stringify(game))

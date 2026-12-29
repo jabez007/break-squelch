@@ -1,9 +1,11 @@
 import { onAir } from './schedule.ts'
 
+export const riverbend = 146550
+export const band = { low:146300, high:147000, step:5 }
 export const repeater = { input: 146340, output: 146940, tone: 100 }
 export const channels = [
   { station: 'Millcross', khz: 146520, via: false },
-  { station: 'Riverbend', khz: 146550, via: false },
+  { station: 'Riverbend', khz: riverbend, via: false },
   { station: 'Riverbend', khz: repeater.output, via: true },
 ] as const
 export type Station = typeof channels[number]['station']
@@ -19,7 +21,7 @@ export interface Rig {
   placement: 'low' | 'mast'
 }
 export const initialRig: Rig = {
-  khz: 146550, mode: 'FM', squelch: 2, offset: 0, tone: 0,
+  khz: riverbend, mode: 'FM', squelch: 2, offset: 0, tone: 0,
   watts: 1, antenna: 'whip', placement: 'low',
 }
 

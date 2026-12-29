@@ -15,7 +15,7 @@ async function download() {
   try {
     const raw = await encode(props.game)
     const link = document.createElement('a')
-    link.download = 'first-contact.json'
+    link.download = props.game.region ? 'break-squelch.json' : 'first-contact.json'
     link.href = URL.createObjectURL(new Blob([raw], {type:'application/json'}))
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
@@ -37,7 +37,7 @@ async function load() {
   } catch (cause) {
     error.value = cause instanceof NewerSaveError
       ? 'This save requires a newer version of Break-Squelch.'
-      : 'Invalid or incompatible First Contact save. Your progress is unchanged.'
+      : 'Invalid or incompatible Break-Squelch save. Your progress is unchanged.'
   }
 }
 </script>
@@ -52,7 +52,7 @@ async function load() {
   </div>
   <p v-if="error" role="alert">{{ error }}</p>
   <template v-if="preview">
-    <p>Replace progress with "{{ objectives[preview.step] || 'Mission complete' }}"?</p>
+    <p>Replace progress with "{{ preview.region ? 'The Regional Network' : objectives[preview.step] || 'Mission complete' }}"?</p>
     <div class="actions">
       <button class="primary" @click="$emit('restore', preview)">Replace progress</button>
       <button @click="preview = undefined">Cancel</button>
