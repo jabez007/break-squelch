@@ -91,8 +91,9 @@ async function restore(next = newGame()) {
   </header>
   <p v-if="warning" role="alert" class="wrap feedback">{{ warning }}</p>
   <RegionalPanel v-if="game.region" :region="game.region" @change="regional" @map="open('Basin map')">
-    <section class="mission">
-      <h2>First Contact · {{ localTime(game.minute) }}</h2>
+    <section class="mission first-call">
+      <div class="eyebrow">{{ localTime(game.minute) }}</div>
+      <h2>First Contact</h2>
       <p v-if="account" ref="reply" tabindex="-1">Rowan Hale · “{{ account.text }}”</p>
       <template v-else>
         <p>Revisit your first call with Millcross.</p>
