@@ -71,6 +71,8 @@ aside { gap:18px }
 .speech button { font-size:17px; min-height:48px; padding-inline:20px }
 .mission,.status { padding:24px 26px }
 .mission { flex:1; display:flex; flex-direction:column; background:linear-gradient(150deg,#212e38, var(--panel) 42%) }
+.first-call { gap:12px }
+.first-call .actions button { flex:auto; padding-inline:8px }
 .eyebrow { text-transform:uppercase; font-size:12px; letter-spacing:1.7px }
 h1,h2,h3 { font:700 26px/1.12 var(--title) }
 h1 { font-size:38px; margin:6px 0 19px }

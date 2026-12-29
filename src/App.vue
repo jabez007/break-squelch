@@ -11,10 +11,12 @@ import SavePanel from './SavePanel.vue'
 import BasinMap from './BasinMap.vue'
 import BenchPanel from './BenchPanel.vue'
 import RadioPanel from './RadioPanel.vue'
+import RegionalPanel from './RegionalPanel.vue'
+import { advance, regionalPractice, startRegion, type Region } from './region.ts'
 import { practice } from './learning.ts'
 import { circuit } from './bench.ts'
 import { headings, routeRequest } from './story.ts'
-import { localTime } from './schedule.ts'
+import { localTime, windowText } from './schedule.ts'
 import depot from './art/depot.png'
 import shack from './art/shack.png'
 
@@ -25,10 +27,28 @@ const dialog = ref<HTMLDialogElement>()
 const mission = ref<HTMLElement>()
 const panel = ref('')
 const account = computed(() => game.value.evidence.find(e => e.id === 'clue.e01'))
+const reply = ref<HTMLElement>()
+async function revisitCall() {
+  await act('ask-rowan')
+  await nextTick()
+  reply.value?.focus()
+}
 const record = computed(() => practice(game.value))
 const powered = computed(() => game.value.bench.fixed && game.value.bench.on)
+function regional(next: Region) {
+  replace({ ...game.value, region:next })
+}
+async function beginRegion() {
+  regional(startRegion(game.value.minute, game.value.bench))
+  await nextTick()
+  document.querySelector<HTMLElement>('.regional h2')?.focus()
+}
 function open(title: string) {
-  if (title === 'Field manual') act('manual')
+  if (title === 'Field manual') {
+    const r = game.value.region
+    if (r) regional(advance(r,'manual'))
+    else act('manual')
+  }
   panel.value = title
   dialog.value?.showModal()
 }
@@ -44,9 +64,15 @@ async function act(command: Command) {
   if (nextHeading && nextHeading !== heading) nextHeading.focus()
   else mission.value?.querySelector<HTMLElement>('[data-next], .speech .actions button')?.focus()
 }
-function restore(next = newGame()) {
+async function restore(next = newGame()) {
   replaceConfirmed(next)
   dialog.value?.close()
+  // The dialog restores focus to its opener before Vue removes "Play again".
+  const opener = document.activeElement
+  await nextTick()
+  if (!opener?.isConnected && document.activeElement === document.body) {
+    mission.value?.querySelector<HTMLButtonElement>('.speech .actions button')?.focus()
+  }
 }
 </script>
 
@@ -64,7 +90,22 @@ function restore(next = newGame()) {
     </div>
   </header>
   <p v-if="warning" role="alert" class="wrap feedback">{{ warning }}</p>
-  <main class="wrap">
+  <RegionalPanel v-if="game.region" :region="game.region" @change="regional" @map="open('Basin map')">
+    <section class="mission first-call">
+      <div class="eyebrow">{{ localTime(game.minute) }}</div>
+      <h2>First Contact</h2>
+      <p v-if="account" ref="reply" tabindex="-1">Rowan Hale · “{{ account.text }}”</p>
+      <template v-else>
+        <p>Revisit your first call with Millcross.</p>
+        <button @click="revisitCall">Ask Rowan about the Silence</button>
+      </template>
+      <div v-if="game.region.site === 'Northlight'" class="actions">
+        <button @click="open('Handwritten log')"><Notebook /> Ev's log</button>
+        <button @click="open('Wall clock')"><Clock /> Wall clock</button>
+      </div>
+    </section>
+  </RegionalPanel>
+  <main v-else class="wrap">
     <article ref="mission">
       <div v-if="[0,5,7].includes(game.step) && !game.testing" class="scene">
         <img v-if="game.away" :src="depot" alt="A trail leads through the pines to Larch Depot and a tool case.">
@@ -102,6 +143,7 @@ function restore(next = newGame()) {
         <div v-if="game.step === 7" class="actions">
           <button v-if="!account" class="primary" @click="act('ask-rowan')">Ask Rowan about the Silence</button>
           <button :class="{ primary: account }" class="review" @click="open('Logbook')"><NotebookPen /> Review contact</button>
+          <button class="primary" @click="beginRegion">The Regional Network <ArrowRight /></button>
           <button @click="open('Restart mission?')">Play again</button>
         </div>
       </section>
@@ -143,7 +185,7 @@ function restore(next = newGame()) {
         <p>Next morning · Local time uncertain</p>
         <p>Crossed out "station gone." Wrote "nothing heard here" instead.</p>
       </div>
-      <p>In fresh pencil on the cover, Ev has written "Listen at twenty and fifty past the hour."</p>
+      <p>In fresh pencil on the cover, Ev has written "Listen for {{ windowText('Millcross') }}."</p>
     </template>
     <template v-else-if="panel === 'Wall clock'">
       <p>The second hand has stopped just short of twelve. A strip of masking tape covers the date.</p>
@@ -151,10 +193,18 @@ function restore(next = newGame()) {
         <p class="mono">04:16 · Time uncertain</p>
         <p>"Found it like this. Could have been a flat battery. Use the station clock for the log." Ev</p>
       </div>
-      <p>Station clock · {{ localTime(game.minute) }}</p>
+      <p>Station clock · {{ localTime(game.region?.minute ?? game.minute) }}</p>
     </template>
-    <BasinMap v-else-if="panel === 'Basin map'" :evidence="game.evidence" :recovered="game.microphone" />
+    <BasinMap v-else-if="panel === 'Basin map'" :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
     <template v-else-if="panel === 'Field manual'">
+      <template v-if="game.region">
+        <p class="feedback">The practice record counts this manual as guidance for unfinished regional tasks.</p>
+        <h3>Working through Alder</h3>
+        <p>On simplex both stations share a frequency. A repeater listens on its input and retransmits on its output. Tune to the output. Add the signed offset to that frequency to reach the input. The CTCSS tone opens the repeater receiver. You can hear its output without sending the right tone.</p>
+        <h3>Reading the path</h3>
+        <p>A ridge can weaken a signal even when the stations are close. Raising the antenna can clear local obstructions. A beam favors one direction. More transmit power helps the far receiver, while your own reception stays the same.</p>
+        <p>The profile estimates a single obstacle. The receiver meter shows what is on the air now. The path estimates assume both stations are operating.</p>
+      </template>
       <h3>Tracing a break</h3>
       <p>The meter compares a point on the wire to the battery's negative terminal. An open circuit has a break, so no current flows. The supply voltage appears across that break.</p>
       <h3>Ohm's law</h3>
@@ -163,12 +213,21 @@ function restore(next = newGame()) {
       <h3>Finding a voice</h3>
       <p>Frequency tells you where to listen. One step here is 5 kHz, or 0.005 MHz. Peaks show relative signal strength. You can also use the arrow keys on the tuning slider.</p>
       <p>FM carries sound in frequency changes. AM uses amplitude changes. Use the matching mode and set squelch at or below the signal level to hear it.</p>
-      <p>Millcross listens for ten minutes every half hour, starting at 20 and 50 minutes past the hour. Use the wait button to advance local time. A missed call will repeat.</p>
+      <p>Millcross listens for {{ windowText('Millcross') }}. Use the wait button to advance local time. A missed call will repeat.</p>
       <h3>Making a call</h3>
       <p>Listen for an invitation, name the station you want, then give your own ID. Report how clearly you hear them.</p>
       <p>In the US, 146.520 MHz is the national 2 meter FM simplex calling frequency. The station names are fictional. This game never transmits.</p>
     </template>
     <template v-else-if="panel === 'Logbook'">
+      <template v-if="game.region">
+        <h3>Regional practice record</h3>
+        <p v-if="!regionalPractice(game.region).length">No regional observations yet.</p>
+        <p v-for="item in regionalPractice(game.region)" :key="item.group">
+          <span class="mono live">{{ item.group }}</span>
+          <strong v-if="item.support"> · {{ {independent:'Independent',guided:'Guided',feedback:'Feedback-assisted'}[item.support] }}</strong>
+          <br>{{ item.note }}
+        </p>
+      </template>
       <h3>Northlight station log</h3>
       <p v-if="!game.evidence.length">Ev has handed me a silent receiver. No measurements recorded yet.</p>
       <section v-for="item in game.evidence" :key="item.id" class="entry">
@@ -192,12 +251,12 @@ function restore(next = newGame()) {
     </template>
     <template v-else-if="panel === 'Settings'">
       <SavePanel :game="game" @restore="restore" />
-      <p>First Contact is a simulation. No radio signals leave your device.</p>
+      <p>Break-Squelch is a simulation. No radio signals leave your device.</p>
       <p v-if="production"><a href="./licenses.txt" target="_blank" rel="noopener">Third-party notices</a></p>
       <button @click="panel = 'Restart mission?'"><RotateCcw /> Restart mission</button>
     </template>
     <template v-else>
-      <p>This will replace your current progress.</p>
+      <p>This will replace all progress and start First Contact again.</p>
       <button @click="restore()">Restart from the beginning</button>
     </template>
   </dialog>

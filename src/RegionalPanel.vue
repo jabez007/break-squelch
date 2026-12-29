@@ -1,0 +1,139 @@
+<script setup lang="ts">
+import { computed, nextTick, ref } from 'vue'
+import { Check, Map, MapPin, RadioTower, Truck, Wrench } from '@lucide/vue'
+import { advance, online, type Action, type Region } from './region.ts'
+import { localTime, windowText } from './schedule.ts'
+import { repeater } from './network.ts'
+import { mhz } from './radio.ts'
+import BenchPanel from './BenchPanel.vue'
+import ControllerPanel from './ControllerPanel.vue'
+import RegionalRadio from './RegionalRadio.vue'
+
+const props = defineProps<{ region:Region }>()
+const emit = defineEmits<{ change:[next:Region], map:[] }>()
+const title = ref<HTMLElement>()
+const notes = ref<HTMLElement>()
+const home = computed(() => props.region.site === 'Northlight')
+const tasks = computed(() => [
+  { name:'Try Riverbend direct', done:!!props.region.trial, optional:true },
+  { name:'Restore the ridge relay', done:props.region.controller.fixed && (online(props.region) || !!props.region.relay) },
+  { name:'Reach Riverbend via Alder', done:!!props.region.relay },
+  { name:'Return to Northlight', done:!!props.region.completedAt },
+])
+const current = computed(() => {
+  if (props.region.completedAt) return 'Open station'
+  if (props.region.relay) return 'Return to Northlight'
+  if (!home.value && !online(props.region)) return 'Restore the ridge relay'
+  return tasks.value.find(task => !task.done)?.name
+})
+function jump(element?:HTMLElement) {
+  element?.focus()
+  element?.scrollIntoView({block:'start'})
+}
+async function act(action:Action) {
+  const focused = document.activeElement
+  const next = advance(props.region,action)
+  const moved = next.view !== props.region.view || next.site !== props.region.site
+  const resultId = next.prediction !== props.region.prediction ? 'mast-result'
+    : next.guided !== props.region.guided ? 'repeater-hint' : null
+  emit('change',next)
+  await nextTick()
+  if (resultId && !moved) {
+    const result = document.getElementById(resultId)
+    result?.focus({preventScroll:true})
+    result?.scrollIntoView({block:'nearest'})
+  } else if (moved || (focused && !focused.isConnected && document.activeElement === document.body)) {
+    title.value?.focus()
+  }
+}
+</script>
+
+<template>
+  <main class="wrap regional">
+    <article>
+      <section class="station-bar">
+        <div class="row">
+          <h2 ref="title" tabindex="-1"><MapPin /> {{ home ? 'Northlight Shack' : 'Alder Ridge' }}</h2>
+          <span class="mono">{{ localTime(region.minute) }}</span>
+        </div>
+        <div class="actions">
+          <button :aria-pressed="region.view === 'radio'" @click="act('radio')"><RadioTower /> Radio</button>
+          <button :aria-pressed="region.view !== 'radio'" @click="act('workbench')"><Wrench /> {{ home ? 'Workbench' : 'Controller' }}</button>
+          <button @click="act('travel')"><Truck /> {{ home ? 'Ride to Alder Ridge' : 'Return to Northlight' }} · 30 min</button>
+        </div>
+        <div class="compact row">
+          <span>{{ current }}</span>
+          <button class="quiet" @click="jump(notes)">Route &amp; plate</button>
+        </div>
+      </section>
+      <RegionalRadio v-if="region.view === 'radio'" :region="region" @act="act" />
+      <ControllerPanel v-else-if="region.view === 'repair'" :controller="region.controller" @act="act" />
+      <template v-else>
+        <BenchPanel :bench="region.lab" @operate="act({lab:$event})" @done="act('radio')" />
+        <section class="speech">
+          <h2>Practice supply</h2>
+          <p>This bench is separate from the live station. Change the load or start a fresh repair.</p>
+          <div class="actions"><button @click="act('reset-lab')">Reset practice circuit</button></div>
+        </section>
+      </template>
+    </article>
+    <aside ref="notes" tabindex="-1" aria-label="Regional field notes">
+      <section class="mission">
+        <div class="eyebrow" aria-live="polite">{{ region.completedAt ? 'Free exploration' : 'Active mission' }}</div>
+        <h1>The Regional Network</h1>
+        <p v-if="region.completedAt" class="live">Link confirmed. Your rig and the ridge controller are available for further tests.</p>
+        <p v-else-if="region.relay">Riverbend heard you through Alder. Bring the station back to Northlight.</p>
+        <p v-else-if="region.direct">Direct contact logged. Can the relay carry the same traffic at lower power?</p>
+        <p v-else>Rowan asks, “Can you reach Riverbend? Try their direct channel and check the route through Alder.”</p>
+        <ol>
+          <li v-for="task in tasks.filter(t => !t.optional || t.done || !region.completedAt)" :key="task.name" :class="{past:task.done}" :aria-current="task.name===current ? 'step' : undefined">
+            <i><Check v-if="task.done" /></i>{{ task.name }}<span v-if="task.done" class="sr"> complete</span>
+          </li>
+        </ol>
+        <button @click="emit('map')"><Map /> Basin map</button>
+      </section>
+      <section class="status">
+        <h2>Alder service plate</h2>
+        <div>Controller <span :class="{ live:online(region) }">{{ online(region) ? 'Online' : 'Offline' }}</span></div>
+        <div>Output <span>{{ mhz(repeater.output) }} MHz</span></div>
+        <div>Input <span>{{ mhz(repeater.input) }} MHz</span></div>
+        <div>CTCSS <span>{{ repeater.tone }} Hz</span></div>
+        <hr>
+        <h2>Listening windows</h2>
+        <p>Riverbend monitors simplex and the relay for {{ windowText('Riverbend') }}.</p>
+        <p>Millcross listens on simplex for {{ windowText('Millcross') }}.</p>
+        <p class="mono">FM · Local time · Simulation only</p>
+        <button class="compact" @click="jump(title)">Back to controls</button>
+      </section>
+      <slot />
+    </aside>
+  </main>
+</template>
+
+<style scoped>
+.regional { align-items:start }
+.compact { display:none }
+@media(max-width:950px) {
+  .compact { display:flex; margin-top:12px; font-size:15px; color:var(--green) }
+  .station-bar .compact button { padding:4px; font-size:15px; flex:none }
+  .station-bar .compact span { color:var(--gold) }
+
+}
+.station-bar { background:linear-gradient(115deg,#283b48,#19242e); padding:20px clamp(17px,2.2vw,34px); border-bottom:1px solid var(--line) }
+.station-bar .row { flex-wrap:wrap }
+.station-bar .actions { margin-top:15px; gap:8px }
+.station-bar button { padding:9px 12px }
+.station-bar span,.status p { color:#c1d1db }
+.station-bar h2 svg { color:var(--gold) }
+h1 { margin-bottom:12px }
+ol { grid-template-rows:repeat(4,auto); margin:15px 0; padding-top:10px }
+li { gap:10px }
+li i { flex:none }
+hr { border:0; border-top:1px solid var(--line); margin:18px 0 }
+.status div span { color:white }
+.status div span.live { color:var(--green) }
+.status p { margin-top:10px; font-size:16px }
+.status p.mono { font-size:12px }
+.sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+@media(max-width:640px){ .station-bar button { flex:auto } }
+</style>

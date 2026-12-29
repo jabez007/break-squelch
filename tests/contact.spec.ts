@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
+import { newGame } from '../src/game.ts'
+import { encode } from '../src/save.ts'
 
 async function choose(page: Page, ...buttons: string[]) {
   for (const name of buttons) await page.getByRole('button', {name}).click()
@@ -75,7 +77,13 @@ test('First Contact with a detuned radio and interrupted expedition', async ({ p
   await expect(notes).toContainText('Millcross · Two-way contact')
   await expect(notes).toContainText('Alder Ridge')
   await expect(notes).toContainText('Riverbend')
-  await choose(page, 'Close', 'Play again', 'Restart from the beginning', 'Basin map')
+  await choose(page, 'Close', 'Play again', 'Restart from the beginning')
+  await expect(page.getByRole('button', {name:'Inspect the circuit'})).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('heading', {name:'12 V power circuit'})).toBeFocused()
+  await choose(page, 'Settings', 'Restart mission', 'Restart from the beginning')
+  await expect(page.getByRole('button', {name:'Settings'})).toBeFocused()
+  await choose(page, 'Basin map')
   await expect(notes).not.toContainText('Alder Ridge')
 })
 
@@ -116,6 +124,7 @@ test('save preview, invalid import, clean restore and a stale tab', async ({page
   await expect(fresh.getByText(/Replace progress with/)).toContainText('Find a transmission')
   await expect(fresh.locator('article')).toContainText('Inspect the circuit')
   await choose(fresh, 'Replace progress')
+  await expect(fresh.getByRole('button', {name:'Settings'})).toBeFocused()
   await expect(fresh.getByText('Saved locally')).toBeVisible()
   await fresh.reload()
   await expect(fresh.getByRole('slider', {name:'Tune frequency'})).toHaveValue('146405')
@@ -123,6 +132,42 @@ test('save preview, invalid import, clean restore and a stale tab', async ({page
   expect(await fresh.evaluate(() => document.body.scrollWidth)).toBe(390)
   await fresh.close()
 })
+
+for (const earlier of ['valid', 'damaged']) {
+  test('a slow ' + earlier + ' import cannot change the latest preview', async ({page}) => {
+    await page.goto('./')
+    await choose(page, 'Settings')
+    const input = page.locator('input[type=file]')
+    // Hold the first validation after the browser computes its checksum.
+    const gate = await page.evaluateHandle(() => {
+      const digest = crypto.subtle.digest.bind(crypto.subtle)
+      let signal!: () => void
+      let release!: () => void
+      const ready = new Promise<void>(resolve => { signal = resolve })
+      const resume = new Promise<void>(resolve => { release = resolve })
+      crypto.subtle.digest = async (algorithm, data) => {
+        crypto.subtle.digest = digest
+        const value = await digest(algorithm, data)
+        signal()
+        await resume
+        return value
+      }
+      return {ready, release}
+    })
+    const raw = await encode(newGame())
+    const first = earlier === 'valid' ? raw : raw.replace('146400', '146405')
+    await input.setInputFiles({name:'first.json', mimeType:'application/json', buffer:Buffer.from(first)})
+    await gate.evaluate(g => g.ready)
+    await input.setInputFiles('tests/fixtures/first-contact-v1.json')
+    const preview = page.getByText(/Replace progress with/)
+    await expect(preview).toContainText('Mission complete')
+    await gate.evaluate(g => g.release())
+    await expect(preview).toContainText('Mission complete')
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await choose(page, 'Replace progress')
+    await expect(page.getByRole('button', {name:'The Regional Network'})).toBeVisible()
+  })
+}
 
 test('a tablet operator predicts current and recovers a backup checkpoint', async ({browser, baseURL}) => {
   const page = await browser.newPage({viewport:{width:820,height:1024}, hasTouch:true})

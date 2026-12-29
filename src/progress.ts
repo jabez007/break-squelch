@@ -4,7 +4,7 @@ import { newGame, type Game } from './game.ts'
 import { decode, encode, NewerSaveError } from './save.ts'
 
 export function useProgress() {
-  const game = shallowRef(newGame())
+  const game = shallowRef<Game>(newGame())
   const ready = ref(false)
   const status = ref('Loading progress')
   const warning = ref('')

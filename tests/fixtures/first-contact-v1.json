@@ -1,0 +1,79 @@
+{
+  "mission": "first-contact",
+  "version": 1,
+  "game": {
+    "minute": 1190,
+    "evidence": [
+      {
+        "id": "clue.e02",
+        "minute": 1120,
+        "source": "Northlight workbench",
+        "text": "12 V before the fuse, 0 V after it. The open fuse explains this receiver fault."
+      },
+      {
+        "id": "observation.millcross.first-reception",
+        "minute": 1130,
+        "source": "Millcross · 146.520 MHz FM",
+        "text": "Northlight, this is Rowan Hale at Millcross. We're here. I'll listen again in half an hour. Over."
+      },
+      {
+        "id": "clue.e03",
+        "minute": 1190,
+        "source": "Northlight and Millcross · 146.520 MHz FM",
+        "text": "Millcross, this is Northlight. Over.\nNorthlight, this is Millcross. I had to put my tea down. Both hands were shaking. How do you read me? Over.\nLoud and clear. This is Northlight. Over.\nCan you still reach Riverbend by the old route? We have seed for them and no way to ask how much they need."
+      }
+    ],
+    "fieldStarted": true,
+    "step": 7,
+    "asked": false,
+    "bench": {
+      "fault": "Fuse",
+      "supply": 12,
+      "resistance": 24,
+      "on": true,
+      "diagnosed": true,
+      "fixed": true,
+      "assisted": false,
+      "missedDiagnosis": false,
+      "measured": [
+        false,
+        false,
+        false
+      ],
+      "probe": -1,
+      "message": ""
+    },
+    "field": {
+      "fault": "Lead",
+      "supply": 9,
+      "resistance": 24,
+      "on": true,
+      "diagnosed": true,
+      "fixed": true,
+      "assisted": false,
+      "missedDiagnosis": false,
+      "measured": [
+        false,
+        false,
+        false
+      ],
+      "probe": -1,
+      "message": ""
+    },
+    "radio": {
+      "mode": "FM",
+      "listening": true,
+      "khz": 146520,
+      "squelch": 2
+    },
+    "packed": true,
+    "away": false,
+    "testing": false,
+    "microphone": true,
+    "connected": true,
+    "called": true,
+    "coached": false,
+    "feedback": ""
+  },
+  "checksum": "20f5a53d1da5f0f2d2bf6ccae3853578913453a5e838a9fcfe13a14e537e11eb"
+}

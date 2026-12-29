@@ -1,0 +1,146 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import { Radio, Clock, Mic, Lightbulb } from '@lucide/vue'
+import { assess, band, channels, nextWindow, type Assessment, type Rig } from './network.ts'
+import { online, type Action, type Region } from './region.ts'
+import { mhz } from './radio.ts'
+import { clockTime } from './schedule.ts'
+import PathProfile from './PathProfile.vue'
+
+const props = defineProps<{ region:Region }>()
+const emit = defineEmits<{ act:[action:Action] }>()
+const rig = computed(() => props.region.rig)
+const signal = computed(() => assess(rig.value, props.region.site, props.region.minute, online(props.region)))
+const last = computed(() => props.region.last?.reading)
+const next = computed(() => clockTime(nextWindow(signal.value.station,props.region.minute)))
+const preview = computed(() => channels.map(channel =>
+  assess({...rig.value, khz:channel.khz}, props.region.site, props.region.minute, online(props.region))))
+const scale = (khz:number) => (khz - band.low) / (band.high - band.low) * 100 + '%'
+const tune = (change:Partial<Rig>) => emit('act',{ tune:change })
+function value(event: Event) {
+  return (event.target as HTMLInputElement).value
+}
+function explain(s: Pick<Assessment,'station' | 'via' | 'reason'>) {
+  switch (s.reason) {
+    case 'quiet': return s.station + ' is off watch. Advance to the next window.'
+    case 'input': return 'This is the repeater input. The relay sends replies on its output.'
+    case 'detuned': return 'Between channels. Center the dial on a station frequency.'
+    case 'offline': return 'No carrier from Alder. Check the repeater controller at the ridge.'
+    case 'mode': return 'The signal is frequency modulated. The AM detector distorts the audio.'
+    case 'remote': return 'The link between Alder and Riverbend is too weak.'
+    case 'weak-rx': return 'Below the receiver threshold. Check the ridge profile and antenna placement.'
+    case 'muted': return 'Squelch is above the incoming signal. The receiver stays muted.'
+    case 'weak-tx': return 'You can hear them, but your signal is too weak at the other end.'
+    case 'offset': return s.via ? 'Your transmit frequency misses the repeater input.' : 'Simplex uses the same frequency in both directions.'
+    case 'tone': return 'The input frequency is right. The access tone does not match the service plate.'
+    case 'contact': return s.station + ' replies, “We copy you' + (s.via ? ' through Alder' : ' direct') + '. Over.”'
+  }
+}
+</script>
+
+<template>
+  <section class="instrument">
+    <div class="row">
+      <h2><Radio /> VHF station</h2>
+      <button @click="emit('act','wait')"><Clock /> Next watch · {{ next }}</button>
+    </div>
+    <div class="receiver">
+      <div class="row mono">
+        <span>RX <strong>{{ mhz(rig.khz) }}</strong> MHz</span>
+        <span>TX {{ mhz(rig.khz + rig.offset) }} MHz</span>
+        <span class="level" :aria-label="'Signal ' + signal.level + ' of 9'">
+          <i v-for="n in 9" :key="n" :class="{lit:n <= signal.level}"></i> {{ signal.level }}/9
+        </span>
+      </div>
+      <div class="spectrum" aria-hidden="true">
+        <i v-for="s in preview" :key="s.khz" :style="{left:scale(s.khz),height: 2 + 3*s.level + 'px'}"></i>
+        <b :style="{left:scale(rig.khz)}"></b>
+      </div>
+      <input type="range" aria-label="Regional frequency" :aria-valuetext="mhz(rig.khz)+' MHz'"
+        :min="band.low" :max="band.high" :step="band.step" :value="rig.khz" @input="tune({khz:Number(value($event))})">
+      <div class="memories">
+        <button v-for="c in channels" :key="c.khz" :aria-pressed="rig.khz === c.khz" @click="tune({khz:c.khz})">
+          {{ c.via ? 'Alder output' : c.station }} <span class="mono">{{ mhz(c.khz) }}</span>
+        </button>
+      </div>
+    </div>
+    <div class="controls">
+      <label>Mode<select :value="rig.mode" @change="tune({mode:value($event) as Rig['mode']})"><option>FM</option><option>AM</option></select></label>
+      <label>TX offset<select :value="rig.offset" @change="tune({offset:Number(value($event)) as Rig['offset']})">
+        <option value="0">Simplex</option><option value="-600">−600 kHz</option><option value="600">+600 kHz</option>
+      </select></label>
+      <label>Access tone<select :value="rig.tone" @change="tune({tone:Number(value($event)) as Rig['tone']})">
+        <option value="0">Off</option><option value="88.5">88.5 Hz</option><option value="100">100 Hz</option>
+      </select></label>
+      <label>Squelch · {{ rig.squelch }}<input type="range" min="0" max="10" :value="rig.squelch" @input="tune({squelch:Number(value($event))})"></label>
+    </div>
+    <div class="row monitor">
+      <p aria-live="polite" :class="{live:signal.heard}">{{ signal.heard ? signal.station + ' · “Listening for calls. Over.”' : explain(signal) }}</p>
+      <button class="primary" @click="emit('act','call')"><Mic /> Make call</button>
+    </div>
+    <p v-if="region.last" class="response" :class="{live:last?.reason==='contact'}" role="status">
+      <span class="mono">Last call · {{ clockTime(region.last.minute) }} · {{ mhz(region.last.rig.khz) }} MHz</span>
+      {{ last ? explain(last) : 'No receiver report was saved for this call.' }}
+    </p>
+    <div class="row">
+      <h2>Path estimate</h2>
+      <span class="mono">RX {{ signal.down.dbm.toFixed(1) }} · TX at {{ signal.up.b }} {{ signal.up.dbm.toFixed(1) }} dBm</span>
+    </div>
+    <PathProfile :path="signal.up" />
+    <p v-if="signal.remote" class="mono">Alder to Riverbend · {{ signal.remote.down.km.toFixed(1) }} km · {{ signal.remote.down.dbm.toFixed(1) }} dBm at Riverbend · {{ signal.remote.up.dbm.toFixed(1) }} dBm at Alder</p>
+    <p class="explanation">Estimated on {{ mhz(signal.khz) }} MHz with the stations powered and tuned. Each receiver needs at least −100 dBm. A less negative number means a stronger signal.</p>
+    <div class="controls station">
+      <label>Antenna<select :value="rig.antenna" @change="tune({antenna:value($event) as Rig['antenna']})">
+        <option value="whip">Short whip</option><option value="vertical">Vertical</option><option value="beam">Riverbend beam</option>
+      </select></label>
+      <label>Placement<select :value="rig.placement" @change="tune({placement:value($event) as Rig['placement']})">
+        <option value="low">{{ region.site === 'Ridge' ? 'Field · 2 m' : 'Indoors · 2 m' }}</option><option value="mast">Mast · 12 m</option>
+      </select></label>
+      <label>TX power<select :value="rig.watts" @change="tune({watts:Number(value($event)) as Rig['watts']})">
+        <option value="0.25">0.25 W</option><option value="1">1 W</option><option value="5">5 W</option>
+      </select></label>
+    </div>
+    <div v-if="!region.prediction && region.site === 'Northlight' && rig.placement === 'low' && signal.active && !signal.via && rig.khz === signal.khz" class="experiment">
+      <p>Before trying the mast, predict what the receiver will pick up. The meter will record both readings.</p>
+      <div class="actions">
+        <button @click="emit('act',{predict:'stronger'})">Stronger signal</button>
+        <button @click="emit('act',{predict:'weaker'})">Weaker signal</button>
+      </div>
+    </div>
+    <p v-else-if="region.prediction" id="mast-result" tabindex="-1" class="mono">Mast trial · Predicted {{ region.prediction.choice }} · {{ region.prediction.before.toFixed(1) }} dBm before · {{ region.prediction.after.toFixed(1) }} dBm after</p>
+    <button v-if="!region.guided && !region.relay" class="quiet" @click="emit('act','guide')"><Lightbulb /> Show repeater hint</button>
+    <p v-if="region.guided" id="repeater-hint" tabindex="-1" class="feedback">Listen on the output. Subtract the output frequency from the input to find your transmit offset. Send the access tone shown on the plate.</p>
+  </section>
+</template>
+
+<style scoped>
+.receiver { background:#0a171e; color:var(--green); padding:14px 17px; border:1px solid #406365; border-radius:7px }
+strong { font-size:clamp(24px,3vw,35px); font-weight:500 }
+.level { display:flex; gap:3px; align-items:center }
+.level i { height:15px; width:6px; background:#2b4247 }
+.level i.lit { background:var(--green) }
+.spectrum { position:relative; height:36px; background:repeating-linear-gradient(90deg,#34505c 0 1px,transparent 1px 5%); border-bottom:1px solid #466062; margin:6px 8px 0 }
+.spectrum i,.spectrum b { position:absolute; bottom:0; width:2px; background:var(--gold) }
+.spectrum i { width:12px; transform:translateX(-50%); background:var(--green); clip-path:polygon(0 100%,35% 22%,50% 0,65% 22%,100% 100%) }
+.spectrum b { height:100% }
+input { accent-color:var(--gold); margin:0; width:100%; min-width:0; cursor:pointer; height:32px }
+.memories,.controls { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
+.memories button { padding:6px; flex-wrap:wrap; gap:2px 9px; font-size:15px }
+.controls:not(.station) { grid-template-columns:.8fr 1.1fr 1.1fr 1fr }
+label { color:#c0cdd4; font-size:15px; display:grid; gap:5px; min-width:0 }
+select { min-width:0; width:100%; padding:8px; color:white }
+label input { height:44px }
+.monitor { border-top:1px solid var(--line); padding-top:14px }
+.monitor p { flex:1 1 210px }
+.response,.experiment { border-left:3px solid var(--gold); padding:10px 15px; background:#111e28 }
+.response span { display:block; color:var(--muted); margin-bottom:4px }
+.explanation { color:#bdcbd3; font-size:16px }
+.actions { margin-top:10px }
+@media(max-width:680px){
+  .controls:not(.station),.controls { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .station label:first-child { grid-column:1/-1 }
+  .memories { gap:5px }
+  .memories button { padding:6px 2px; font-size:14px }
+  .receiver { padding:10px }
+}
+</style>

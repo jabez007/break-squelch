@@ -9,13 +9,14 @@ defineEmits<{ restore: [game: Game] }>()
 const preview = ref<Game>()
 const error = ref('')
 const picker = ref<HTMLInputElement>()
+let latestImport = 0
 
 async function download() {
   error.value = ''
   try {
     const raw = await encode(props.game)
     const link = document.createElement('a')
-    link.download = 'first-contact.json'
+    link.download = props.game.region ? 'break-squelch.json' : 'first-contact.json'
     link.href = URL.createObjectURL(new Blob([raw], {type:'application/json'}))
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
@@ -28,16 +29,19 @@ async function load() {
   const input = picker.value
   const file = input?.files?.[0]
   if (!input || !file) return
+  const request = ++latestImport
   input.value = ''
   error.value = ''
   preview.value = undefined
   try {
     if (file.size > maxBytes) throw Error('File too large')
-    preview.value = await decode(await file.text())
+    const game = await decode(await file.text())
+    if (request === latestImport) preview.value = game
   } catch (cause) {
+    if (request !== latestImport) return
     error.value = cause instanceof NewerSaveError
       ? 'This save requires a newer version of Break-Squelch.'
-      : 'Invalid or incompatible First Contact save. Your progress is unchanged.'
+      : 'Invalid or incompatible Break-Squelch save. Your progress is unchanged.'
   }
 }
 </script>
@@ -52,7 +56,7 @@ async function load() {
   </div>
   <p v-if="error" role="alert">{{ error }}</p>
   <template v-if="preview">
-    <p>Replace progress with "{{ objectives[preview.step] || 'Mission complete' }}"?</p>
+    <p>Replace progress with "{{ preview.region ? 'The Regional Network' : objectives[preview.step] || 'Mission complete' }}"?</p>
     <div class="actions">
       <button class="primary" @click="$emit('restore', preview)">Replace progress</button>
       <button @click="preview = undefined">Cancel</button>

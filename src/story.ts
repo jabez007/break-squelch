@@ -1,4 +1,5 @@
-export const millcross = { khz: 146520, mode: 'FM' } as const
+import { millcross } from './network.ts'
+export { millcross }
 const tuning = (millcross.khz / 1000).toFixed(3) + ' MHz ' + millcross.mode
 
 export const identify = 'Millcross, this is Northlight. Over.'
