@@ -1,4 +1,5 @@
 import { test } from 'node:test'
+import { scheduled, nextWindow, windowText } from '../src/schedule.ts'
 import assert from 'node:assert/strict'
 import { assess, freeSpace, initialRig, repeater, type Rig } from '../src/network.ts'
 
@@ -51,4 +52,18 @@ test('two stations have independent repeating schedules', () => {
   assert.equal(call(via, true, evening + 30).reason, 'contact')
   assert.equal(call({khz:146520}).reason, 'quiet')
   assert.equal(call({khz:146520}, false, evening + 20).reason, 'contact')
+})
+
+test('field notes and next watch agree with every scheduled minute', () => {
+  for (const station of ['Millcross','Riverbend'] as const) {
+    const openings = []
+    for (let minute = evening; minute < evening + 60; minute++) {
+      if (!scheduled(station,minute) || scheduled(station,minute-1)) continue
+      assert.equal(nextWindow(station,minute-1),minute)
+      let end = minute
+      while (end < minute + 60 && scheduled(station,end)) end++
+      openings.push({start:':' + String(minute % 60).padStart(2,'0'),duration:end-minute})
+    }
+    assert.equal(windowText(station),openings[0].duration + ' minutes at ' + openings.map(w => w.start).join(' and '))
+  }
 })

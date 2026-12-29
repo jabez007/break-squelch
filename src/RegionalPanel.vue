@@ -2,7 +2,7 @@
 import { computed, nextTick, ref } from 'vue'
 import { Check, Map, MapPin, RadioTower, Truck, Wrench } from '@lucide/vue'
 import { advance, online, type Action, type Region } from './region.ts'
-import { localTime } from './schedule.ts'
+import { localTime, windowText } from './schedule.ts'
 import { repeater } from './network.ts'
 import { mhz } from './radio.ts'
 import BenchPanel from './BenchPanel.vue'
@@ -100,8 +100,8 @@ async function act(action:Action) {
         <div>CTCSS <span>{{ repeater.tone }} Hz</span></div>
         <hr>
         <h2>Listening windows</h2>
-        <p>Riverbend monitors simplex and the relay for 12 minutes at :00 and :30.</p>
-        <p>Millcross listens on simplex for 10 minutes at :20 and :50.</p>
+        <p>Riverbend monitors simplex and the relay for {{ windowText('Riverbend') }}.</p>
+        <p>Millcross listens on simplex for {{ windowText('Millcross') }}.</p>
         <p class="mono">FM · Local time · Simulation only</p>
         <button class="compact" @click="jump(title)">Back to controls</button>
       </section>

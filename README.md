@@ -49,8 +49,9 @@ Close all Break-Squelch tabs, then reopen the game to use the update.
 
 After the first two-way contact, choose **The Regional Network**. The clock
 advances to Riverbend's next watch. You can move the dial in 5 kHz steps or
-use a channel memory. A memory changes only the receive frequency. Check
-the transmit frequency, mode, offset, access tone and squelch before calling.
+use a channel memory. A memory moves the dial and leaves the other settings
+alone. The transmit frequency follows the dial plus the signed offset. Check
+both frequencies, mode, offset, access tone and squelch before calling.
 
 - Compare the two power readings on the path plot. RX estimates what reaches
   you. TX at the other station estimates what reaches them. You can hear a

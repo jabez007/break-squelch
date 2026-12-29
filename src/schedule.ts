@@ -2,16 +2,39 @@
 export const arrival = 18 * 60 + 40
 export const firstCall = arrival + 10
 const interval = 30
-const duration = 10
+const watches = {
+  Millcross: { first:firstCall, duration:10 },
+  Riverbend: { first:0, duration:12 },
+}
+type Station = keyof typeof watches
+
+export function scheduled(station: Station, minute: number) {
+  const {first,duration} = watches[station]
+  return minute >= first && (minute - first) % interval < duration
+}
+
+export function nextWindow(station: Station, minute: number) {
+  const {first} = watches[station]
+  if (minute < first) return first
+  return minute + interval - (minute - first) % interval
+}
+
+export function windowText(station: Station) {
+  const {first,duration} = watches[station]
+  const times = []
+  for (let start = first % interval; start < 60; start += interval) {
+    times.push(':' + String(start).padStart(2,'0'))
+  }
+  return duration + ' minutes at ' + times.join(' and ')
+}
 
 export function onAir(minute: number) {
-  return minute >= firstCall && (minute - firstCall) % interval < duration
+  return scheduled('Millcross',minute)
 }
 
 export function nextChange(minute: number) {
-  if (minute < firstCall) return firstCall
-  const start = minute - (minute - firstCall) % interval
-  return start + (onAir(minute) ? duration : interval)
+  const next = nextWindow('Millcross',minute)
+  return onAir(minute) ? next - interval + watches.Millcross.duration : next
 }
 
 export function clockTime(minute: number) {

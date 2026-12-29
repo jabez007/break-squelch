@@ -16,7 +16,7 @@ import { advance, regionalPractice, startRegion, type Region } from './region.ts
 import { practice } from './learning.ts'
 import { circuit } from './bench.ts'
 import { headings, routeRequest } from './story.ts'
-import { localTime } from './schedule.ts'
+import { localTime, windowText } from './schedule.ts'
 import depot from './art/depot.png'
 import shack from './art/shack.png'
 
@@ -184,7 +184,7 @@ async function restore(next = newGame()) {
         <p>Next morning · Local time uncertain</p>
         <p>Crossed out "station gone." Wrote "nothing heard here" instead.</p>
       </div>
-      <p>In fresh pencil on the cover, Ev has written "Listen at twenty and fifty past the hour."</p>
+      <p>In fresh pencil on the cover, Ev has written "Listen for {{ windowText('Millcross') }}."</p>
     </template>
     <template v-else-if="panel === 'Wall clock'">
       <p>The second hand has stopped just short of twelve. A strip of masking tape covers the date.</p>
@@ -212,7 +212,7 @@ async function restore(next = newGame()) {
       <h3>Finding a voice</h3>
       <p>Frequency tells you where to listen. One step here is 5 kHz, or 0.005 MHz. Peaks show relative signal strength. You can also use the arrow keys on the tuning slider.</p>
       <p>FM carries sound in frequency changes. AM uses amplitude changes. Use the matching mode and set squelch at or below the signal level to hear it.</p>
-      <p>Millcross listens for ten minutes every half hour, starting at 20 and 50 minutes past the hour. Use the wait button to advance local time. A missed call will repeat.</p>
+      <p>Millcross listens for {{ windowText('Millcross') }}. Use the wait button to advance local time. A missed call will repeat.</p>
       <h3>Making a call</h3>
       <p>Listen for an invitation, name the station you want, then give your own ID. Report how clearly you hear them.</p>
       <p>In the US, 146.520 MHz is the national 2 meter FM simplex calling frequency. The station names are fictional. This game never transmits.</p>

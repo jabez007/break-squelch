@@ -1,4 +1,5 @@
-import { firstCall, onAir } from './schedule.ts'
+import { scheduled } from './schedule.ts'
+export { scheduled, nextWindow } from './schedule.ts'
 
 export const millcross = { khz: 146520, mode: 'FM' } as const
 export const riverbend = 146550
@@ -25,15 +26,6 @@ export interface Rig {
 export const initialRig: Rig = {
   khz: riverbend, mode: 'FM', squelch: 2, offset: 0, tone: 0,
   watts: 1, antenna: 'whip', placement: 'low',
-}
-
-export function scheduled(station: Station, minute: number) {
-  return station === 'Millcross' ? onAir(minute) : minute % 30 < 12
-}
-
-export function nextWindow(station: Station, minute: number) {
-  const start = station === 'Millcross' ? firstCall % 30 : 0
-  return minute + ((start + 30 - minute % 30) % 30 || 30)
 }
 
 // Local coordinates in km east and north. Heights in metres above a common datum.
@@ -105,6 +97,8 @@ function paths(rig: Rig, site: Location, channel: typeof channels[number]) {
   const peak = terrain[site][peer]
   const up = path(site, peer, peak, radio, fixed[peer], via ? repeater.input : khz)
   const down = path(peer, site, peak, fixed[peer], radio, khz)
+  // The fixed Riverbend station clears both legs today. A low-power field station
+  // behind a ridge could lose either leg while Northlight still hears Alder.
   const remote = via ? {
     up: path(station, 'Alder', terrain.Alder[station], fixed[station], fixed.Alder, repeater.input),
     down: path('Alder', station, terrain.Alder[station], fixed.Alder, fixed[station], repeater.output),
