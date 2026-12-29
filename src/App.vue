@@ -27,6 +27,12 @@ const dialog = ref<HTMLDialogElement>()
 const mission = ref<HTMLElement>()
 const panel = ref('')
 const account = computed(() => game.value.evidence.find(e => e.id === 'clue.e01'))
+const reply = ref<HTMLElement>()
+async function revisitCall() {
+  await act('ask-rowan')
+  await nextTick()
+  reply.value?.focus()
+}
 const record = computed(() => practice(game.value))
 const powered = computed(() => game.value.bench.fixed && game.value.bench.on)
 function regional(next: Region) {
@@ -84,7 +90,20 @@ async function restore(next = newGame()) {
     </div>
   </header>
   <p v-if="warning" role="alert" class="wrap feedback">{{ warning }}</p>
-  <RegionalPanel v-if="game.region" :region="game.region" @change="regional" @map="open('Basin map')" />
+  <RegionalPanel v-if="game.region" :region="game.region" @change="regional" @map="open('Basin map')">
+    <section class="mission">
+      <h2>First Contact · {{ localTime(game.minute) }}</h2>
+      <p v-if="account" ref="reply" tabindex="-1">Rowan Hale · “{{ account.text }}”</p>
+      <template v-else>
+        <p>Revisit your first call with Millcross.</p>
+        <button @click="revisitCall">Ask Rowan about the Silence</button>
+      </template>
+      <div v-if="game.region.site === 'Northlight'" class="actions">
+        <button @click="open('Handwritten log')"><Notebook /> Ev's log</button>
+        <button @click="open('Wall clock')"><Clock /> Wall clock</button>
+      </div>
+    </section>
+  </RegionalPanel>
   <main v-else class="wrap">
     <article ref="mission">
       <div v-if="[0,5,7].includes(game.step) && !game.testing" class="scene">
@@ -173,7 +192,7 @@ async function restore(next = newGame()) {
         <p class="mono">04:16 · Time uncertain</p>
         <p>"Found it like this. Could have been a flat battery. Use the station clock for the log." Ev</p>
       </div>
-      <p>Station clock · {{ localTime(game.minute) }}</p>
+      <p>Station clock · {{ localTime(game.region?.minute ?? game.minute) }}</p>
     </template>
     <BasinMap v-else-if="panel === 'Basin map'" :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
     <template v-else-if="panel === 'Field manual'">

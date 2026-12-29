@@ -99,6 +99,7 @@ async function act(action:Action) {
         <p class="mono">FM · Local time · Simulation only</p>
         <button class="compact" @click="jump(title)">Back to controls</button>
       </section>
+      <slot />
     </aside>
   </main>
 </template>
