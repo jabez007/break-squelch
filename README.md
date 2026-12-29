@@ -2,29 +2,84 @@
 
 The world went silent. Find out why.
 
-Break-Squelch is a browser game about learning amateur radio. You salvage
-equipment, build a station, and listen for the voices of other survivors.
-Each contact brings you closer to finding out what happened.
+In **First Contact**, Mara's receiver has gone quiet. Trace the fault at
+her workbench, search the band for a voice, and hike to West Ridge for
+the equipment you need to reply.
 
-The game is in pre-production. The [game design document](docs/break-squelch-game-design-document.md)
-describes the campaign and the US Technician and General license topics it covers.
+This playable slice explores one evening in the valley. The
+[game design document](docs/break-squelch-game-design-document.md)
+proposes a larger campaign. The chapter plan, technology choices, and
+expedition format remain open. So does the cause of the Silence.
 
-## Branches
+## Play locally
+
+Use Node.js 24 and npm. In the project directory, run these commands.
+
+```sh
+npm ci
+npm run build
+npm run preview
+```
+
+Open the preview server's `/break-squelch/` URL. Wait for **Offline ready**
+before disconnecting. Reopen the same URL in the same browser profile to
+resume. For development, `npm run dev` serves the game without offline caching.
+
+- Select test points to measure voltage. The meter compares each point to
+  the negative terminal. The field manual explains the readings.
+- Tap the spectrum or use the tuning slider. The arrow keys change frequency
+  in 5 kHz steps. Select **Listen** to read what comes through. The optional
+  hiss models receiver noise. The dialogue uses text throughout.
+- Check the logbook for frequencies, witness accounts, and practice records.
+  The simulation uses fictional station IDs and never transmits radio signals.
+
+### Keep a backup
+
+The game saves in IndexedDB after each action and keeps one previous
+checkpoint. In **Settings**, choose **Export save** before clearing site
+data or changing devices. To load a file, choose **Import save**, review
+the mission step, and confirm replacement.
+
+If another tab saves first, this tab stops saving. Export any progress you
+want to keep before reloading. The same advice applies when the browser
+blocks local storage.
+
+## Simulation limits
+
+The [workbench](src/bench.ts) models an ideal DC source, a series break,
+and a resistive load. The [receiver](src/radio.ts) models two fixed signals
+with a relative strength scale, a tuning response, mode matching, and a
+squelch threshold. It does not predict real coverage.
+
+The [practice record](src/learning.ts) maps observations to selected
+Technician groups in the design document. It records predictions and hints
+without awarding mastery or estimating exam readiness.
+
+## Verify the slice
+
+```sh
+npm test
+npm run build
+npx playwright install --with-deps --only-shell chromium
+npm run test:browser
+```
+
+The [browser tests](tests/contact.spec.ts) run against the production build.
+They cover an offline contact, an interrupted repair, portable saves,
+concurrent tabs, and recovery when storage fails.
+
+The original shack and depot illustrations in [src/art](src/art) were
+generated for this game with OpenAI image generation. The build bundles
+fonts and icons locally and includes third-party notices in `dist/licenses.txt`.
+
+## Branches and deployment
 
 Start a `feat/` or `fix/` branch from `development` and open a pull request
 back to `development`. To release a tested change, open a pull request from
 `development` to `vue`, the default branch. Both branches require two approvals
 and resolution of review conversations. New commits dismiss stale approvals.
 
-GitHub Pages serves the output from `main`. Keep source changes on the
-development branches.
-
-## Continuous integration
-
-The [test workflow](.github/workflows/test.yaml) checks the workflows and
-documentation on every branch push except `main`.
-
-Once the root `package.json` exists, CI uses Node.js 24 to run `npm ci`,
-`npm test`, and `npm run build`. The build must produce `dist/index.html`
-and serve assets under `/break-squelch/`. Only a successful build on `vue`
-starts the [Pages deployment](.github/workflows/deploy.yaml).
+The [test workflow](.github/workflows/test.yaml) checks every branch push
+except `main`. On `vue`, a successful run passes the tested `dist/` files to
+the [Pages deployment](.github/workflows/deploy.yaml). GitHub Pages serves
+the output from `main`.

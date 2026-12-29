@@ -32,25 +32,26 @@ jobs:
           grep -Fq "($document)" README.md
 
       - name: Set up Node.js
-        id: node
-        if: hashFiles('package.json') != ''
         uses: actions/setup-node@v6
         with:
           node-version: 24.x
           cache: npm
 
       - name: Test and build the game
-        id: build
-        if: steps.node.outcome == 'success'
         run: |
           npm ci
           npm test
           npm run build
           test -s dist/index.html
 
+      - name: Play First Contact in Chromium
+        run: |
+          npx playwright install --with-deps --only-shell chromium
+          npm run test:browser
+
       - name: Save the tested site
         id: site
-        if: github.ref == 'refs/heads/vue' && steps.build.outcome == 'success'
+        if: github.ref == 'refs/heads/vue'
         uses: actions/upload-artifact@v7
         with:
           name: site

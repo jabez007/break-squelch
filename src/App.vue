@@ -18,6 +18,7 @@ import shack from './art/shack.png'
 
 const { game, ready, status, warning, replace } = useProgress()
 const { offline, install } = useOffline()
+const production = import.meta.env.PROD
 const dialog = ref<HTMLDialogElement>()
 const panel = ref('')
 const record = computed(() => practice(game.value))
@@ -144,6 +145,7 @@ function restore(next = newGame()) {
     <template v-else-if="panel === 'Settings'">
       <SavePanel :game="game" @restore="restore" />
       <p>First Contact is a simulation. No radio signals leave your device.</p>
+      <p v-if="production"><a href="./licenses.txt" target="_blank" rel="noopener">Third-party notices</a></p>
       <button @click="panel = 'Restart mission?'"><RotateCcw /> Restart mission</button>
     </template>
     <template v-else>
