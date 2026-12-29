@@ -8,13 +8,20 @@ the equipment you need to reply.
 
 In **The Regional Network**, Rowan asks you to reach Riverbend. Try the
 direct path, compare antennas and investigate the relay on Alder Ridge.
-The dialogue and terrain are provisional.
+
+Milestone 3A (**Messages That Matter**) introduces repeatable traffic requests.
+Carry a seed offer to Riverbend and bring its reply back to Millcross.
+The landing crew also needs a direct radio check.
+The local dialogue and terrain are provisional.
 
 The story opens at Northlight Shack eleven months into the Silence. The
 [game design document](docs/break-squelch-game-design-document.md)
 proposes a larger campaign. The chapter plan, technology choices, and
-expedition format remain open. The [draft world and narrative bible](docs/break-squelch-world-and-narrative-bible.md)
-contains campaign spoilers and proposed explanations for the Silence.
+expedition format remain open.
+
+**Full campaign spoilers.** [The True History of the Silence](docs/break-squelch-silence-history.md)
+establishes what happened. The [draft world and narrative bible](docs/break-squelch-world-and-narrative-bible.md)
+proposes how players will discover it.
 
 ## Play locally
 
@@ -56,7 +63,7 @@ both frequencies, mode, offset, access tone and squelch before calling.
 - Compare the two power readings on the path plot. RX estimates what reaches
   you. TX at the other station estimates what reaches them. You can hear a
   reply only if both directions work. **Next watch** skips ahead to the next
-  opening for the selected station.
+  opening for the selected channel.
 - Try the mast experiment at Northlight during a simplex watch. It records
   your prediction and both power estimates. You can also change any setting
   without making a prediction.
@@ -68,6 +75,38 @@ both frequencies, mode, offset, access tone and squelch before calling.
   the relay from home. You can keep operating, change the rig, revisit the
   ridge and run practice circuits without resetting the mission.
 
+### Carry traffic between communities
+
+After the relay mission, open **Traffic desk** on the regional radio. The
+directory distinguishes a known station, a station you have heard on a
+call attempt and one that has answered you. Millcross starts with a
+two-way contact from First Contact.
+
+1. Accept **Seed exchange**. Tune to Millcross, find a listening window and
+   choose **Receive message**. You can read the transcript at any time.
+2. Copy the words in order. Check the word count and choose **Record copy**.
+   Case and extra spaces do not matter. You can correct a draft without
+   losing the original.
+3. Tune to the recipient. Compare the outgoing text with the recorded
+   message and choose **Call and relay**. If you miss a watch, use **Next
+   watch**. Riverbend sometimes monitors only simplex. Try a direct path
+   from the shack or the ridge, or wait for the next relay watch.
+4. Choose **Request acknowledgment**. A sent message stays unconfirmed until
+   the recipient answers. Record the reply and carry it back to Rowan.
+   Get Rowan's acknowledgment to finish the exchange.
+
+While Riverbend is audible, choose **Listen for traffic** or **Make call**
+to discover **Landing watch**. The landing crew wants to know whether
+direct contact works without Alder. You can take either request first,
+switch between them, visit the workbench and resume your draft later.
+
+Open **Logbook** to revisit receipts. Later calls to Millcross reflect
+the seed allocation and the cart crew's instructions. At the originator's
+next watch you can take a new round with different wording. To keep saves
+small, the log retains the first exchange and the current round for each
+request. The simulated clock advances on travel and watch changes.
+Typing, reading and switching panels take no simulated time.
+
 ### Keep a backup
 
 The game saves in IndexedDB and keeps one previous checkpoint. If you
@@ -77,11 +116,12 @@ before clearing site data or changing devices. To load a file, choose **Import s
 the mission step, and confirm replacement.
 
 The [save reader](src/save.ts) verifies the checksum of each export or local
-checkpoint. It accepts unfinished First Contact saves from version 1 and
-regional saves from version 2. New saves use version 3 and keep the outcome
-and signal readings from each logged call. Version 2 logs retain their
-contacts and omit readings that were never recorded. Changing the terrain
-or listening windows affects new calls and leaves the log intact.
+checkpoint. It accepts versions 1 through 4, including unfinished missions.
+Version 4 adds the traffic desk to completed regional games on first use.
+New exports preserve drafts, station evidence, pending replies and receipts.
+Version 2 contacts have no stored signal readings. Version 3 and later
+retain the readings taken at the time. Loading a log does not replay calls
+against today's terrain or listening windows.
 
 If both checkpoints are unreadable, use **Restart mission** or **Import save**
 in Settings to replace the damaged progress. If a newer version wrote the
@@ -113,9 +153,10 @@ using an attempt. The record makes no claim about mastery or exam readiness.
 The [simulator](src/network.ts) uses a fictional grid in kilometers and
 antenna elevations in meters. Northlight is the origin. Millcross is 6 km
 west, Alder is 18 km north and Riverbend is 15 km east and 20 km north.
-The portable position is 400 m south of the repeater. Riverbend monitors
-simplex and the relay for the first 12 minutes of each half hour. Millcross
-monitors simplex for 10 minutes starting at 20 and 50 minutes past the hour.
+The portable position is 400 m south of the repeater. Millcross monitors
+simplex. Riverbend also listens via Alder except during its simplex-only
+watches. See **Listening windows** under **Route & plate** for both stations'
+[daily schedules](src/schedule.ts).
 
 Each leg starts with transmit power in dBm, adds both antenna gains in dBi,
 then subtracts placement, free-space, diffraction and fixed losses in dB.
@@ -163,6 +204,37 @@ Playtesting still needs to establish whether learners can distinguish a weak
 return path from a quiet channel, interpret the service plate and transfer the
 measurement strategy to another fault without coaching.
 
+### Traffic practice and limits
+
+The [traffic log](src/trafficPractice.ts) maps actions to the
+[NCVEC 2026–2030 Technician curriculum](https://ncvec.org/index.php/2026-2030-technician-question-pool).
+T2A covers choosing a channel and calling. T2B covers VHF operating
+practices, including repeater access. T2C covers message handling. The
+landing check asks players to apply station setup to a different problem.
+A successful check records the site, antenna and power. It cannot establish
+long-term retention.
+
+A traffic hint guides the selected request. Opening the field manual guides
+all accepted, unfinished requests. A corrected copy or rejected active
+attempt counts as feedback assistance for that step. A missed watch or an
+unpowered relay leaves the support level unchanged. Each observation keeps
+its original support level. Independent means the player completed that
+action without those aids.
+
+The [ARRL guide for traffic handlers](https://www.arrl.org/files/file/trainingTrafficHandlersGuide.pdf)
+informs the word check and acknowledgment. Here the entire transcript
+remains visible, and the simulator supplies the station ID and address.
+In **Seed exchange**, you copy Rowan's opening message by listening,
+without sending Rowan a separate acknowledgment of receipt.
+The exercise omits the full radiogram format and directed net procedure.
+The ID is fictional. In the US, amateur stations generally transmit their
+assigned call sign at the end of a communication and at least every ten
+minutes during it under [47 CFR § 97.119](https://www.law.cornell.edu/cfr/text/47/97.119).
+The story does not establish permission to handle real supply traffic.
+[Restrictions on transmissions](https://www.law.cornell.edu/cfr/text/47/97.113)
+and [third-party traffic rules](https://www.law.cornell.edu/cfr/text/47/97.115)
+apply to real US amateur operation.
+
 ## Verify the slices
 
 ```sh
@@ -179,6 +251,9 @@ The [regional browser tests](tests/region.spec.ts) play both missions offline,
 import an [original export](tests/fixtures/first-contact-v1.json), recover a
 partly completed repair and revisit the radio and lab. The [link tests](tests/network.test.ts)
 and [expedition tests](tests/region.test.ts) exercise the model without Vue.
+The [traffic tests](tests/traffic.test.ts) check partial deliveries, alternate
+paths, duplicate receipts and migration. The [offline exchanges](tests/traffic.spec.ts)
+cover an exported pending receipt and a portable station with a saved draft.
 The [update tests](tests/offline.spec.ts) check that the browser announces a
 waiting update and rejects a stale copy of the page.
 

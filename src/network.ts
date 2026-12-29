@@ -1,4 +1,4 @@
-import { scheduled } from './schedule.ts'
+import { scheduled, simplexOnly, nextWindow } from './schedule.ts'
 export { scheduled, nextWindow } from './schedule.ts'
 
 export const millcross = { khz: 146520, mode: 'FM' } as const
@@ -111,6 +111,7 @@ function reception(rig: Rig, signal: ReturnType<typeof monitor>) {
   if (rig.khz === repeater.input) return 'input'
   if (rig.khz !== khz) return 'detuned'
   if (via && !online) return 'offline'
+  if (signal.restricted) return 'simplex-only'
   if (!active) return 'quiet'
   if (rig.mode !== 'FM') return 'mode'
   if (remote && remote.up.dbm < floor) return 'remote'
@@ -132,18 +133,24 @@ function transmission(rig: Rig, via: boolean, legs: ReturnType<typeof paths>) {
 function monitor(rig: Rig, site: Location, minute: number, online: boolean) {
   const channel = rig.khz === repeater.input ? relay : channels.reduce((near, c) =>
     Math.abs(rig.khz - c.khz) < Math.abs(rig.khz - near.khz) ? c : near)
-  const active = scheduled(channel.station, minute)
+  const restricted = channel.via && simplexOnly(minute)
+  const active = !restricted && scheduled(channel.station, minute)
   const legs = paths(rig, site, channel)
   const tuned = rig.khz === channel.khz
   const present = tuned && active && (!channel.via || online) && (!legs.remote || legs.remote.up.dbm >= floor)
   const level = present ? signalLevel(legs.down.dbm) : 0
-  return { ...legs, ...channel, active, online, level }
+  return { ...legs, ...channel, active, online, level, restricted }
 }
 
 export function assess(rig: Rig, site: Location, minute: number, online: boolean) {
   const signal = monitor(rig, site, minute, online)
   const blocked = reception(rig, signal)
   const reason = blocked ?? transmission(rig, signal.via, signal)
-  return { ...signal, heard: !blocked, reason }
+  return { ...signal, heard: !blocked, reason } as const
 }
 export type Assessment = ReturnType<typeof assess>
+
+export function nextWatch(signal:Pick<Assessment,'station'|'via'>, minute:number) {
+  const next = nextWindow(signal.station,minute)
+  return signal.via && simplexOnly(next) ? nextWindow(signal.station,next) : next
+}

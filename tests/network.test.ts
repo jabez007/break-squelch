@@ -1,5 +1,5 @@
 import { test } from 'node:test'
-import { scheduled, nextWindow, windowText } from '../src/schedule.ts'
+import { scheduled, nextWindow, simplexWindowText, windowText } from '../src/schedule.ts'
 import assert from 'node:assert/strict'
 import { assess, freeSpace, initialRig, repeater, type Rig } from '../src/network.ts'
 
@@ -66,4 +66,25 @@ test('field notes and next watch agree with every scheduled minute', () => {
     }
     assert.equal(windowText(station),openings[0].duration + ' minutes at ' + openings.map(w => w.start).join(' and '))
   }
+})
+
+test('Riverbend keeps a simplex watch while its relay receiver is off duty', () => {
+  const watch = 21 * 60 + 30
+  const unavailable = call(via,true,watch)
+  assert.equal(unavailable.reason,'simplex-only')
+  assert.equal(unavailable.level,0)
+  assert.equal(call({...via,khz:146550,offset:0,antenna:'beam',watts:5},true,watch).reason,'contact')
+  assert.equal(assess(initialRig,'Ridge',watch,true).reason,'contact')
+  assert.equal(call(via,true,watch + 12).reason,'quiet')
+  assert.equal(call(via,true,watch + 30).reason,'contact')
+  assert.equal(call(via,true,watch + 1440).reason,'simplex-only')
+})
+
+test('the Riverbend note gives the first simplex-only watch and its recurrence', () => {
+  const starts = []
+  for (let minute = 0; minute < 1440; minute++) {
+    if (call(via,true,minute).reason === 'simplex-only' && !scheduled('Riverbend',minute-1)) starts.push(minute)
+  }
+  assert.deepEqual(starts,Array.from({length:12},(_,i) => 90 + i * 120))
+  assert.equal(simplexWindowText(),'Every 2 hours starting at 01:30 local, Riverbend listens on simplex only.')
 })

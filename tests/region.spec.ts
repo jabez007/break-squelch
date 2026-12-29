@@ -71,6 +71,9 @@ test('from the first fuse to free exploration without a network connection',asyn
   await expect(page.getByText(/Millcross replies/)).toBeVisible()
   await choose(page,'Basin map')
   await expect(log).toContainText('Two-way contact via Alder Ridge')
+  await choose(page,'Close','Traffic desk','Accept request','Receive message')
+  await expect(page.getByRole('textbox',{name:'Copy message'})).toBeFocused()
+  await expect(page.getByText('OFFER SIX SEED BAGS AT LANDING',{exact:true})).toBeVisible()
 })
 
 test('a v1 export starts a guided field repair and independent access on a phone',async ({page}) => {
@@ -188,4 +191,12 @@ test('the north-up map preserves the modeled bearing and distance to Riverbend',
   expect((alder.y - river.y) / km).toBeCloseTo(2,1)
   expect((river.x - home.x) / km).toBeCloseTo(15,1)
   expect((home.y - river.y) / km).toBeCloseTo(20,1)
+})
+
+test('the accessible path caption follows the selected simplex or repeater route',async ({page}) => {
+  await fromExport(page)
+  const profile = page.getByRole('figure')
+  await expect(profile).toHaveAccessibleName(/Northlight to Riverbend · 25\.0 km 400 m terrain sample/)
+  await choose(page,'Alder output')
+  await expect(profile).toHaveAccessibleName(/Northlight to Alder · 18\.0 km 246 m terrain sample/)
 })

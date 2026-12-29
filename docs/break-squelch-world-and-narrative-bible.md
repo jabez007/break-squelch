@@ -4,10 +4,10 @@
 
 **The world went silent. Find out why.**
 
-Version 0.1 · 2026-12-29 · Proposed canon, for creative approval  
+Version 0.1 · 2026-12-29 · Draft character and campaign treatments\
 Companion to: Break-Squelch — Game Design Document v0.1  
 Audience: Game designers, writers, artists, content developers, and implementation agents  
-**Contains full campaign spoilers.** The player-facing premise and vertical-slice guidance can be shared separately.
+**Contains full campaign spoilers.** [The True History of the Silence](break-squelch-silence-history.md) governs the chronology, causes and evidence for the ending. The player-facing premise and vertical-slice guidance can be shared separately.
 
 ---
 
@@ -46,23 +46,17 @@ Grounded, hopeful post-catastrophe science fiction; restrained mystery, technica
 
 The story should be captivating for a player who never intends to sit an exam. The science, procedure and operating choices must still be genuinely educational.
 
-## 2. Proposed canon: the Silence
+## 2. The Silence
 
 > Writer-only section. The player does not know this explanation at the beginning.
 
 ### 2.1 The actual causal sequence
 
-A severe sequence of fictional solar and geomagnetic disturbances initiated a broad infrastructure crisis. Different regions experienced different combinations of radio disruption, electrical network failures, damaged equipment, and interruption of timing/navigation services. Large numbers of devices and isolated installations remained usable.
+The Long Storm disrupted power, timing, navigation and communications. During the Orbital Collapse, most civilian satellite communications became unusable. The Fracture Wars intensified. During the Severing, some governments deliberately damaged submarine cables. Other links failed for unrelated or unknown reasons.
 
-A second crisis followed: recovering the systems became unexpectedly difficult.
+The Continuity Compact had helped regions share supplies and specialists in earlier emergencies. This time, many of the regions that normally sent help needed it themselves. As the Great Shortage deepened, crews ran out of parts and transport. Some communities restored local services while others gradually lost contact.
 
-In the immediately preceding years, an interregional continuity program had consolidated many recovery coordination functions. Its designers had reasons: consistent status reporting, scarce technical staff, interoperability, and avoiding unsafe restoration attempts. Local recovery was still possible in some places, but many operators depended on distant coordination facilities, centralized records, external suppliers, access systems, fuel deliveries, and shared communications.
-
-The continuity program was not a secret weapon, a sentient AI, or a deliberate plot. It had been designed for plausible regional emergencies, not simultaneous prolonged disruption across many regions. When the initial storm receded, some networks could recover, but others remained stuck in a combination of physical damage, missing coordination, undersupplied backup systems, and interrupted logistics. Organizations made legitimate local safety decisions that collectively reduced connectivity. Smaller isolated groups improvised local service; others waited for instructions that never arrived. Recovery was uneven and its scope changed over time.
-
-The real catastrophe was therefore **the coupling of an extreme external shock with brittle recovery dependencies and a slow breakdown of coordination and material supply**. Social consequences followed, including displacement, shortages, separation, and loss of services. The story does not need to quantify these consequences globally.
-
-This is why:
+These crises overlapped. Their uneven effects leave clues for the player.
 
 - Some handhelds, receivers, batteries and disconnected equipment survive.
 - Some repeaters work while adjacent ones do not.
@@ -87,9 +81,9 @@ The concluding revelation is not a hidden world-controlling villain. It is a rec
 
 ### 2.3 Mystery device: the returning bulletin
 
-Working label: **Continuity Bulletin 47**, nicknamed "the Return Message" by survivors.
+The Continuity Compact issued **Continuity Bulletin 47** between D+11 and D+24. Survivors may call it "the Return Message."
 
-An automatic emergency-information facility was left operating intermittently from an isolated, solar-recharged backup supply, with a low-duty-cycle playback schedule. It periodically replays an incomplete status record from the last days of coordinated recovery:
+An isolated emergency-information facility later replays a saved copy intermittently on backup power.
 
 > "Continuity bulletin forty-seven. Regional restoration not confirmed. Local operators: preserve your observations. Continue coordination where possible. Next bulletin pending."
 
@@ -107,14 +101,15 @@ Keep the initiating cause and recovery mechanism internally consistent. Avoid co
 
 ## 3. Chronology and world conditions
 
-Use relative chronology rather than tying the game to an exact future calendar. Technology is recognizable as near-future; real FCC references retain their actual dates separately. A proposed starting point is eleven months after the first major interruption, approaching a second winter in the main region.
+Use relative dates for the near-future setting. Keep the actual dates on real FCC references. Play starts eleven months after the first major disruption in Ashwater. See the [canonical chronology](break-squelch-silence-history.md#5-canonical-chronology) for the overlapping crises outside the basin.
 
 | Relative date          | World event (writer knowledge)                                                                                                 | Evidence obtainable                                           |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------- |
 | Before D0              | Continuity planning consolidates selected recovery functions; regional training and amateur clubs preserve independent skills  | Plans, archived manuals, volunteer notebooks                  |
 | D−3 through D0         | Increasing space-weather concern, alerts and conflicting local expectations                                                    | Observatory forecasts and a warning receipt                   |
 | D0 onward              | Several disturbances affect communications and infrastructure unevenly; chronology differs by region                           | Radio logs, witness accounts, time-source annotations         |
-| First days             | Power and communications failures persist in some areas; local operators attempt contact; restoration coordination is impaired | Emergency shelter log, repeated bulletin, mesh/contact roster |
+| First days             | Local operators try to reach one another as power and communications failures disrupt restoration efforts.                      | Emergency shelter log, mesh/contact roster                   |
+| D+11 to D+24           | The Compact issues Bulletins 46 and 47. Bellweather preserves a fragment of Bulletin 47.                                       | Dated dispatch and reception records, original fragment      |
 | First weeks            | Some districts restore limited services; others cannot sustain power, parts, staffing or logistics                             | Independent service records, supply and station logs          |
 | Following months       | Small communities reorganize, protect essential supplies, and establish ad hoc routes                                          | Personal records, maps, repaired station inventories          |
 | ~Month 11 (play start) | The player joins the shack; no dependable interregional network is known locally                                               | Player observations                                           |
@@ -286,7 +281,7 @@ Story reward is Rowan recognizing the player's voice on a later contact. Local l
 
 #### Chapter 3: Beyond the Ridge
 
-Riverbend is nearby as the crow flies but its usual route is unreliable. Ev sends the player to investigate Alder Ridge and acquire suitable spares. The player can diagnose obstructed paths, faulty feed line, a configuration mismatch, or a failed local relay component. Repair or design a viable alternate route. A separate supported exercise provides repeater operation if the main solution differs.
+In The Regional Network, Rowan asks the player to reach Riverbend. The player can experiment with direct paths and antenna placement, then trace the fault at Alder Ridge to an open return strap. The mission requires a successful call through the repaired repeater and a return to Northlight. Later missions could introduce a faulty feed line or let players choose any viable route.
 
 Nia runs the first community net. A roster from the early crisis reveals that some stations continued contact after others ceased. The dates are not yet fully reconciled. Ev acknowledges she once made a difficult decision about local backup power but does not know what happened beyond the basin.
 
@@ -344,6 +339,8 @@ Plot-essential evidence is deterministic, repeatable and independent of knowledg
 
 ### 8.2 Proposed evidence catalog
 
+Keep E01–E18 stable. The [reveal ladder](break-squelch-silence-history.md#9-reveal-ladder-and-evidence-continuity) specifies which independent orbital, conflict, supply and regional records supplement these clues.
+
 | ID  | First intended availability | Evidence                                                | What it establishes (and limitation)                                       | Alternate access                                                     |
 | --- | --------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | E01 | C2, after contact           | Rowan's firsthand account of an operating receiver      | Some isolated equipment survived locally; no global conclusion             | Repeated Millcross contact or written note                           |
@@ -375,10 +372,12 @@ The chronology should never require the player to prove a single totalizing clai
 | H2: "Everyone beyond the basin is gone."                                                                          | Long periods of unsuccessful listening                 | E10/E11/E17 demonstrate surviving links and uncertainty                                                                                              |
 | H3: "The disruptions alone explain the ongoing Silence."                                                          | E07, later E12 support environmental trigger           | E10/E13/E14 show continued failures and recovery dependency gaps after easing                                                                        |
 | H4: "The returning bulletin is current and proves coordination is restored."                                      | E08 seems authoritative                                | E15/E16 distinguish playback from current status                                                                                                     |
-| H5: "A single person or organization deliberately caused everything."                                             | Rumors and incompletely understood continuity program  | Records show localized decisions, systemic dependencies and an independently supported external trigger; no affirmative evidence of deliberate cause |
-| H6: "The storm initiated a crisis; uneven physical damage and fragile recovery dependencies prolonged isolation." | E07/E12 plus E10/E13/E14 and supporting local evidence | Strongest bounded explanation, avoid claiming completeness outside corroborated regions                                                              |
+| H5: "A single person or organization deliberately caused everything." | Reports of cable damage during the wars | Independent records confirm sabotage by some governments in specific incidents. They leave other outages unexplained and give no grounds for attributing the whole crisis to one actor. |
+| H6: "The storm began a crisis that persisted as communications, supplies and repair capacity failed unevenly." | E07/E12, orbital records, E10/E13/E14 and independent regional accounts | Compare satellite losses, wartime disruptions, the Severing and shortages against documented local failures and recoveries. Limit conclusions to the regions covered by the evidence. |
 
-Rumors are never treated as equivalent to verified data. No story achievement for unsupported speculation; mentor invites the player to collect more evidence. The final rubric requires independent support for the trigger, persistence of isolation, and non-uniform recovery, with alternative evidence sets where possible. Players can complete the network even while some optional hypotheses are unresolved; the journal marks the remaining uncertainty.
+For the [final reconstruction](break-squelch-silence-history.md#11-final-reconstruction-and-narrative-boundaries), require independent support for the initiating storm, orbital losses, conflict, deliberate damage, shortages and unequal recovery. Use E08/E15/E16 to distinguish the original bulletin from its replay. E17 adds another region's account. E18 demonstrates how the new network copes with a failed link.
+
+Allow equivalent sources. The journal should distinguish corroborated incidents from rumors and leave uncertain attributions open. Players can complete the network while optional questions remain unresolved.
 
 ### 8.4 Example investigation interaction
 
@@ -557,25 +556,20 @@ Avoid overuse of capitalized lore nouns. Survivors refer to "the Silence" inform
 
 ## 14. Canon decisions, validation and open work
 
-### Established in the user's brief and GDD
+### Established history and opening
 
-Post-catastrophe world, initially unknown cause; mentor-guided tutorial and expeditions; salvaged station, free lab and exploration of airwaves; contact scattered survivors and piece together the catastrophe; eight-chapter proposed campaign split around Technician (Chs. 1–4) and General (Chs. 5–8); Extra reserved; browser/static-first, local-only simulation.
+The setting is grounded near-future science fiction. Play starts at Northlight Shack eleven months after the first major disruption in Ashwater. Ev guides the player through First Contact. The player learns the causes of the Silence gradually. The [historical decisions](break-squelch-silence-history.md#12-locked-decisions-versus-authoring-variables) fix the sequence of overlapping crises, the Compact's role and the origin and replay of Bulletin 47.
 
-### Proposed in this bible for approval
+### Proposed campaign treatments
 
-- The Silence begins with extraordinary fictional space weather and persists through cascading recovery dependencies, not magic or criminal master plan.
-- A near-future fictional regional setting, starting ~11 months later.
-- Ashwater Basin, Northlight Shack, the named communities and cast.
-- Bulletin 47 as the recurring mystery artifact; its eventual archival interpretation.
+- Eight chapters with a Technician emphasis in Chapters 1–4 and General in Chapters 5–8. Extra remains reserved.
+- Community details, supporting cast and local relationships.
 - Ev's local recovery tradeoff and character arc.
-- First-contact hook, exact narrative treatments and conditional reconstruction outcomes.
-- Grounded hopeful tone with human tensions rather than obligatory enemies.
-
-These choices are deliberately draft canon. Do not treat them as authorization to rewrite an in-progress prototype. Once approved, lock historical facts and reveal dependencies before building extensive campaign content. Names and exact locations can remain flexible until asset production.
+- How the player discovers the bulletin, corroborates its age and reconstructs the history.
+- A hopeful tone and endings that reflect the network the player builds.
 
 ### Outstanding decisions
 
-- Is grounded near-future science fiction the intended tone, or should there be a speculative element beyond the established physical trigger? If changed, retest all clue implications and educational fidelity.
 - Should the player begin as a local volunteer, a recent arrival from another isolated community, or leave that entirely to player role-play?
 - Confirm the mentor and community names, exact motif and aesthetic; finalize accessible UI labels and station-ID conventions.
 - Design a consistent fictional terrain map, actual simulated channel/mode assignments, station positions, power and signal schedules with the simulation team.

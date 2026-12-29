@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, shallowRef } from 'vue'
 import { Radio, Clock, Mic, Lightbulb } from '@lucide/vue'
-import { assess, band, channels, nextWindow, type Assessment, type Rig } from './network.ts'
+import { assess, band, channels, nextWatch, type Rig } from './network.ts'
 import { online, type Action, type Region } from './region.ts'
 import { mhz } from './radio.ts'
 import { clockTime } from './schedule.ts'
+import { followUps } from './traffic.ts'
+import { explain } from './radioReport.ts'
 import PathProfile from './PathProfile.vue'
 
 const props = defineProps<{ region:Region }>()
@@ -12,29 +14,21 @@ const emit = defineEmits<{ act:[action:Action] }>()
 const rig = computed(() => props.region.rig)
 const signal = computed(() => assess(rig.value, props.region.site, props.region.minute, online(props.region)))
 const last = computed(() => props.region.last?.reading)
-const next = computed(() => clockTime(nextWindow(signal.value.station,props.region.minute)))
+// Traffic receipts also update the last call, sometimes in the same simulated minute.
+const conversation = shallowRef<Region['last']>(null)
+const replies = computed(() => conversation.value === props.region.last ? followUps(props.region) : [])
+async function makeCall() {
+  emit('act','call')
+  await nextTick()
+  conversation.value = props.region.last
+}
+const next = computed(() => clockTime(nextWatch(signal.value,props.region.minute)))
 const preview = computed(() => channels.map(channel =>
   assess({...rig.value, khz:channel.khz}, props.region.site, props.region.minute, online(props.region))))
 const scale = (khz:number) => (khz - band.low) / (band.high - band.low) * 100 + '%'
 const tune = (change:Partial<Rig>) => emit('act',{ tune:change })
 function value(event: Event) {
   return (event.target as HTMLInputElement).value
-}
-function explain(s: Pick<Assessment,'station' | 'via' | 'reason'>) {
-  switch (s.reason) {
-    case 'quiet': return s.station + ' is off watch. Advance to the next window.'
-    case 'input': return 'This is the repeater input. The relay sends replies on its output.'
-    case 'detuned': return 'Between channels. Center the dial on a station frequency.'
-    case 'offline': return 'No carrier from Alder. Check the repeater controller at the ridge.'
-    case 'mode': return 'The signal is frequency modulated. The AM detector distorts the audio.'
-    case 'remote': return 'The link between Alder and Riverbend is too weak.'
-    case 'weak-rx': return 'Below the receiver threshold. Check the ridge profile and antenna placement.'
-    case 'muted': return 'Squelch is above the incoming signal. The receiver stays muted.'
-    case 'weak-tx': return 'You can hear them, but your signal is too weak at the other end.'
-    case 'offset': return s.via ? 'Your transmit frequency misses the repeater input.' : 'Simplex uses the same frequency in both directions.'
-    case 'tone': return 'The input frequency is right. The access tone does not match the service plate.'
-    case 'contact': return s.station + ' replies, “We copy you' + (s.via ? ' through Alder' : ' direct') + '. Over.”'
-  }
 }
 </script>
 
@@ -76,12 +70,14 @@ function explain(s: Pick<Assessment,'station' | 'via' | 'reason'>) {
     </div>
     <div class="row monitor">
       <p aria-live="polite" :class="{live:signal.heard}">{{ signal.heard ? signal.station + ' · “Listening for calls. Over.”' : explain(signal) }}</p>
-      <button class="primary" @click="emit('act','call')"><Mic /> Make call</button>
+      <button class="primary" @click="makeCall"><Mic /> Make call</button>
     </div>
     <p v-if="region.last" class="response" :class="{live:last?.reason==='contact'}" role="status">
       <span class="mono">Last call · {{ clockTime(region.last.minute) }} · {{ mhz(region.last.rig.khz) }} MHz</span>
       {{ last ? explain(last) : 'No receiver report was saved for this call.' }}
     </p>
+    <p v-for="reply in replies" :key="reply" class="response">{{ reply }}</p>
+    <slot />
     <div class="row">
       <h2>Path estimate</h2>
       <span class="mono">RX {{ signal.down.dbm.toFixed(1) }} · TX at {{ signal.up.b }} {{ signal.up.dbm.toFixed(1) }} dBm</span>
