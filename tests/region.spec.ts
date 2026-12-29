@@ -192,3 +192,11 @@ test('the north-up map preserves the modeled bearing and distance to Riverbend',
   expect((river.x - home.x) / km).toBeCloseTo(15,1)
   expect((home.y - river.y) / km).toBeCloseTo(20,1)
 })
+
+test('the accessible path caption follows the selected simplex or repeater route',async ({page}) => {
+  await fromExport(page)
+  const profile = page.getByRole('figure')
+  await expect(profile).toHaveAccessibleName(/Northlight to Riverbend · 25\.0 km 400 m terrain sample/)
+  await choose(page,'Alder output')
+  await expect(profile).toHaveAccessibleName(/Northlight to Alder · 18\.0 km 246 m terrain sample/)
+})

@@ -47,6 +47,8 @@ const ground = computed(() => {
       <text x="320" y="181" text-anchor="middle">{{ path.peak }} m terrain sample</text>
     </svg>
     <figcaption class="mono">
+      <span>{{ path.a }} to {{ path.b }} · {{ path.km.toFixed(1) }} km</span>
+      <span>{{ path.peak }} m terrain sample</span>
       <span :style="{ color:line }">{{ blocked ? 'Ridge above path' : 'Clearance' }} · {{ Math.abs(path.clearance).toFixed(0) }} m</span>
       <span>Diffraction loss · {{ path.obstruction.toFixed(1) }} dB</span>
     </figcaption>
@@ -57,6 +59,7 @@ const ground = computed(() => {
 figure { margin:0; border:1px solid #42616a; border-radius:8px; overflow:hidden; background:#0d1921 }
 svg { display:block; width:100%; height:auto }
 text { fill:#f2f5e9; font:500 16px var(--mono) }
-figcaption { display:flex; gap:6px 14px; padding:8px 15px; flex-wrap:wrap; justify-content:space-between }
+figcaption { display:grid; grid-template-columns:1fr auto; gap:6px 14px; padding:8px 15px }
+@media(max-width:850px){ figcaption { grid-template-columns:1fr } }
 @media(max-width:560px){ text { font-size:21px } figcaption { font-size:12px } }
 </style>
