@@ -58,9 +58,15 @@ async function act(command: Command) {
   if (nextHeading && nextHeading !== heading) nextHeading.focus()
   else mission.value?.querySelector<HTMLElement>('[data-next], .speech .actions button')?.focus()
 }
-function restore(next = newGame()) {
+async function restore(next = newGame()) {
   replaceConfirmed(next)
   dialog.value?.close()
+  // The dialog restores focus to its opener before Vue removes "Play again".
+  const opener = document.activeElement
+  await nextTick()
+  if (!opener?.isConnected && document.activeElement === document.body) {
+    mission.value?.querySelector<HTMLButtonElement>('.speech .actions button')?.focus()
+  }
 }
 </script>
 
