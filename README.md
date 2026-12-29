@@ -49,10 +49,6 @@ Wait for **Saved locally** before leaving. In **Settings**, choose **Export save
 before clearing site data or changing devices. To load a file, choose **Import save**, review
 the mission step, and confirm replacement.
 
-Earlier saves keep their mission progress. The original format did not store
-transcripts, so imported calls appear as summaries. New saves preserve
-the words you heard and the local time of each observation.
-
 If both checkpoints are unreadable, use **Restart mission** or **Import save**
 in Settings to replace the damaged progress. If a newer version wrote the
 save, update the game to resume. This version leaves the save untouched.

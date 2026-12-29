@@ -156,7 +156,7 @@ test('storage denial still leaves the session playable', async ({page}) => {
 async function writeCurrent(page: Page, value: string) {
   await page.evaluate(async raw => {
     const db = await new Promise<IDBDatabase>(resolve => {
-      const request = indexedDB.open('break-squelch-first-contact')
+      const request = indexedDB.open('break-squelch')
       request.onsuccess = () => resolve(request.result)
     })
     const tx = db.transaction('saves', 'readwrite')
@@ -213,7 +213,7 @@ test('an older tab releases its database connection during an upgrade', async ({
   await other.goto(page.url())
   await expect(other.getByText('Saved locally')).toBeVisible()
   const result = await other.evaluate(() => new Promise<string>(resolve => {
-    const request = indexedDB.open('break-squelch-first-contact', 2)
+    const request = indexedDB.open('break-squelch', 2)
     request.onblocked = () => resolve('blocked')
     request.onsuccess = () => { request.result.close(); resolve('upgraded') }
   }))

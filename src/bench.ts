@@ -11,7 +11,7 @@ export interface Bench {
   diagnosed: boolean
   fixed: boolean
   assisted: boolean
-  missedDiagnosis?: boolean
+  missedDiagnosis: boolean
   measured: boolean[]
   probe: number
   message: string
@@ -21,7 +21,7 @@ export interface Bench {
 export function startBench(fault: Part): Bench {
   return {
     fault, supply: fault === 'Fuse' ? 12 : 9, resistance: 24,
-    on: true, diagnosed: false, fixed: false, assisted: false,
+    on: true, diagnosed: false, fixed: false, assisted: false, missedDiagnosis: false,
     measured: [false, false, false], probe: -1, message: '',
   }
 }
@@ -34,10 +34,9 @@ export function circuit(b: Bench) {
   return { volts: [source, middle, load], amps: load / b.resistance }
 }
 
-// Older assisted saves do not say whether the player submitted a wrong answer.
 export function consultGuide(b: Bench): Bench {
   if (b.diagnosed || b.assisted) return b
-  return { ...b, assisted: true, missedDiagnosis: false }
+  return { ...b, assisted: true }
 }
 
 function diagnose(b: Bench, part: Part) {

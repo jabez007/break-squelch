@@ -14,7 +14,6 @@ interface Observation {
 
 function diagnosis(bench: Bench, guidedByEv: boolean): Success {
   const support = guidedByEv || bench.assisted ? 'guided' : 'independent'
-  if (bench.assisted && bench.missedDiagnosis === undefined) return { support }
   return { support, firstAttempt: !bench.missedDiagnosis }
 }
 

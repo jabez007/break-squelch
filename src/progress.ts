@@ -18,7 +18,7 @@ export function useProgress() {
     warning.value = message
   }
 
-  const database = Promise.resolve().then(() => openDB('break-squelch-first-contact', 1, {
+  const database = Promise.resolve().then(() => openDB('break-squelch', 1, {
     upgrade(db) { db.createObjectStore('saves') },
     blocking(_current, _next, event) {
       protect('Another tab is upgrading local storage. Export any unsaved progress. Reload to resume saving.')
