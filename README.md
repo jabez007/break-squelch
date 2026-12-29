@@ -41,14 +41,19 @@ resume. For development, `npm run dev` serves the game without offline caching.
 
 ### Keep a backup
 
-The game saves in IndexedDB after each action and keeps one previous
-checkpoint. In **Settings**, choose **Export save** before clearing site
+The game saves in IndexedDB and keeps one previous checkpoint. If you
+tune quickly, it saves the latest setting after the current write finishes.
+Wait for **Saved locally** before leaving. In **Settings**, choose **Export save** before clearing site
 data or changing devices. To load a file, choose **Import save**, review
 the mission step, and confirm replacement.
 
 Earlier saves keep their mission progress. The original format did not store
 transcripts, so imported calls appear as summaries. New saves preserve
 the words you heard and the local time of each observation.
+
+If both checkpoints are unreadable, use **Restart mission** or **Import save**
+in Settings to replace the damaged progress. If a newer version wrote the
+save, update the game to resume. This version leaves the save untouched.
 
 If another tab saves first, this tab stops saving. Export any progress you
 want to keep before reloading. The same advice applies when the browser
@@ -63,10 +68,12 @@ response, mode matching, and a squelch threshold. It does not predict real cover
 
 The [practice record](src/learning.ts) maps observations to selected
 Technician groups in the design document. **First try** means the first
-answer was correct. Ev guides the Northlight tasks, so a first try there
+answer was correct. A diagnosis also requires measurements at both ends
+of the part before you name it. Ev guides the Northlight tasks, so a first try there
 still counts as **Guided**. At Larch Depot, finding the broken lead without
 a hint, the field manual, or corrective feedback counts as **Independent**.
-Taking measurements and tuning the dial are part of exploring. Neither
+Once you inspect the tester, consulting the manual back at the shack also
+counts as guidance. Taking measurements and tuning the dial are part of exploring. Neither
 uses up an attempt. The record makes no claim about mastery or exam readiness.
 
 ## Verify the slice

@@ -5,6 +5,8 @@ import { arrival, firstCall, onAir } from './schedule.ts'
 import { high, low, receive } from './radio.ts'
 
 export const maxBytes = 16384
+const version = 3
+export class NewerSaveError extends Error {}
 const flag = z.boolean()
 const feedback = z.string().max(200)
 function bench(fault: 'Lead' | 'Fuse', supply: number) {
@@ -46,7 +48,7 @@ const record = z.strictObject({
   id: z.enum(ids), minute, source: z.string().min(1).max(100), text: z.string().min(1).max(500),
 })
 
-function validJournal(g: Game) {
+function validJournal(g: Omit<Game, 'fieldStarted'>) {
   const count = g.step < 2 ? 0 : g.step < 5 ? 1 : g.step < 7 ? 2 : 3
   if (g.evidence.length !== count && !(g.step === 7 && g.evidence.length === 4)) return false
   if (g.called && !receive(g.radio, g.minute).readable) return false
@@ -56,11 +58,13 @@ function validJournal(g: Game) {
   )
 }
 
-const schema = original.safeExtend({ minute, evidence: z.array(record).max(ids.length) }).refine(validJournal)
+const journal = original.safeExtend({ minute, evidence: z.array(record).max(ids.length) }).refine(validJournal)
+const schema = journal.safeExtend({ fieldStarted: flag })
+  .refine(g => (!g.fieldStarted || g.packed) && (g.fieldStarted || !(g.testing || g.field.diagnosed)))
 
 // Version 1 saved milestones but no transcript. Preserve the observed actions
 // without attributing new dialogue or testimony to an earlier playthrough.
-function migrate(old: Original): Game {
+function migrate(old: Original) {
   const evidence: Entry[] = []
   if (old.bench.diagnosed) evidence.push(entry('clue.e02', arrival))
   if (old.step >= 5) evidence.push({
@@ -83,16 +87,26 @@ async function checksum(game: Original) {
 
 export async function encode(snapshot: Game) {
   const game = schema.parse(snapshot)
-  return JSON.stringify({ mission: 'first-contact', version: 2, game, checksum: await checksum(game) })
+  return JSON.stringify({ mission: 'first-contact', version, game, checksum: await checksum(game) })
 }
 
 export async function decode(raw: string): Promise<Game> {
-  if (typeof raw !== 'string' || raw.length > maxBytes) throw Error('Invalid save size')
+  if (typeof raw !== 'string') throw Error('Invalid save')
+  const data = JSON.parse(raw)
+  if (data?.mission === 'first-contact' && Number.isInteger(data.version) && data.version > version) {
+    throw new NewerSaveError('Update Break-Squelch to open this save')
+  }
+  if (raw.length > maxBytes) throw Error('Invalid save size')
   const header = { mission: z.literal('first-contact'), checksum: z.string() }
   const save = z.discriminatedUnion('version', [
     z.strictObject({ ...header, version: z.literal(1), game: original }),
-    z.strictObject({ ...header, version: z.literal(2), game: schema }),
-  ]).parse(JSON.parse(raw))
+    z.strictObject({ ...header, version: z.literal(2), game: journal }),
+    z.strictObject({ ...header, version: z.literal(version), game: schema }),
+  ]).parse(data)
   if (save.checksum !== await checksum(save.game)) throw Error('Invalid checksum')
-  return save.version === 1 ? schema.parse(migrate(save.game)) : save.game
+  if (save.version === version) return save.game
+  const game = save.version === 1 ? migrate(save.game) : save.game
+  const field = game.field
+  const fieldStarted = game.testing || field.diagnosed || field.assisted || field.probe >= 0 || !field.on
+  return schema.parse({ ...game, fieldStarted })
 }

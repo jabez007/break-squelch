@@ -18,7 +18,7 @@ import { localTime } from './schedule.ts'
 import depot from './art/depot.png'
 import shack from './art/shack.png'
 
-const { game, ready, status, warning, replace } = useProgress()
+const { game, ready, status, warning, replace, replaceConfirmed } = useProgress()
 const { offline, install } = useOffline()
 const production = import.meta.env.PROD
 const dialog = ref<HTMLDialogElement>()
@@ -35,7 +35,7 @@ function act(command: Command) {
   replace(play(game.value, command))
 }
 function restore(next = newGame()) {
-  replace(next)
+  replaceConfirmed(next)
   dialog.value?.close()
 }
 </script>

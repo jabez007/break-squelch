@@ -133,17 +133,7 @@ test('a tablet operator predicts current and recovers a backup checkpoint', asyn
   await expect(page.getByText('Saved locally')).toBeVisible()
   await choose(page, 'Continue')
   await expect(page.getByText('Saved locally')).toBeVisible()
-  await page.evaluate(async () => {
-    const db = await new Promise<IDBDatabase>(resolve => {
-      const request = indexedDB.open('break-squelch-first-contact')
-      request.onsuccess = () => resolve(request.result)
-    })
-    const tx = db.transaction('saves', 'readwrite')
-    tx.objectStore('saves').put('broken', 'current')
-    await new Promise(resolve => { tx.oncomplete = resolve })
-    db.close()
-  })
-  await page.reload()
+  await writeCurrent(page, 'broken')
   await expect(page.getByRole('alert')).toContainText('Restored the previous checkpoint')
   await choose(page, 'Logbook')
   await expect(page.getByRole('dialog')).toContainText('T5A · Guided · First try')
@@ -161,4 +151,96 @@ test('storage denial still leaves the session playable', async ({page}) => {
   await expect(page.getByRole('alert')).toContainText('Cannot load')
   await choose(page, 'Inspect')
   await expect(page.getByText('DC voltmeter')).toBeVisible()
+})
+
+async function writeCurrent(page: Page, value: string) {
+  await page.evaluate(async raw => {
+    const db = await new Promise<IDBDatabase>(resolve => {
+      const request = indexedDB.open('break-squelch-first-contact')
+      request.onsuccess = () => resolve(request.result)
+    })
+    const tx = db.transaction('saves', 'readwrite')
+    tx.objectStore('saves').put(raw, 'current')
+    await new Promise(resolve => { tx.oncomplete = resolve })
+    db.close()
+  }, value)
+  await page.reload()
+}
+
+for (const recovery of ['restart', 'import']) {
+  test('an unreadable first save can be replaced by ' + recovery, async ({page}) => {
+    await page.goto('./')
+    await choose(page, 'Inspect the circuit', 'Settings')
+    await expect(page.getByText('Saved locally')).toBeAttached()
+    const download = page.waitForEvent('download')
+    await choose(page, 'Export save')
+    const file = await (await download).path()
+    await writeCurrent(page, 'broken')
+    await expect(page.getByRole('alert')).toContainText('unreadable')
+    await choose(page, 'Inspect the circuit')
+    await page.reload()
+    await expect(page.getByRole('alert')).toContainText('unreadable')
+    await choose(page, 'Settings')
+    if (recovery === 'restart') {
+      await choose(page, 'Restart mission', 'Restart from the beginning')
+    } else {
+      await page.locator('input[type=file]').setInputFiles(file)
+      await choose(page, 'Replace progress')
+    }
+    await expect(page.getByText('Saved locally')).toBeVisible()
+    await page.reload()
+    await expect(page.getByText(recovery === 'restart' ? 'Inspect the circuit' : 'DC voltmeter')).toBeVisible()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+  })
+}
+
+test('a newer save stays intact even with a usable backup', async ({page}) => {
+  await page.goto('./')
+  await repair(page)
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  await writeCurrent(page, JSON.stringify({mission:'first-contact', version:99}))
+  await expect(page.getByRole('alert')).toContainText('newer version')
+  await choose(page, 'Inspect the circuit', 'Settings', 'Restart mission', 'Restart from the beginning')
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('newer version')
+})
+
+test('an older tab releases its database connection during an upgrade', async ({page}) => {
+  await page.goto('./')
+  await choose(page, 'Inspect the circuit')
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  const other = await page.context().newPage()
+  await other.goto(page.url())
+  await expect(other.getByText('Saved locally')).toBeVisible()
+  const result = await other.evaluate(() => new Promise<string>(resolve => {
+    const request = indexedDB.open('break-squelch-first-contact', 2)
+    request.onblocked = () => resolve('blocked')
+    request.onsuccess = () => { request.result.close(); resolve('upgraded') }
+  }))
+  expect(result).toBe('upgraded')
+  await choose(page, 'Supply')
+  await expect(page.getByRole('alert')).toContainText('Reload')
+})
+
+test('a burst of tuning changes saves the last frequency without queuing every step', async ({page}) => {
+  await page.goto('./')
+  await repair(page)
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  const dial = page.getByRole('slider', {name:'Tune frequency'})
+  await dial.evaluate(input => {
+    const put = IDBObjectStore.prototype.put
+    input.dataset.writes = '0'
+    IDBObjectStore.prototype.put = function (raw, key) {
+      if (key === 'current') input.dataset.writes = String(Number(input.dataset.writes) + 1)
+      return put.call(this, raw, key)
+    }
+    for (let khz = 146405; khz <= 146600; khz += 5) {
+      (input as HTMLInputElement).value = String(khz)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+  })
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  expect(Number(await dial.getAttribute('data-writes'))).toBeLessThanOrEqual(2)
+  await page.reload()
+  await expect(dial).toHaveValue('146600')
 })

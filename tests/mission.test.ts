@@ -47,7 +47,7 @@ test('every checkpoint imports and continues through the same contact', async ()
   const save = await encode(game)
   assert.equal((await decode(save)).step, 7)
   await assert.rejects(decode(save.replace('146520', '146525')))
-  await assert.rejects(decode(save.replace('"version":2', '"version":3')))
+  await assert.rejects(decode(save.replace('"version":3', '"version":4')), /Update Break-Squelch/)
   await assert.rejects(decode('[]'))
   await assert.rejects(encode({...game, connected:false}))
   await assert.rejects(encode({...game, radio:{...game.radio, khz:0}}))
@@ -147,7 +147,7 @@ test('windows recur and a missed call cannot unlock reception or a reply', () =>
 test('a version 1 contact keeps progress without inventing testimony', async () => {
   const { decode, encode } = await import('../src/save.ts')
   // Checksum from a completed df5d6ad export, before the station log was stored.
-  const {minute, evidence, ...game} = run(...route)
+  const {minute, evidence, fieldStarted, ...game} = run(...route)
   const raw = JSON.stringify({mission:'first-contact',version:1,game,
     checksum:'32cfb9544a15237e61150896d69c0409731524f312306ffffd294a968f8933e5'})
   const migrated = await decode(raw)
@@ -156,4 +156,24 @@ test('a version 1 contact keeps progress without inventing testimony', async () 
   assert.deepEqual(await decode(await encode(migrated)), migrated)
   assert.equal(play(migrated,'ask-rowan').evidence.at(-1)?.id, 'clue.e01')
   await assert.rejects(decode(raw.replace('146520','146525')))
+})
+
+test('the manual counts between visits once the field diagnosis has started', () => {
+  const back = run(...fix, ...discover, 'pack', 'travel', 'test', 'return', 'manual')
+  const finish: Command[] = ['travel', 'test', ...salvage.slice(3)]
+  assert.deepEqual(practice(finish.reduce(play, back)).at(-1)?.success, {support:'guided', firstAttempt:true})
+  const earlier = run(...fix, ...discover, 'manual', ...salvage)
+  assert.equal(practice(earlier).at(-1)?.success?.support, 'independent')
+})
+
+test('version 2 saves with field measurements retain the started diagnosis', async () => {
+  const { decode, encode } = await import('../src/save.ts')
+  const old = run(...fix, ...discover, ...salvage.slice(0,4), 'return')
+  const { fieldStarted, ...game } = old
+  const raw = JSON.stringify({mission:'first-contact',version:2,game,
+    checksum:'3e7d63ccea49bdaecefa2112eb3386c0cab8ef20cc2ed5bc75beb5ca89c9e1c4'})
+  const restored = await decode(raw)
+  assert.equal(restored.fieldStarted, true)
+  assert.equal(play(restored, 'manual').field.assisted, true)
+  assert.equal(JSON.parse(await encode(restored)).version, 3)
 })

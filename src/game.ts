@@ -12,7 +12,7 @@ export function newGame() {
   return {
     minute: arrival, evidence: [] as Entry[],
     step: 0, asked: false, bench: startBench('Fuse'), radio: newRadio(),
-    field: startBench('Lead'), packed: false, away: false, testing: false,
+    field: startBench('Lead'), fieldStarted: false, packed: false, away: false, testing: false,
     microphone: false, connected: false, called: false, coached: false, feedback: '',
   }
 }
@@ -43,7 +43,7 @@ function expedition(g: Game, action: Command) {
     // The shared dial has moved while the player was away.
     return { ...g, minute: g.minute + 25, away: false, testing: false, step: g.microphone ? 6 : 5, radio: newRadio() }
   }
-  if (action === 'test' && !g.microphone) return { ...g, testing: true }
+  if (action === 'test' && !g.microphone) return { ...g, testing: true, fieldStarted: true }
   if (g.testing) {
     if (typeof action === 'object' && 'bench' in action) {
       return { ...g, field: operate(g.field, action.bench) }
@@ -91,7 +91,7 @@ function tune(g: Game, action: Command) {
 
 export function play(g: Game, action: Command): Game {
   if (action === 'manual') {
-    const field = g.away ? consultGuide(g.field) : g.field
+    const field = g.away || g.fieldStarted ? consultGuide(g.field) : g.field
     return field === g.field ? g : { ...g, field }
   }
   switch (g.step) {

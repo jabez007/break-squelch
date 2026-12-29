@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { Download, Upload } from '@lucide/vue'
 import { type Game, objectives } from './game.ts'
-import { encode, decode, maxBytes } from './save.ts'
+import { encode, decode, maxBytes, NewerSaveError } from './save.ts'
 
 const props = defineProps<{ game: Game }>()
 defineEmits<{ restore: [game: Game] }>()
@@ -34,8 +34,10 @@ async function load() {
   try {
     if (file.size > maxBytes) throw Error('File too large')
     preview.value = await decode(await file.text())
-  } catch {
-    error.value = 'Invalid or incompatible First Contact save. Your progress is unchanged.'
+  } catch (cause) {
+    error.value = cause instanceof NewerSaveError
+      ? 'This save requires a newer version of Break-Squelch.'
+      : 'Invalid or incompatible First Contact save. Your progress is unchanged.'
   }
 }
 </script>
