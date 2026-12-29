@@ -25,6 +25,8 @@ npm run preview
 Open the preview server's `/break-squelch/` URL. Wait for **Offline ready**
 before disconnecting. Reopen the same URL in the same browser profile to
 resume. For development, `npm run dev` serves the game without offline caching.
+When **Update ready** appears, finish your session and wait for **Saved locally**.
+Close all Break-Squelch tabs, then reopen the game to use the update.
 
 - Explore Ev's handwritten log, the basin map, and the stopped wall clock
   at Northlight. Revisit the map as you make contact.

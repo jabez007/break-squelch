@@ -118,7 +118,7 @@ function restore(next = newGame()) {
   <footer class="wrap row mono">
     <span>{{ warning ? 'Check save status' : status }}</span>
     <button v-if="offline.startsWith('Retry')" @click="install">{{ offline }}</button>
-    <span v-else>{{ offline }}</span>
+    <span v-else role="status">{{ offline }}</span>
   </footer>
   <dialog ref="dialog" @close="panel = ''" aria-labelledby="panel-title">
     <div class="row">

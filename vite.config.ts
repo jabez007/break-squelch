@@ -18,7 +18,9 @@ export default defineConfig({
       ).join('\n\n')
       this.emitFile({ type: 'asset', fileName: 'licenses.txt', source: notices })
       const files = Object.keys(bundle).sort()
-      if (!files.includes('index.html')) throw Error('Missing offline entry point')
+      const entry = bundle['index.html']
+      if (entry?.type !== 'asset') throw Error('Missing offline entry point')
+      const integrity = 'sha256-' + createHash('sha256').update(entry.source).digest('base64')
       const worker = readFileSync('src/offline-worker.js', 'utf8')
       const hash = createHash('sha256').update(worker)
       for (const file of files) {
@@ -29,6 +31,7 @@ export default defineConfig({
       this.emitFile({
         type: 'asset', fileName: 'sw.js',
         source: 'const cacheName = "break-squelch-first-contact-' + version + '";\n' +
+          'const entryIntegrity = ' + JSON.stringify(integrity) + ';\n' +
           'const files = ' + JSON.stringify(files) + ';\n' + worker,
       })
     },

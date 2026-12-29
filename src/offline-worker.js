@@ -7,7 +7,10 @@ async function prepare() {
   const cache = await caches.open(cacheName)
   const stored = new Set((await cache.keys()).map(request => request.url))
   const missing = urls.filter(url => !stored.has(url))
-  if (missing.length) await cache.addAll(missing.map(url => new Request(url, { cache: 'reload' })))
+  // A stale page can point at assets outside this build. Reject the entire install.
+  if (missing.length) await cache.addAll(missing.map(url => new Request(url, {
+    cache: 'reload', integrity: url === entry ? entryIntegrity : '',
+  })))
 }
 
 self.addEventListener('install', event => event.waitUntil(prepare()))
