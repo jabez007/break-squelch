@@ -70,9 +70,9 @@ The game has two overlapping spaces:
 
 ### Mentor
 
-The mentor is an experienced amateur operator/technician. A physical presence at the starter shack is recommended because the mentor can demonstrate controls before reliable wireless communication exists. Their identity, name, and backstory remain open.
+In First Contact, Evelyn "Ev" Calder is an experienced amateur operator and technician. She demonstrates the controls at Northlight Shack before the player can reach anyone by radio.
 
-They are not the omniscient narrator. Their explanations may be incomplete, but incorrect hypotheses are clearly distinguished from verified facts. Their involvement progresses from demonstration, to guided practice, to collaboration, to a partnership in which the player makes independent discoveries. They assign core field expeditions, contextual learning tasks, and investigation leads. Guidance remains callable after the tutorial.
+Ev distinguishes what she observed at Northlight from what she suspects. At first she demonstrates each procedure. Later she works alongside the player and asks them to explain discoveries of their own. She assigns field expeditions and suggests leads. Players can still ask her for guidance after the tutorial.
 
 ### Mystery structure
 
@@ -432,7 +432,7 @@ Only the host serves files. GitHub Actions is a **build-time** pipeline, not a g
 | Audio                        | Web Audio API; original clips, locally synthesized RF audio effects/Morse   | User gesture to enable sound; transcripts; no hardware PTT       |
 | Storage                      | IndexedDB (Dexie optional), Cache Storage for assets                        | Separate authoritative saves from disposable caches              |
 | Validation                   | JSON Schema or Zod, generated TypeScript types                              | Validate content and imported saves                              |
-| Test                         | Vitest, fast-check optional, Playwright                                     | Numerical, property, scenario, browser and offline coverage      |
+| Test                         | `node:test` and Playwright in First Contact, optional fast-check             | Numerical, property, scenario, browser and offline coverage      |
 | Distribution                 | Vite static build, manifest, service worker (Workbox or equivalent)         | HTTPS and scoped paths; installability optional                  |
 
 Use npm or pnpm with lockfile and pinned dependencies. No WASM unless an independently tested JS prototype proves inadequate or an existing portable solver is justified. Do not require WebGPU, WebUSB, Web Serial, browser background scheduling, or cross-origin-isolated SharedArrayBuffer. Web Audio, Web Workers and ordinary rendering paths suffice for the base concept.
@@ -628,7 +628,7 @@ Decisions made in this draft, subject to user approval:
 
 - Eight chapters, with the Technician arc ending after Chapter 4 and General after Chapter 8.
 - Fictional region rather than real geography; hopeful reconstruction focus, no core combat/survival-stat system.
-- Mentor physically present initially, no committed name or catastrophe cause.
+- Ev Calder starts at Northlight Shack. The cause of the catastrophe remains open.
 - Single-player, local-only saves with portable export/import, modular TypeScript/Vue approach, expedition nodes or compact scenes rather than a full open world.
 - Real-world US regulatory scope; general engineering principles portable elsewhere.
 - No compulsory practice exam gates, no Extra completeness requirement, and no assumed hardware purchase.

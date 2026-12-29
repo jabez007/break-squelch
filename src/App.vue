@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import {
   RadioTower, BookOpen, NotebookPen, Settings, MapPin, Sunset, ArrowRight,
   MessageCircle, Radio, Check, Zap, Mic, Crosshair, X, RotateCcw, AudioLines, Clock, Map, Notebook,
@@ -22,6 +22,7 @@ const { game, ready, status, warning, replace, replaceConfirmed } = useProgress(
 const { offline, install } = useOffline()
 const production = import.meta.env.PROD
 const dialog = ref<HTMLDialogElement>()
+const mission = ref<HTMLElement>()
 const panel = ref('')
 const account = computed(() => game.value.evidence.find(e => e.id === 'clue.e01'))
 const record = computed(() => practice(game.value))
@@ -31,8 +32,17 @@ function open(title: string) {
   panel.value = title
   dialog.value?.showModal()
 }
-function act(command: Command) {
+async function act(command: Command) {
+  const control = document.activeElement
+  const heading = mission.value?.querySelector('h2')
   replace(play(game.value, command))
+  if (!mission.value?.contains(control)) return
+  await nextTick()
+  // Keep focus on persistent controls such as the dial and meter probes.
+  if (control?.isConnected || document.activeElement !== document.body) return
+  const nextHeading = mission.value?.querySelector('h2')
+  if (nextHeading && nextHeading !== heading) nextHeading.focus()
+  else mission.value?.querySelector<HTMLElement>('[data-next], .speech .actions button')?.focus()
 }
 function restore(next = newGame()) {
   replaceConfirmed(next)
@@ -55,7 +65,7 @@ function restore(next = newGame()) {
   </header>
   <p v-if="warning" role="alert" class="wrap feedback">{{ warning }}</p>
   <main class="wrap">
-    <article>
+    <article ref="mission">
       <div v-if="[0,5,7].includes(game.step) && !game.testing" class="scene">
         <img v-if="game.away" :src="depot" alt="A trail leads through the pines to Larch Depot and a tool case.">
         <img v-else :src="shack" alt="Ev Calder sits by a radio overlooking the forest and a distant tower at sunset.">
@@ -155,7 +165,8 @@ function restore(next = newGame()) {
       <p>FM carries sound in frequency changes. AM uses amplitude changes. Use the matching mode and set squelch at or below the signal level to hear it.</p>
       <p>Millcross listens for ten minutes every half hour, starting at 20 and 50 minutes past the hour. Use the wait button to advance local time. A missed call will repeat.</p>
       <h3>Making a call</h3>
-      <p>Listen for an invitation, name the station you want, then give your own ID. Report how clearly you hear them. These fictional IDs and channels are for simulation only.</p>
+      <p>Listen for an invitation, name the station you want, then give your own ID. Report how clearly you hear them.</p>
+      <p>In the US, 146.520 MHz is the national 2 meter FM simplex calling frequency. The station names are fictional. This game never transmits.</p>
     </template>
     <template v-else-if="panel === 'Logbook'">
       <h3>Northlight station log</h3>

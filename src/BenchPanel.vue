@@ -11,8 +11,8 @@ const reading = computed(() => circuit(props.bench))
 <template>
   <section class="instrument">
     <div class="row">
-      <h2><CircuitBoard /> {{ bench.supply }} V power circuit</h2>
-      <button :class="{ live: bench.on }" @click="$emit('operate', 'power')">
+      <h2 tabindex="-1"><CircuitBoard /> {{ bench.supply }} V power circuit</h2>
+      <button :class="{ live: bench.on }" :data-next="!reading.amps ? '' : undefined" @click="$emit('operate', 'power')">
         <Power /> Power {{ bench.on ? 'on' : 'off' }}
       </button>
     </div>
@@ -52,7 +52,7 @@ const reading = computed(() => circuit(props.bench))
           <button @click="$emit('operate', 'double')">It will double</button>
         </template>
         <button v-else @click="$emit('operate', 'load')">Try {{ bench.resistance === 24 ? 48 : 24 }} Ω</button>
-        <button class="primary" @click="$emit('done')">Continue <ArrowRight /></button>
+        <button data-next class="primary" @click="$emit('done')">Continue <ArrowRight /></button>
       </template>
     </div>
   </section>

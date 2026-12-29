@@ -272,13 +272,15 @@ Chapter names, eight-part structure and educational emphasis match GDD v0.1. The
 
 Opening: a quiet shack, a map with unconfirmed destinations, Ev's handwritten log and an apparently unresponsive receiver. The mentor turns the problem over to the player. They find a safe, low-voltage simulated fault, restore power and listen. A faint scheduled message eventually resolves into Rowan's live voice.
 
-The first clue is small and unsettling. Rowan remembers the local battery-operated radio still functioning after the last municipal dispatch channel disappeared. Ev adds the observation to the log, but cautions that it only describes one location.
+The first log entry about Millcross records a voice and a frequency. Rowan has yet to hear Northlight.
 
 End with a practical goal: acquire the parts needed for a reliable station. The player has heard proof of life, not a grand answer.
 
 #### Chapter 2: Voices in the Static
 
 Salvage/repair a suitable antenna and transceiver installation, arrange a known listening window, establish a valid two-way simulated contact. Millcross shares local needs and requests aid reaching a nearby community. Introduce station identification, clear calling procedure, frequency choice, band references, and cooperative radio practice.
+
+After the first two-way contact, the player can ask Rowan about the Silence. Rowan remembers hearing the farm net on a battery radio after municipal dispatch went quiet. Ev records the account as evidence from one location. First Contact combines the opening of Chapter 1 with this exchange.
 
 Story reward is Rowan recognizing the player's voice on a later contact. Local links start appearing on the map.
 
@@ -344,7 +346,7 @@ Plot-essential evidence is deterministic, repeatable and independent of knowledg
 
 | ID  | First intended availability | Evidence                                                | What it establishes (and limitation)                                       | Alternate access                                                     |
 | --- | --------------------------- | ------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| E01 | C1                          | Rowan's firsthand account of an operating receiver      | Some isolated equipment survived locally; no global conclusion             | Repeated Millcross contact or written note                           |
+| E01 | C2, after contact           | Rowan's firsthand account of an operating receiver      | Some isolated equipment survived locally; no global conclusion             | Repeated Millcross contact or written note                           |
 | E02 | C1–2                        | Player power/receiver measurements                      | The starter failure has a specific local cause                             | Repeatable lab                                                       |
 | E03 | C2                          | Millcross contact record                                | Real two-way contact in game                                               | Recontact                                                            |
 | E04 | C3                          | Riverbend station and terrain/link observations         | Local paths and configuration matter                                       | Repeater/portable task or supplied measurements with guided analysis |

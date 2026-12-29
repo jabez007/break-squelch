@@ -55,7 +55,7 @@ onUnmounted(() => audio?.close())
 <template>
   <section class="instrument">
     <div class="row">
-      <h2><Radio /> VHF transceiver</h2>
+      <h2 tabindex="-1"><Radio /> VHF transceiver</h2>
       <button @click="toggleSound" :aria-pressed="sound" :disabled="audioError">
         <Volume2 v-if="sound" /><VolumeX v-else /> {{ audioError ? 'Audio unavailable' : 'Hiss' }}
       </button>
@@ -85,6 +85,7 @@ onUnmounted(() => audio?.close())
     <div class="row">
       <button aria-label="Down 5 kHz" :disabled="dial.khz === low" @click="emit('act', { khz: dial.khz - 5 })"><Minus /></button>
       <input type="range" aria-label="Tune frequency" :aria-valuetext="mhz(dial.khz) + ' MHz'"
+             :data-next="dial.listening && signal.readable ? undefined : ''"
              :min="low" :max="high" step="5" :value="dial.khz"
              @input="emit('act', {khz: Number(($event.target as HTMLInputElement).value)})">
       <button aria-label="Up 5 kHz" :disabled="dial.khz === high" @click="emit('act', { khz: dial.khz + 5 })"><Plus /></button>
@@ -107,11 +108,11 @@ onUnmounted(() => audio?.close())
       <template v-else-if="dial.listening && signal.readable">
         <h3>{{ game.called ? 'Give a signal report' : 'Transmit a reply' }}</h3>
         <div v-if="!game.called" class="actions">
-          <button @click="emit('act', 'anonymous')">Hello? Anyone there?</button>
+          <button data-next @click="emit('act', 'anonymous')">Hello? Anyone there?</button>
           <button @click="emit('act', 'identify')">{{ identify }}</button>
         </div>
         <div v-else class="actions">
-          <button @click="emit('act', 'report')">{{ report }}</button>
+          <button data-next @click="emit('act', 'report')">{{ report }}</button>
           <button @click="emit('act', 'unclear')">Unreadable. Say again.</button>
         </div>
       </template>

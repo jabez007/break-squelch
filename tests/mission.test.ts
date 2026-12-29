@@ -177,3 +177,50 @@ test('version 2 saves with field measurements retain the started diagnosis', asy
   assert.equal(play(restored, 'manual').field.assisted, true)
   assert.equal(JSON.parse(await encode(restored)).version, 3)
 })
+
+test('reachable mission states round-trip and have a route to contact', async t => {
+  const { decode, encode } = await import('../src/save.ts')
+  const commands: Command[] = [
+    'ask', 'start', 'continue', 'manual', 'wait', 'listen', 'log', 'FM', 'AM',
+    {khz:146400}, {khz:146440}, {khz:146515}, {khz:146520}, {squelch:0}, {squelch:2}, {squelch:10},
+    'pack', 'travel', 'test', 'take', 'return', 'connect', 'anonymous', 'identify', 'unclear', 'report', 'ask-rowan',
+    {bench:0}, {bench:1}, {bench:2}, {bench:'Fuse'}, {bench:'Lead'}, {bench:'hint'},
+    {bench:'power'}, {bench:'fit'}, {bench:'double'}, {bench:'halve'}, {bench:'load'},
+  ]
+
+  // Fold repeated calling windows, display text and completed tasks. Vary the
+  // radio over representative settings to keep the reachable graph finite.
+  function key(g: Game) {
+    const bench = g.step <= 2 ? g.bench : g.step === 5 ? g.field : undefined
+    return JSON.stringify([
+      g.step, g.minute % 30, g.evidence.length, g.step === 0 && g.asked,
+      bench && [bench.measured, bench.diagnosed, bench.on, bench.fixed, bench.resistance,
+        bench.prediction, bench.assisted, bench.missedDiagnosis],
+      g.step === 5 && [g.packed, g.away, g.testing, g.fieldStarted, g.microphone],
+      [3,4,6].includes(g.step) && g.radio, g.connected, g.called, g.coached,
+    ])
+  }
+
+  const start = newGame()
+  const states = new Map([[key(start), start]])
+  const parents = new Map<string, Set<string>>()
+  const canFinish = new Set<string>()
+  for (const [id, game] of states) {
+    const restored = await decode(await encode(game))
+    assert.deepEqual(restored, game)
+    if (game.step === 7) canFinish.add(id)
+    for (const command of commands) {
+      const next = play(restored, command)
+      if (next === restored) continue
+      const child = key(next)
+      if (!states.has(child)) states.set(child, next)
+      if (!parents.has(child)) parents.set(child, new Set())
+      parents.get(child)!.add(id)
+    }
+  }
+  for (const id of canFinish) {
+    for (const parent of parents.get(id) ?? []) canFinish.add(parent)
+  }
+  t.diagnostic('Checked ' + states.size + ' distinct mission states')
+  assert.equal(canFinish.size, states.size)
+})

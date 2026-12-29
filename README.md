@@ -45,8 +45,8 @@ Close all Break-Squelch tabs, then reopen the game to use the update.
 
 The game saves in IndexedDB and keeps one previous checkpoint. If you
 tune quickly, it saves the latest setting after the current write finishes.
-Wait for **Saved locally** before leaving. In **Settings**, choose **Export save** before clearing site
-data or changing devices. To load a file, choose **Import save**, review
+Wait for **Saved locally** before leaving. In **Settings**, choose **Export save**
+before clearing site data or changing devices. To load a file, choose **Import save**, review
 the mission step, and confirm replacement.
 
 Earlier saves keep their mission progress. The original format did not store
@@ -75,8 +75,8 @@ of the part before you name it. Ev guides the Northlight tasks, so a first try t
 still counts as **Guided**. At Larch Depot, finding the broken lead without
 a hint, the field manual, or corrective feedback counts as **Independent**.
 Once you inspect the tester, consulting the manual back at the shack also
-counts as guidance. Taking measurements and tuning the dial are part of exploring. Neither
-uses up an attempt. The record makes no claim about mastery or exam readiness.
+counts as guidance. You can measure and tune as often as you like without
+using an attempt. The record makes no claim about mastery or exam readiness.
 
 ## Verify the slice
 
@@ -87,9 +87,11 @@ npx playwright install --with-deps --only-shell chromium
 npm run test:browser
 ```
 
-The [browser tests](tests/contact.spec.ts) run against the production build.
-They cover an offline contact, an interrupted repair, portable saves,
-concurrent tabs, and recovery when storage fails.
+The [mission tests](tests/contact.spec.ts) run against the production build
+in Chromium. They cover keyboard navigation, an offline contact, interrupted
+repairs, portable saves, concurrent tabs, and recovery when storage fails.
+The [update tests](tests/offline.spec.ts) check that the browser announces a
+waiting update and rejects a stale copy of the page.
 
 The original shack and depot illustrations in [src/art](src/art) were
 generated for this game with OpenAI image generation. The build bundles
