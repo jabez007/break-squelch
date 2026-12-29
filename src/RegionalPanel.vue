@@ -34,9 +34,15 @@ async function act(action:Action) {
   const focused = document.activeElement
   const next = advance(props.region,action)
   const moved = next.view !== props.region.view || next.site !== props.region.site
+  const resultId = next.prediction !== props.region.prediction ? 'mast-result'
+    : next.guided !== props.region.guided ? 'repeater-hint' : null
   emit('change',next)
   await nextTick()
-  if (moved || (focused && !focused.isConnected && document.activeElement === document.body)) {
+  if (resultId && !moved) {
+    const result = document.getElementById(resultId)
+    result?.focus({preventScroll:true})
+    result?.scrollIntoView({block:'nearest'})
+  } else if (moved || (focused && !focused.isConnected && document.activeElement === document.body)) {
     title.value?.focus()
   }
 }

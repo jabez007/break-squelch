@@ -107,9 +107,9 @@ function explain(s: Assessment) {
         <button @click="emit('act',{predict:'weaker'})">Weaker signal</button>
       </div>
     </div>
-    <p v-else-if="region.prediction" class="mono">Mast trial · Predicted {{ region.prediction.choice }} · {{ region.prediction.before.toFixed(1) }} dBm before · {{ region.prediction.after.toFixed(1) }} dBm after</p>
+    <p v-else-if="region.prediction" id="mast-result" tabindex="-1" class="mono">Mast trial · Predicted {{ region.prediction.choice }} · {{ region.prediction.before.toFixed(1) }} dBm before · {{ region.prediction.after.toFixed(1) }} dBm after</p>
     <button v-if="!region.guided && !region.relay" class="quiet" @click="emit('act','guide')"><Lightbulb /> Show repeater hint</button>
-    <p v-if="region.guided" class="feedback">Listen on the output. Subtract the output frequency from the input to find your transmit offset. Send the access tone shown on the plate.</p>
+    <p v-if="region.guided" id="repeater-hint" tabindex="-1" class="feedback">Listen on the output. Subtract the output frequency from the input to find your transmit offset. Send the access tone shown on the plate.</p>
   </section>
 </template>
 

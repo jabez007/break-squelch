@@ -12,7 +12,7 @@ const readings = computed(() => circuit(props.controller))
   <section class="instrument">
     <div class="row">
       <h2><CircuitBoard /> Relay controller</h2>
-      <button :aria-pressed="controller.on" @click="$emit('act','power')">
+      <button @click="$emit('act','power')">
         <Power /> {{ controller.on ? 'Power on' : 'Power off' }}
       </button>
     </div>

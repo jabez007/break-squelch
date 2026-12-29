@@ -153,3 +153,21 @@ test('continuing first leaves Rowan’s account and shack objects available offl
   await expect(dialog.getByText(/When dispatch went quiet/)).toHaveCount(1)
   await expect(dialog).toContainText('Witness account · Unconfirmed')
 })
+
+for (const width of [1280,390]) {
+  test('regional results keep focus and stay in view at width ' + width,async ({page}) => {
+    await page.setViewportSize({width,height:width === 1280 ? 800 : 844})
+    await fromExport(page)
+    await choose(page,'Stronger signal')
+    const trial = page.getByText(/Mast trial · Predicted/)
+    await expect(trial).toBeFocused()
+    await expect(trial).toBeInViewport({ratio:1})
+    await choose(page,'Show repeater hint')
+    const hint = page.getByText(/Listen on the output/)
+    await expect(hint).toBeFocused()
+    await expect(hint).toBeInViewport({ratio:1})
+    await choose(page,'Ride to Alder Ridge')
+    await expect(page.getByRole('heading',{name:'Alder Ridge'})).toBeFocused()
+    await expect(page.getByRole('button',{name:'Power on'})).not.toHaveAttribute('aria-pressed')
+  })
+}
