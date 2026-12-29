@@ -12,6 +12,7 @@ import BasinMap from './BasinMap.vue'
 import BenchPanel from './BenchPanel.vue'
 import RadioPanel from './RadioPanel.vue'
 import RegionalPanel from './RegionalPanel.vue'
+import InvestigationJournal from './InvestigationJournal.vue'
 import TrafficLog from './TrafficLog.vue'
 import { dispatch } from './traffic.ts'
 import { regionalPractice, startRegion, type Region } from './region.ts'
@@ -199,7 +200,12 @@ async function restore(next = newGame()) {
     </template>
     <BasinMap v-else-if="panel === 'Basin map'" :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
     <template v-else-if="panel === 'Field manual'">
-      <template v-if="game.region">
+      <template v-if="game.region?.echo && game.region.echo.view !== 'closed'">
+        <h3>Field notebook</h3>
+        <p>Inspect the ledger at Bellweather and Ev's storm log at Northlight. A copy and its original count as one source. D0 marks the first local disruption. The station clock records when you found each item.</p>
+        <p>Use the receiver controls for a hint on a specific task. Taking a hint marks that task as guided. You can repeat either recording and revisit both sites.</p>
+      </template>
+      <template v-else-if="game.region">
         <p class="feedback">The practice record counts this manual as guidance for unfinished regional tasks and accepted requests.</p>
         <template v-if="game.region.completedAt">
           <h3>Passing traffic</h3>
@@ -227,6 +233,7 @@ async function restore(next = newGame()) {
     </template>
     <template v-else-if="panel === 'Logbook'">
       <template v-if="game.region">
+        <InvestigationJournal v-if="game.region.echo" :echo="game.region.echo" />
         <TrafficLog v-if="game.region.completedAt" :region="game.region" />
         <h3>Regional practice record</h3>
         <p v-if="!regionalPractice(game.region).length">No regional observations yet.</p>

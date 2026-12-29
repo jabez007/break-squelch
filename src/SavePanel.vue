@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, shallowRef } from 'vue'
 import { Download, Upload } from '@lucide/vue'
 import { type Game, objectives } from './game.ts'
 import { encode, decode, maxBytes, NewerSaveError } from './save.ts'
 
 const props = defineProps<{ game: Game }>()
 defineEmits<{ restore: [game: Game] }>()
-const preview = ref<Game>()
+const preview = shallowRef<Game>()
 const error = ref('')
 const picker = ref<HTMLInputElement>()
 let latestImport = 0

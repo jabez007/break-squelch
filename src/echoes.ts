@@ -20,10 +20,10 @@ function start(started:number):Echo {
 }
 
 function recover(e:Echo,id:RecordId,minute:number) {
-  if (e.records.some(item => item.id === id)) return
-  const item = collect(id,minute)
-  e.records.push(item)
-  e.notice = 'Filed ' + item.source + '. ' + item.text
+  const existing = e.records.find(item => item.id === id)
+  const item = existing ?? collect(id,minute)
+  if (!existing) e.records.push(item)
+  e.notice = (existing ? 'On file · ' : 'Filed · ') + item.source + '. ' + item.text
 }
 
 function link(e:Echo,step:Extract<Step,{claim:Claim}>,minute:number) {
