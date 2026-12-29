@@ -171,3 +171,21 @@ for (const width of [1280,390]) {
     await expect(page.getByRole('button',{name:'Power on'})).not.toHaveAttribute('aria-pressed')
   })
 }
+
+test('the north-up map preserves the modeled bearing and distance to Riverbend',async ({page}) => {
+  await fromExport(page)
+  await choose(page,'Basin map')
+  const chart = page.getByRole('dialog').locator('svg.chart')
+  const center = async (selector:string) => {
+    const box = (await chart.locator(selector).boundingBox())!
+    return {x:box.x + box.width / 2,y:box.y + box.height / 2}
+  }
+  const home = await center('.sites path')
+  const millcross = await center('.sites circle')
+  const alder = await center('.pencil ellipse')
+  const river = await center('.pencil circle')
+  const km = (home.x - millcross.x) / 6
+  expect((alder.y - river.y) / km).toBeCloseTo(2,1)
+  expect((river.x - home.x) / km).toBeCloseTo(15,1)
+  expect((home.y - river.y) / km).toBeCloseTo(20,1)
+})

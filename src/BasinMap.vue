@@ -1,46 +1,58 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Location } from './network.ts'
+import { sites, type Location } from './network.ts'
 import type { Entry } from './story.ts'
 
 const props = defineProps<{ evidence: Entry[], recovered: boolean, linked?: Location, direct?: Location }>()
 const heard = computed(() => props.evidence.some(item => item.id === 'observation.millcross.first-reception'))
 const contact = computed(() => props.evidence.some(item => item.id === 'clue.e03'))
+
+// Draw east and north at the same scale, with north toward the top of the SVG.
+function plot({x,y}:{x:number,y:number}) {
+  return {x:191 + 9*x, y:221 - 9*y}
+}
+const home = plot(sites.Northlight)
+const mill = plot(sites.Millcross)
+const alder = plot(sites.Alder)
+const river = plot(sites.Riverbend)
+const depot = plot({x:9/Math.SQRT2, y:-9/Math.SQRT2})
 </script>
 
 <template>
   <p>Ev's sketch of the Ashwater Basin. North is up. Distances are approximate.</p>
-  <svg class="chart" viewBox="0 0 440 265" aria-hidden="true">
+  <svg class="chart" viewBox="0 0 440 320" aria-hidden="true">
     <defs>
       <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
         <path d="M0 24V0H24" stroke="#736c58" stroke-opacity=".22" fill="none"/>
       </pattern>
       <path id="contour" d="M-40 105Q42 26 92 48T175 42Q208 15 241 40T330 87T487 61"/>
     </defs>
-    <rect width="440" height="265" fill="url(#grid)"/>
+    <rect width="440" height="320" fill="url(#grid)"/>
     <g stroke="#928c69" opacity=".54" fill="none">
       <use v-for="n in 9" :key="n" href="#contour" :y="(n - 5) * 10"/>
     </g>
-    <path d="M420 -10Q350 42 390 99T331 185Q302 193 378 280" fill="none" stroke="#709697" stroke-width="7"/>
-    <path d="M212 146Q248 162 253 185L304 214" fill="none" stroke="#897252" stroke-width="3" stroke-dasharray="6 4"/>
-    <path v-if="heard" d="M77 146H212" stroke="#1f635d" stroke-width="3" :stroke-dasharray="contact ? '0' : '4 4'"/>
+    <path d="M420 -10Q350 42 390 99T331 185Q302 193 378 330" fill="none" stroke="#709697" stroke-width="7"/>
+    <path :d="`M${home.x} ${home.y}q36 12 41 36L${depot.x} ${depot.y}`" fill="none" stroke="#897252" stroke-width="3" stroke-dasharray="6 4"/>
+    <line v-if="heard" :x1="mill.x" :y1="mill.y" :x2="home.x" :y2="home.y" stroke="#1f635d" stroke-width="3" :stroke-dasharray="contact ? '0' : '4 4'"/>
     <g class="sites">
-      <circle cx="77" cy="146" r="6" :fill="heard ? '#1f635d' : '#ede2be'"/>
-      <path d="M202 146l10 -10 10 10v9h-20Z" fill="#294e46"/>
-      <rect x="298" y="208" width="12" height="12" :fill="recovered ? '#1f635d' : '#ede2be'"/>
+      <circle :cx="mill.x" :cy="mill.y" r="6" :fill="heard ? '#1f635d' : '#ede2be'"/>
+      <path :transform="`translate(${home.x} ${home.y})`" d="M-10 0l10 -10 10 10v10h-20Z" fill="#294e46"/>
+      <rect :x="depot.x - 6" :y="depot.y - 6" width="12" height="12" :fill="recovered ? '#1f635d' : '#ede2be'"/>
     </g>
-    <text x="77" y="176">Millcross</text>
-    <text x="212" y="176">Northlight</text>
-    <text x="304" y="244">Larch Depot</text>
+    <text :x="mill.x - 60" :y="mill.y + 6">Millcross</text>
+    <text :x="home.x - 16" :y="home.y + 34">Northlight</text>
+    <text :x="depot.x + 28" :y="depot.y + 27">Larch Depot</text>
     <g v-if="contact" class="pencil">
-      <path d="M212 134L213 55" :stroke-dasharray="linked === 'Northlight' ? '0' : '4 5'"/>
-      <path d="M213 55L371 85" :stroke-dasharray="linked || direct === 'Ridge' ? '0' : '4 5'"/>
-      <path v-if="direct === 'Northlight'" d="M212 134L371 85"/>
-      <path d="M205 66L213 36 221 66M201 43Q213 27 225 43M195 36Q213 15 231 36"/>
-      <ellipse cx="212" cy="49" rx="31" ry="29" transform="rotate(-12 212 49)"/>
-      <circle cx="371" cy="85" r="6"/>
-      <text x="116" y="47">Alder Ridge</text>
-      <text x="354" y="116">Riverbend</text>
+      <line :x1="home.x" :y1="home.y - 12" :x2="alder.x" :y2="alder.y" :stroke-dasharray="linked === 'Northlight' ? '0' : '4 5'"/>
+      <line :x1="alder.x" :y1="alder.y" :x2="river.x" :y2="river.y" :stroke-dasharray="linked || direct === 'Ridge' ? '0' : '4 5'"/>
+      <line v-if="direct === 'Northlight'" :x1="home.x" :y1="home.y" :x2="river.x" :y2="river.y"/>
+      <g :transform="`translate(${alder.x} ${alder.y})`">
+        <path d="M-8 15L0 -15 8 15M-12 -8Q0 -24 12 -8M-18 -15Q0 -36 18 -15"/>
+        <ellipse rx="31" ry="29" transform="rotate(-12)"/>
+        <text x="-96" y="-2">Alder Ridge</text>
+      </g>
+      <circle :cx="river.x" :cy="river.y" r="6"/>
+      <text :x="river.x + 30" :y="river.y + 31">Riverbend</text>
     </g>
   </svg>
   <p>Millcross · {{ contact ? 'Two-way contact' : heard ? 'Heard only' : 'Unconfirmed' }}. Six kilometers west of Northlight.</p>

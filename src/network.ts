@@ -37,7 +37,7 @@ export function nextWindow(station: Station, minute: number) {
 }
 
 // Local coordinates in km east and north. Heights in metres above a common datum.
-const sites = {
+export const sites = {
   Northlight: { x:0, y:0, ground:180 },
   Ridge: { x:0, y:17.6, ground:415 },
   Alder: { x:0, y:18, ground:425 },
