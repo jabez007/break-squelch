@@ -9,6 +9,7 @@ defineEmits<{ restore: [game: Game] }>()
 const preview = ref<Game>()
 const error = ref('')
 const picker = ref<HTMLInputElement>()
+let latestImport = 0
 
 async function download() {
   error.value = ''
@@ -28,13 +29,16 @@ async function load() {
   const input = picker.value
   const file = input?.files?.[0]
   if (!input || !file) return
+  const request = ++latestImport
   input.value = ''
   error.value = ''
   preview.value = undefined
   try {
     if (file.size > maxBytes) throw Error('File too large')
-    preview.value = await decode(await file.text())
+    const game = await decode(await file.text())
+    if (request === latestImport) preview.value = game
   } catch (cause) {
+    if (request !== latestImport) return
     error.value = cause instanceof NewerSaveError
       ? 'This save requires a newer version of Break-Squelch.'
       : 'Invalid or incompatible Break-Squelch save. Your progress is unchanged.'
