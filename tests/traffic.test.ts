@@ -3,7 +3,8 @@ import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { decode, encode } from '../src/save.ts'
 import { startRegion, type Region } from '../src/region.ts'
-import { dispatch, phase, stationStatus, type Operation } from '../src/traffic.ts'
+import { requestIds } from '../src/trafficContent.ts'
+import { board, dispatch, phase, stationStatus, type Operation } from '../src/traffic.ts'
 
 const game = async () => decode(await readFile('tests/fixtures/regional-v3.json','utf8'))
 const run = (r:Region,...ops:Operation[]) => ops.reduce(dispatch,r)
@@ -173,4 +174,47 @@ test('an unpowered relay does not cost independent credit after recovery',async 
   assert.match(powered.traffic!.seeds.notice,/Copy checked/)
   const sent = dispatch(powered,seed('send'))
   assert.equal(sent.traffic!.seeds.messages[0].sent?.support,'independent')
+})
+
+test('concurrent traffic checkpoints round-trip through the first exchange and practice',async t => {
+  const g = await game()
+  // Fold equivalent watches, attempts and wording. Keep the leg, draft quality and first receipt.
+  function key(r:Region) {
+    const tickets = board(r)
+    return JSON.stringify([r.rig.khz,...requestIds.map(id => {
+      const ticket = tickets[id]
+      const draft = !ticket.draft ? 'empty' : ticket.draft === ticket.messages.at(-1)?.content ? 'exact' : 'partial'
+      return [phase(ticket),ticket.messages.length,ticket.round,draft]
+    })])
+  }
+
+  const initial = g.region!
+  const states = new Map([[key(initial),initial]])
+  function visit(next:Region) {
+    const child = key(next)
+    if (!states.has(child)) states.set(child,next)
+  }
+
+  let bothPracticed = false
+  for (const region of states.values()) {
+    const restored = (await decode(await encode({...g,region}))).region!
+    assert.deepEqual(restored,region)
+    const tickets = board(restored)
+    if (requestIds.every(id => tickets[id].first && phase(tickets[id]) === 'complete')) bothPracticed = true
+    for (const channel of [direct,relay,mill]) visit(run(restored,channel,'wait'))
+    visit(dispatch(restored,'monitor'))
+    for (const request of requestIds) {
+      const ticket = tickets[request]
+      for (const op of ['accept','receive','record','send','ack'] as const) visit(dispatch(restored,{request,op}))
+      const message = ticket.messages.at(-1)
+      if (message) {
+        for (const text of ['',message.content.split(' ')[0],message.content]) {
+          visit(dispatch(restored,{request,op:'write',text}))
+        }
+      }
+      if (ticket.round === 1) visit(run(restored,'wait',{request,op:'repeat'}))
+    }
+  }
+  assert.ok(bothPracticed)
+  t.diagnostic('Checked ' + states.size + ' distinct traffic checkpoints')
 })

@@ -5,7 +5,7 @@ import { online, type Region } from './region.ts'
 import { dispatch, stationStatus, type Operation } from './traffic.ts'
 import { frequencies, stations, type RequestId } from './trafficContent.ts'
 import TrafficPanel from './TrafficPanel.vue'
-import { localTime, windowText } from './schedule.ts'
+import { localTime, simplexWindowText, windowText } from './schedule.ts'
 import { repeater } from './network.ts'
 import { mhz } from './radio.ts'
 import BenchPanel from './BenchPanel.vue'
@@ -117,7 +117,7 @@ async function act(action:Operation) {
         </template>
         <hr>
         <h2>Listening windows</h2>
-        <p>Riverbend listens for {{ windowText('Riverbend') }}. At half past odd hours, only simplex is staffed.</p>
+        <p>Riverbend listens for {{ windowText('Riverbend') }}. {{ simplexWindowText() }}</p>
         <p>Millcross listens on simplex for {{ windowText('Millcross') }}.</p>
         <p class="mono">FM · Local time · Simulation only</p>
         <button class="compact" @click="jump(title)">Back to controls</button>

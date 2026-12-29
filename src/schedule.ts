@@ -13,9 +13,17 @@ export function scheduled(station: Station, minute: number) {
   return minute >= first && (minute - first) % interval < duration
 }
 
-// Riverbend alternates its half-past watches to conserve the relay receiver battery.
+// Riverbend switches off the relay receiver for one watch to conserve its battery.
+const simplexWatch = { first:watches.Riverbend.first + 3 * interval, period:4 * interval }
+
 export function simplexOnly(minute: number) {
-  return scheduled('Riverbend',minute) && Math.floor(minute / interval) % 4 === 3
+  const {first,period} = simplexWatch
+  return minute >= first && (minute - first) % period < watches.Riverbend.duration
+}
+
+export function simplexWindowText() {
+  const {first,period} = simplexWatch
+  return 'Every ' + period / 60 + ' hours starting at ' + clockTime(first) + ', Riverbend listens on simplex only.'
 }
 
 export function nextWindow(station: Station, minute: number) {
