@@ -1,12 +1,14 @@
-import { onAir } from './schedule.ts'
+import { firstCall, onAir } from './schedule.ts'
 
+export const millcross = { khz: 146520, mode: 'FM' } as const
 export const riverbend = 146550
 export const band = { low:146300, high:147000, step:5 }
 export const repeater = { input: 146340, output: 146940, tone: 100 }
+const relay = { station:'Riverbend', khz:repeater.output, via:true } as const
 export const channels = [
-  { station: 'Millcross', khz: 146520, via: false },
+  { station: 'Millcross', khz: millcross.khz, via: false },
   { station: 'Riverbend', khz: riverbend, via: false },
-  { station: 'Riverbend', khz: repeater.output, via: true },
+  relay,
 ] as const
 export type Station = typeof channels[number]['station']
 export type Location = 'Northlight' | 'Ridge'
@@ -30,7 +32,7 @@ export function scheduled(station: Station, minute: number) {
 }
 
 export function nextWindow(station: Station, minute: number) {
-  const start = station === 'Millcross' ? 20 : 0
+  const start = station === 'Millcross' ? firstCall % 30 : 0
   return minute + ((start + 30 - minute % 30) % 30 || 30)
 }
 
@@ -134,7 +136,7 @@ function transmission(rig: Rig, via: boolean, legs: ReturnType<typeof paths>) {
 // The same calculation powers the receiver, the path plot and a two-way attempt.
 // Only the RF installation state enters here. No mission or dialogue flags.
 function monitor(rig: Rig, site: Location, minute: number, online: boolean) {
-  const channel = channels.reduce((near, c) =>
+  const channel = rig.khz === repeater.input ? relay : channels.reduce((near, c) =>
     Math.abs(rig.khz - c.khz) < Math.abs(rig.khz - near.khz) ? c : near)
   const active = scheduled(channel.station, minute)
   const legs = paths(rig, site, channel)

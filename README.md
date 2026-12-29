@@ -6,6 +6,10 @@ In **First Contact**, Ev Calder's receiver has gone quiet. Trace the fault at
 her workbench, search the band for a voice, and ride to Larch Depot for
 the equipment you need to reply.
 
+In **The Regional Network**, Rowan asks you to reach Riverbend. Try the
+direct path, compare antennas and investigate the relay on Alder Ridge.
+The dialogue and terrain are provisional.
+
 The story opens at Northlight Shack eleven months into the Silence. The
 [game design document](docs/break-squelch-game-design-document.md)
 proposes a larger campaign. The chapter plan, technology choices, and
@@ -41,6 +45,28 @@ Close all Break-Squelch tabs, then reopen the game to use the update.
   Ask Rowan about the Silence after you make contact to record their account.
   The simulation uses fictional station IDs and never transmits radio signals.
 
+### Operate the regional station
+
+After the first two-way contact, choose **The Regional Network**. The clock
+advances to Riverbend's next watch. You can move the dial in 5 kHz steps or
+use a channel memory. A memory changes only the receive frequency. Check
+the transmit frequency, mode, offset, access tone and squelch before calling.
+
+- Compare the two power readings on the path plot. RX estimates what reaches
+  you. TX at the other station estimates what reaches them. You can hear a
+  reply only if both directions work. **Next watch** skips ahead to the next
+  opening for the selected station.
+- Try the mast experiment at Northlight during a simplex watch. It records
+  your prediction and both power estimates. You can also change any setting
+  without making a prediction.
+- Visit Alder Ridge to test the repeater controller. The simulated trip takes
+  30 minutes each way. The service plate lists the repeater's frequencies and
+  tone. On narrow screens, **Route & plate** jumps to the field notes.
+- A direct contact counts even if the repeater is down. To finish the relay
+  task, contact Riverbend through Alder and return to Northlight, or confirm
+  the relay from home. You can keep operating, change the rig, revisit the
+  ridge and run practice circuits without resetting the mission.
+
 ### Keep a backup
 
 The game saves in IndexedDB and keeps one previous checkpoint. If you
@@ -48,6 +74,11 @@ tune quickly, it saves the latest setting after the current write finishes.
 Wait for **Saved locally** before leaving. In **Settings**, choose **Export save**
 before clearing site data or changing devices. To load a file, choose **Import save**, review
 the mission step, and confirm replacement.
+
+The [save reader](src/save.ts) accepts First Contact version 1 files and
+local checkpoints, including unfinished missions. It verifies their checksum
+before loading them. New writes use version 2. Regional play keeps the original
+station log and stores its own clock, rig, lab, controller and observations.
 
 If both checkpoints are unreadable, use **Restart mission** or **Import save**
 in Settings to replace the damaged progress. If a newer version wrote the
@@ -74,7 +105,62 @@ Once you inspect the tester, consulting the manual back at the shack also
 counts as guidance. You can measure and tune as often as you like without
 using an attempt. The record makes no claim about mastery or exam readiness.
 
-## Verify the slice
+### Regional VHF model
+
+The [simulator](src/network.ts) uses a fictional grid in kilometers and
+antenna elevations in meters. Northlight is the origin. Millcross is 6 km
+west, Alder is 18 km north and Riverbend is 15 km east and 20 km north.
+The portable position is 400 m south of the repeater. Riverbend monitors
+simplex and the relay for the first 12 minutes of each half hour. Millcross
+monitors simplex for 10 minutes starting at 20 and 50 minutes past the hour.
+
+Each leg starts with transmit power in dBm, adds both antenna gains in dBi,
+then subtracts placement, free-space, diffraction and fixed losses in dB.
+The free-space equation uses 32.45 + 20 log10(frequency in MHz) +
+20 log10(distance in km), following [ITU-R P.525](https://www.itu.int/rec/R-REC-P.525).
+The [P.526 single knife-edge approximation](https://www.itu.int/rec/R-REC-P.526)
+uses the height of one midpoint sample relative to the line between antennas.
+The drawing exaggerates elevation. Only that sample and the endpoints affect
+the calculation.
+
+| Assumption | Value in this scenario |
+| --- | --- |
+| Player antenna gain | Whip −3 dBi, vertical +2 dBi, beam +7 dBi toward Riverbend and −5 dBi elsewhere |
+| Placement | Low at 2 m with 16 dB indoor loss or no extra loss outdoors. The 12 m mast has 2 dB feed loss. |
+| Fixed stations | Both towns use 5 W and +2 dBi at 8 m. Alder uses 10 W and +4 dBi at 16 m. |
+| Receiver | −100 dBm minimum, 9 dB fixed extra path loss, relative 0 to 9 display and adjustable squelch |
+
+The relay checks both legs in both directions. To hear the output, the
+controller must draw current and the distant station must be on watch.
+To access the input, the radio must transmit on the right frequency with
+the matching [CTCSS tone](https://arrl.org/files/file/On%20the%20Air%20Email/Unlock%20Repeaters.pdf).
+These are simulation settings. The game never keys a transmitter.
+
+The losses, antenna patterns, thresholds and schedules are teaching choices.
+The model assumes exact channel tuning and a fixed noise floor. It omits
+Earth curvature, refraction, fading, multipath, interference and detailed
+terrain. It has no measured accuracy for real locations. The [controller](src/controller.ts)
+models an ideal low-voltage DC circuit in steady state, including a resistive
+coil. It gives no instructions for servicing real installations.
+
+### Reading the regional practice record
+
+The [regional log](src/region.ts) records a first path trial, the mast
+comparison, the measured diagnosis and the first successful contacts.
+It maps those observations to T3C, T9A, T7D, T2A and T2B in the draft design.
+For the diagnosis and repeater access, an explicit hint gives **Guided**.
+The regional manual covers both and counts as guidance on unfinished tasks.
+Without a hint, a rejected diagnosis or failed access attempt during a live
+watch gives **Feedback-assisted** on success. Otherwise the record shows
+**Independent**. Measurements, ordinary tuning, missed windows and a relay
+that has no power do not count as failed attempts. Repeating a successful
+call preserves the original evidence.
+
+Playtesting still needs to establish whether learners can distinguish a weak
+return path from a quiet channel, interpret the service plate and transfer the
+measurement strategy to another fault without coaching.
+
+## Verify the slices
 
 ```sh
 npm test
@@ -86,6 +172,10 @@ npm run test:browser
 The [mission tests](tests/contact.spec.ts) run against the production build
 in Chromium. They cover keyboard navigation, an offline contact, interrupted
 repairs, portable saves, concurrent tabs, and recovery when storage fails.
+The [regional browser tests](tests/region.spec.ts) play both missions offline,
+import an [original export](tests/fixtures/first-contact-v1.json), recover a
+partly completed repair and revisit the radio and lab. The [link tests](tests/network.test.ts)
+and [expedition tests](tests/region.test.ts) exercise the model without Vue.
 The [update tests](tests/offline.spec.ts) check that the browser announces a
 waiting update and rejects a stale copy of the page.
 

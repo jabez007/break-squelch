@@ -79,11 +79,9 @@ function validRegion(r: Region) {
   if (r.view === 'lab' && r.site !== 'Northlight') return false
   if (r.completedAt !== null && (!r.relay || r.completedAt < r.relay.minute || r.completedAt > r.minute)) return false
   if (r.relay && r.site === 'Northlight' && !r.completedAt) return false
-  for (const log of [r.trial,r.direct,r.relay,r.last]) {
-    if (!log) continue
-    if (log.minute > r.minute || (log.online && !r.controller.fixed)) return false
-  }
-  return true
+  return [r.trial,r.direct,r.relay,r.last].every(log =>
+    !log || (log.minute <= r.minute && (!log.online || r.controller.fixed))
+  )
 }
 
 const region = z.strictObject({

@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import type { Location } from './network.ts'
 import type { Entry } from './story.ts'
 
-const props = defineProps<{ evidence: Entry[], recovered: boolean }>()
+const props = defineProps<{ evidence: Entry[], recovered: boolean, linked?: Location, direct?: Location }>()
 const heard = computed(() => props.evidence.some(item => item.id === 'observation.millcross.first-reception'))
 const contact = computed(() => props.evidence.some(item => item.id === 'clue.e03'))
 </script>
@@ -32,7 +33,9 @@ const contact = computed(() => props.evidence.some(item => item.id === 'clue.e03
     <text x="212" y="176">Northlight</text>
     <text x="304" y="244">Larch Depot</text>
     <g v-if="contact" class="pencil">
-      <path d="M212 134L213 55 371 85" stroke-dasharray="4 5"/>
+      <path d="M212 134L213 55" :stroke-dasharray="linked === 'Northlight' ? '0' : '4 5'"/>
+      <path d="M213 55L371 85" :stroke-dasharray="linked || direct === 'Ridge' ? '0' : '4 5'"/>
+      <path v-if="direct === 'Northlight'" d="M212 134L371 85"/>
       <path d="M205 66L213 36 221 66M201 43Q213 27 225 43M195 36Q213 15 231 36"/>
       <ellipse cx="212" cy="49" rx="31" ry="29" transform="rotate(-12 212 49)"/>
       <circle cx="371" cy="85" r="6"/>
@@ -42,7 +45,9 @@ const contact = computed(() => props.evidence.some(item => item.id === 'clue.e03
   </svg>
   <p>Millcross · {{ contact ? 'Two-way contact' : heard ? 'Heard only' : 'Unconfirmed' }}. Six kilometers west of Northlight.</p>
   <p>Larch Depot · {{ recovered ? 'Microphone recovered' : 'Repair workshop' }}. Nine kilometers southeast.</p>
-  <p v-if="contact" class="feedback">Ev has circled the tower on Alder Ridge to the north. The old relay path to Riverbend is still unconfirmed.</p>
+  <p v-if="direct" class="live">Riverbend · Simplex contact logged from {{ direct }}.</p>
+  <p v-if="linked" class="live">Riverbend · Two-way contact via Alder Ridge from {{ linked }}.</p>
+  <p v-else-if="contact" class="feedback">Ev has circled the tower on Alder Ridge to the north. The old relay path to Riverbend is still unconfirmed.</p>
 </template>
 
 <style scoped>

@@ -79,3 +79,21 @@ test('the First Contact v1 export survives regional play, save and resume', asyn
   await assert.rejects(encode({...game, region:{...connected,rig:{...connected.rig,khz:200000}}}))
   await assert.rejects(decode(raw.replace('"version":2','"version":3')), /Update Break-Squelch/)
 })
+
+test('reading the regional manual from another panel counts as guidance, even after returning', () => {
+  const helped = run(start(), 'travel','manual', ...fix, 'travel', via, 'call')
+  assert.equal(helped.relay?.support, 'guided')
+  assert.equal(regionalPractice(helped)[0].support, 'guided')
+  const completed = run(start(), 'travel',...fix, 'travel',via,'call')
+  assert.deepEqual(regionalPractice(advance(completed,'manual')), regionalPractice(completed))
+})
+
+test('calling on the input counts as a failed repeater attempt, and a silent window does not', () => {
+  const home = run(start(), 'travel', ...fix, 'travel')
+  const failed = run(home,{tune:{khz:146340}},'call')
+  assert.equal(result(failed.last!).reason, 'input')
+  assert.equal(run(failed,via,'call').relay?.support,'feedback')
+  const quiet = run(home,{tune:{khz:146520}},'wait',via,'call')
+  assert.equal(result(quiet.last!).reason, 'quiet')
+  assert.equal(run(quiet,'wait','call').relay?.support,'independent')
+})

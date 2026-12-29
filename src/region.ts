@@ -1,3 +1,4 @@
+import { localTime } from './schedule.ts'
 import { assess, initialRig, nextWindow, type Rig, type Location } from './network.ts'
 import { circuit, newController, repair, type Controller, type Repair } from './controller.ts'
 import { operate, startBench, type Bench, type BenchAction } from './bench.ts'
@@ -29,7 +30,8 @@ export interface Region {
   completedAt: number | null
 }
 
-export type Action = Repair | 'travel' | 'radio' | 'workbench' | 'call' | 'wait' | 'reset-lab'
+export type Action = Equipment | 'travel' | 'radio' | 'workbench' | 'call' | 'wait' | 'manual'
+type Equipment = Repair | 'reset-lab'
   | { tune: Partial<Rig> } | { predict: Prediction } | { lab: BenchAction }
 
 export function startRegion(minute: number, lab = startBench('Fuse')): Region {
@@ -76,7 +78,7 @@ function experiment(r: Region, choice: Prediction): Region {
   return {...r, rig, prediction:{ choice, before:before.down.dbm, after:after.down.dbm }}
 }
 
-function equipment(r: Region, action: Exclude<Action, 'wait' | 'travel' | 'call'>): Region {
+function equipment(r: Region, action: Equipment): Region {
   if (typeof action === 'object') {
     if ('tune' in action) return {...r, rig:{...r.rig,...action.tune}}
     if ('predict' in action) return experiment(r, action.predict)
@@ -84,14 +86,16 @@ function equipment(r: Region, action: Exclude<Action, 'wait' | 'travel' | 'call'
   } else {
     if (action === 'guide' && r.view === 'radio') return r.relay ? r : {...r, guided:true}
     if (action === 'reset-lab') return r.view === 'lab' ? {...r,lab:startBench('Fuse')} : r
-    if (action === 'radio') return {...r,view:'radio'}
-    if (action === 'workbench') return {...r,view:r.site === 'Ridge' ? 'repair' : 'lab'}
   }
   if (r.view !== 'repair' || r.site !== 'Ridge') return r
   return {...r,controller:repair(r.controller, action)}
 }
 
 export function advance(r: Region, action: Action): Region {
+  if (action === 'radio') return {...r,view:'radio'}
+  if (action === 'workbench') return {...r,view:r.site === 'Ridge' ? 'repair' : 'lab'}
+  // The manual covers both open circuits and repeater access, regardless of the current panel.
+  if (action === 'manual') return {...r, guided:r.guided || !r.relay, controller:repair(r.controller,'guide')}
   if (action === 'wait') {
     const {station} = assess(r.rig,r.site,r.minute,online(r))
     return {...r, minute:nextWindow(station,r.minute)}
@@ -121,10 +125,15 @@ export function regionalPractice(r: Region): Observation[] {
     log.push({group:'T9A', note:'Predicted a ' + p.choice + ' signal on the mast. Received power changed from '
       + p.before.toFixed(1) + ' to ' + p.after.toFixed(1) + ' dBm.'})
   }
-  if (r.trial) log.push({group:'T3C', note:'Tested the direct path from ' + r.trial.site + '. Terrain loss was '
-    + result(r.trial).down.obstruction.toFixed(1) + ' dB.'})
-  if (r.direct) log.push({group:'T2A', note:'Reached Riverbend on simplex from ' + r.direct.site + '.'})
-  if (r.relay) log.push({group:'T2B', support:r.relay.support, note:'Reached Riverbend through Alder with '
+  if (r.trial) {
+    const {down} = result(r.trial)
+    log.push({group:'T3C', note:'Tested the direct path from ' + r.trial.site + '. Terrain loss was '
+      + down.obstruction.toFixed(1) + ' dB. Estimated received power was ' + down.dbm.toFixed(1) + ' dBm.'})
+  }
+  if (r.direct) log.push({group:'T2A', note:localTime(r.direct.minute) + '. Reached Riverbend on simplex from '
+    + r.direct.site + ' with the ' + r.direct.rig.antenna + ' at ' + r.direct.rig.watts + ' W.'})
+  if (r.relay) log.push({group:'T2B', support:r.relay.support, note:localTime(r.relay.minute)
+    + '. Reached Riverbend through Alder from ' + r.relay.site + ' with '
     + r.relay.rig.offset + ' kHz transmit offset and a ' + r.relay.rig.tone + ' Hz tone.'})
   return log
 }

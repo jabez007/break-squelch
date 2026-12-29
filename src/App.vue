@@ -11,6 +11,8 @@ import SavePanel from './SavePanel.vue'
 import BasinMap from './BasinMap.vue'
 import BenchPanel from './BenchPanel.vue'
 import RadioPanel from './RadioPanel.vue'
+import RegionalPanel from './RegionalPanel.vue'
+import { advance, regionalPractice, startRegion, type Region } from './region.ts'
 import { practice } from './learning.ts'
 import { circuit } from './bench.ts'
 import { headings, routeRequest } from './story.ts'
@@ -27,8 +29,20 @@ const panel = ref('')
 const account = computed(() => game.value.evidence.find(e => e.id === 'clue.e01'))
 const record = computed(() => practice(game.value))
 const powered = computed(() => game.value.bench.fixed && game.value.bench.on)
+function regional(next: Region) {
+  replace({ ...game.value, region:next })
+}
+async function beginRegion() {
+  regional(startRegion(game.value.minute, game.value.bench))
+  await nextTick()
+  document.querySelector<HTMLElement>('.regional h2')?.focus()
+}
 function open(title: string) {
-  if (title === 'Field manual') act('manual')
+  if (title === 'Field manual') {
+    const r = game.value.region
+    if (r) regional(advance(r,'manual'))
+    else act('manual')
+  }
   panel.value = title
   dialog.value?.showModal()
 }
@@ -64,7 +78,8 @@ function restore(next = newGame()) {
     </div>
   </header>
   <p v-if="warning" role="alert" class="wrap feedback">{{ warning }}</p>
-  <main class="wrap">
+  <RegionalPanel v-if="game.region" :region="game.region" @change="regional" @map="open('Basin map')" />
+  <main v-else class="wrap">
     <article ref="mission">
       <div v-if="[0,5,7].includes(game.step) && !game.testing" class="scene">
         <img v-if="game.away" :src="depot" alt="A trail leads through the pines to Larch Depot and a tool case.">
@@ -102,6 +117,7 @@ function restore(next = newGame()) {
         <div v-if="game.step === 7" class="actions">
           <button v-if="!account" class="primary" @click="act('ask-rowan')">Ask Rowan about the Silence</button>
           <button :class="{ primary: account }" class="review" @click="open('Logbook')"><NotebookPen /> Review contact</button>
+          <button class="primary" @click="beginRegion">The Regional Network <ArrowRight /></button>
           <button @click="open('Restart mission?')">Play again</button>
         </div>
       </section>
@@ -153,8 +169,16 @@ function restore(next = newGame()) {
       </div>
       <p>Station clock · {{ localTime(game.minute) }}</p>
     </template>
-    <BasinMap v-else-if="panel === 'Basin map'" :evidence="game.evidence" :recovered="game.microphone" />
+    <BasinMap v-else-if="panel === 'Basin map'" :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
     <template v-else-if="panel === 'Field manual'">
+      <template v-if="game.region">
+        <p class="feedback">The practice record counts this manual as guidance for unfinished regional tasks.</p>
+        <h3>Working through Alder</h3>
+        <p>On simplex both stations share a frequency. A repeater listens on its input and retransmits on its output. Tune to the output. Add the signed offset to that frequency to reach the input. The CTCSS tone opens the repeater receiver. You can hear its output without sending the right tone.</p>
+        <h3>Reading the path</h3>
+        <p>A ridge can weaken a signal even when the stations are close. Raising the antenna can clear local obstructions. A beam favors one direction. More transmit power helps the far receiver, while your own reception stays the same.</p>
+        <p>The profile estimates a single obstacle. The receiver meter shows what is on the air now. The path estimates assume both stations are operating.</p>
+      </template>
       <h3>Tracing a break</h3>
       <p>The meter compares a point on the wire to the battery's negative terminal. An open circuit has a break, so no current flows. The supply voltage appears across that break.</p>
       <h3>Ohm's law</h3>
@@ -169,6 +193,15 @@ function restore(next = newGame()) {
       <p>In the US, 146.520 MHz is the national 2 meter FM simplex calling frequency. The station names are fictional. This game never transmits.</p>
     </template>
     <template v-else-if="panel === 'Logbook'">
+      <template v-if="game.region">
+        <h3>Regional practice record</h3>
+        <p v-if="!regionalPractice(game.region).length">No regional observations yet.</p>
+        <p v-for="item in regionalPractice(game.region)" :key="item.group">
+          <span class="mono live">{{ item.group }}</span>
+          <strong v-if="item.support"> · {{ {independent:'Independent',guided:'Guided',feedback:'Feedback-assisted'}[item.support] }}</strong>
+          <br>{{ item.note }}
+        </p>
+      </template>
       <h3>Northlight station log</h3>
       <p v-if="!game.evidence.length">Ev has handed me a silent receiver. No measurements recorded yet.</p>
       <section v-for="item in game.evidence" :key="item.id" class="entry">
@@ -192,12 +225,12 @@ function restore(next = newGame()) {
     </template>
     <template v-else-if="panel === 'Settings'">
       <SavePanel :game="game" @restore="restore" />
-      <p>First Contact is a simulation. No radio signals leave your device.</p>
+      <p>Break-Squelch is a simulation. No radio signals leave your device.</p>
       <p v-if="production"><a href="./licenses.txt" target="_blank" rel="noopener">Third-party notices</a></p>
       <button @click="panel = 'Restart mission?'"><RotateCcw /> Restart mission</button>
     </template>
     <template v-else>
-      <p>This will replace your current progress.</p>
+      <p>This will replace all progress and start First Contact again.</p>
       <button @click="restore()">Restart from the beginning</button>
     </template>
   </dialog>
