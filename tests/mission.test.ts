@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { newGame, play, type Game, type Command } from '../src/game.ts'
+import { practice } from '../src/learning.ts'
 
 const fix: Command[] = ['start', {bench: 0}, {bench: 1}, {bench:'Fuse'}, {bench:'power'}, {bench:'fit'}, {bench:'power'}, 'continue']
 const discover: Command[] = [{khz:146520}, 'listen', 'log']
@@ -52,16 +53,56 @@ test('every checkpoint imports and continues through the same contact', async ()
   await assert.rejects(encode({...game, radio:{...game.radio, khz:0}}))
 })
 
-test('practice records distinguish hints from independent transfer and retain predictions', async () => {
-  const { practice } = await import('../src/learning.ts')
-  const { encode, decode } = await import('../src/save.ts')
+test('a first try can be guided at Northlight or independent at Larch Depot', () => {
   assert.deepEqual(practice(newGame()), [])
-  const guided = run(...fix.slice(0,-1), {bench:'double'}, 'continue',
-    ...discover, ...salvage.slice(0,3), {bench:'hint'}, ...salvage.slice(3), ...reply)
-  const log = practice(await decode(await encode(guided)))
-  assert.match(log.find(item => item.group === 'T5D')!.note, /halved/)
-  assert.match(log.find(item => item.group === 'T7D')!.note, /help/)
-  assert.match(practice(run(...route)).find(item => item.group === 'T7D')!.note, /First try/)
+  const log = practice(run(...route))
+  assert.deepEqual(log.map(item => [item.group, item.success]), [
+    ['T5A', { support: 'guided', firstAttempt: true }],
+    ['T4A', { support: 'guided' }],
+    ['T4B', { support: 'guided' }],
+    ['T7D', { support: 'independent', firstAttempt: true }],
+    ['T2A', { support: 'guided', firstAttempt: true }],
+  ])
+})
+
+test('hints and the field manual give guidance without consuming an attempt', async () => {
+  const { encode, decode } = await import('../src/save.ts')
+  for (const help of [{bench:'hint'}, 'manual'] as const) {
+    const before = run(...fix, ...discover, ...salvage.slice(0,3), help)
+    const saved = await decode(await encode(before))
+    const log = practice(salvage.slice(3).reduce(play, saved))
+    assert.deepEqual(log.at(-1)?.success, { support: 'guided', firstAttempt: true })
+  }
+})
+
+test('corrections are guided retries, and help stays local to each task', async () => {
+  const { encode, decode } = await import('../src/save.ts')
+  const home = run('start', {bench:'Fuse'}, ...fix.slice(1), ...discover, ...salvage)
+  const log = practice(run(...fix, ...discover, ...salvage.slice(0,3),
+    {bench:0}, {bench:1}, {bench:'Fuse'}, {bench:'hint'}, ...salvage.slice(3)))
+  const retry = { support: 'guided', firstAttempt: false }
+  assert.deepEqual(log.at(-1)?.success, retry)
+  const contact = [...reply.slice(0,-2), 'anonymous', 'identify', 'report'] as const
+  const restored = practice(await decode(await encode(contact.reduce<Game>(play, home))))
+  assert.deepEqual(restored[0].success, retry)
+  assert.deepEqual(restored.find(item => item.group === 'T7D')?.success, { support: 'independent', firstAttempt: true })
+  assert.deepEqual(restored.at(-1)?.success, retry)
+})
+
+test('an incorrect prediction stays in the record without earning a success', () => {
+  const wrong = practice(run(...fix.slice(0,-1), {bench:'double'})).at(-1)!
+  assert.match(wrong.note, /halved/)
+  assert.equal(wrong.success, undefined)
+  const right = practice(run(...fix.slice(0,-1), {bench:'halve'})).at(-1)!
+  assert.deepEqual(right.success, { support: 'guided', firstAttempt: true })
+})
+
+test('older assisted saves do not claim a first attempt or a retry', async () => {
+  const { encode, decode } = await import('../src/save.ts')
+  const old = run(...route)
+  old.field.assisted = true
+  const restored = await decode(await encode(old))
+  assert.deepEqual(practice(restored).find(item => item.group === 'T7D')?.success, { support: 'guided' })
 })
 
 test('the receiver log, two-way contact and testimony are separate discoveries', async () => {

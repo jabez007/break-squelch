@@ -27,6 +27,7 @@ const account = computed(() => game.value.evidence.find(e => e.id === 'clue.e01'
 const record = computed(() => practice(game.value))
 const powered = computed(() => game.value.bench.fixed && game.value.bench.on)
 function open(title: string) {
+  if (title === 'Field manual') act('manual')
   panel.value = title
   dialog.value?.showModal()
 }
@@ -168,7 +169,14 @@ function restore(next = newGame()) {
       <p v-if="game.microphone">Recovered a working microphone at Larch Depot.</p>
       <h3 v-if="record.length">Practice record</h3>
       <p v-for="entry in record" :key="entry.group">
-        <span class="mono live">{{ entry.group }}</span> · {{ entry.note }}
+        <span class="mono live">{{ entry.group }}</span>
+        <strong v-if="entry.success">
+          · {{ entry.success.support === 'guided' ? 'Guided' : 'Independent' }}
+          <template v-if="entry.success.firstAttempt !== undefined">
+            · {{ entry.success.firstAttempt ? 'First try' : 'After feedback' }}
+          </template>
+        </strong>
+        <br>{{ entry.note }}
       </p>
     </template>
     <template v-else-if="panel === 'Settings'">

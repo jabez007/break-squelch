@@ -60,7 +60,9 @@ test('First Contact with a detuned radio and interrupted expedition', async ({ p
   await expect(page.getByText('Mission complete')).toBeVisible()
   await expect(page.locator('article')).toContainText('Riverbend')
   await choose(page, 'Review contact')
-  await expect(log).toContainText('With feedback')
+  await expect(log).toContainText('T5A · Guided · First try')
+  await expect(log).toContainText('T7D · Independent · First try')
+  await expect(log).toContainText('T2A · Guided · After feedback')
   await expect(log).not.toContainText('dispatch')
   await choose(page, 'Close', 'Ask Rowan')
   await expect(page.locator('article')).toContainText('dispatch')
@@ -75,6 +77,18 @@ test('First Contact with a detuned radio and interrupted expedition', async ({ p
   await expect(notes).toContainText('Riverbend')
   await choose(page, 'Close', 'Play again', 'Restart from the beginning', 'Basin map')
   await expect(notes).not.toContainText('Alder Ridge')
+})
+
+test('reading the manual at Larch guides the diagnosis without costing a try', async ({page}) => {
+  await page.goto('./')
+  await repair(page)
+  await page.getByRole('slider', {name: 'Tune frequency'}).fill('146520')
+  await choose(page, 'Listen', 'Log transmission', 'Pack meter', 'Ride to Larch',
+    'Inspect the tester', 'Field manual', 'Close')
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  await page.reload()
+  await choose(page, 'After fuse', 'Load input', 'Broken lead', 'Logbook')
+  await expect(page.getByRole('dialog')).toContainText('T7D · Guided · First try')
 })
 
 test('save preview, invalid import, clean restore and a stale tab', async ({page, browser}) => {
@@ -132,7 +146,7 @@ test('a tablet operator predicts current and recovers a backup checkpoint', asyn
   await page.reload()
   await expect(page.getByRole('alert')).toContainText('Restored the previous checkpoint')
   await choose(page, 'Logbook')
-  await expect(page.getByRole('dialog')).toContainText('With help')
+  await expect(page.getByRole('dialog')).toContainText('T5A · Guided · First try')
   await expect(page.getByRole('dialog')).toContainText('halved the current')
   await choose(page, 'Close', 'Continue')
   await expect(page.getByText('Saved locally')).toBeVisible()

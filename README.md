@@ -62,8 +62,12 @@ and a scheduled voice signal with a relative strength scale, a tuning
 response, mode matching, and a squelch threshold. It does not predict real coverage.
 
 The [practice record](src/learning.ts) maps observations to selected
-Technician groups in the design document. It records predictions and hints
-without awarding mastery or estimating exam readiness.
+Technician groups in the design document. **First try** means the first
+answer was correct. Ev guides the Northlight tasks, so a first try there
+still counts as **Guided**. At Larch Depot, finding the broken lead without
+a hint, the field manual, or corrective feedback counts as **Independent**.
+Taking measurements and tuning the dial are part of exploring. Neither
+uses up an attempt. The record makes no claim about mastery or exam readiness.
 
 ## Verify the slice
 

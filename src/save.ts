@@ -11,9 +11,10 @@ function bench(fault: 'Lead' | 'Fuse', supply: number) {
   return z.strictObject({
     fault: z.literal(fault), supply: z.literal(supply), resistance: z.literal([24, 48]),
     prediction: z.enum(['halve', 'double']).optional(),
-    on: flag, diagnosed: flag, fixed: flag, assisted: flag,
+    on: flag, diagnosed: flag, fixed: flag, assisted: flag, missedDiagnosis: flag.optional(),
     measured: z.array(flag).length(3), probe: z.int().min(-1).max(2), message: feedback,
-  }).refine(b => (!b.fixed || b.diagnosed) && (!b.prediction || b.fixed))
+  }).refine(b => (!b.fixed || b.diagnosed) && (!b.prediction || b.fixed)
+    && (b.missedDiagnosis === undefined || b.assisted))
 }
 
 const original = z.strictObject({

@@ -1,7 +1,7 @@
 import { entry, type Entry } from './story.ts'
 import { arrival, firstCall, nextChange, onAir } from './schedule.ts'
 import { adjust, newRadio, receive, type Setting } from './radio.ts'
-import { circuit, operate, startBench, type BenchAction } from './bench.ts'
+import { circuit, consultGuide, operate, startBench, type BenchAction } from './bench.ts'
 
 export const objectives = [
   'Meet your mentor', 'Diagnose the circuit', 'Repair the receiver',
@@ -17,7 +17,7 @@ export function newGame() {
   }
 }
 export type Game = ReturnType<typeof newGame>
-export type Command = 'ask' | 'start' | 'continue' | { bench: BenchAction }
+export type Command = 'ask' | 'start' | 'continue' | 'manual' | { bench: BenchAction }
   | Setting | 'wait' | 'ask-rowan' | 'listen' | 'log' | 'pack' | 'travel' | 'test' | 'take' | 'return'
   | 'connect' | 'identify' | 'anonymous' | 'report' | 'unclear'
 
@@ -90,6 +90,10 @@ function tune(g: Game, action: Command) {
 }
 
 export function play(g: Game, action: Command): Game {
+  if (action === 'manual') {
+    const field = g.away ? consultGuide(g.field) : g.field
+    return field === g.field ? g : { ...g, field }
+  }
   switch (g.step) {
     case 0:
       if (action === 'ask') return { ...g, asked: true }

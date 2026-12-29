@@ -11,6 +11,7 @@ export interface Bench {
   diagnosed: boolean
   fixed: boolean
   assisted: boolean
+  missedDiagnosis?: boolean
   measured: boolean[]
   probe: number
   message: string
@@ -33,14 +34,20 @@ export function circuit(b: Bench) {
   return { volts: [source, middle, load], amps: load / b.resistance }
 }
 
+// Older assisted saves do not say whether the player submitted a wrong answer.
+export function consultGuide(b: Bench): Bench {
+  if (b.diagnosed || b.assisted) return b
+  return { ...b, assisted: true, missedDiagnosis: false }
+}
+
 function diagnose(b: Bench, part: Part) {
   if (b.diagnosed) return b
   const i = part === 'Fuse' ? 0 : 1
   if (!b.on || !b.measured[i] || !b.measured[i + 1]) {
-    return { ...b, assisted: true, message: 'With power on, measure both ends of that part first.' }
+    return { ...b, assisted: true, missedDiagnosis: true, message: 'With power on, measure both ends of that part first.' }
   }
   if (part !== b.fault) {
-    return { ...b, assisted: true, message: 'Both ends have the same voltage. Find the drop before the load.' }
+    return { ...b, assisted: true, missedDiagnosis: true, message: 'Both ends have the same voltage. Find the drop before the load.' }
   }
   return { ...b, diagnosed: true, message: 'The full supply voltage drops across the open ' + part.toLowerCase() + '.' }
 }
@@ -72,6 +79,7 @@ export function operate(b: Bench, action: BenchAction): Bench {
       if (b.on) return { ...b, message: 'Switch off the simulated supply before changing parts.' }
       return { ...b, fixed: true, message: 'Circuit connected. Switch on to check the current.' }
     case 'hint':
-      return { ...b, assisted: true, message: 'Follow the voltage from left to right. The open part sits between the last high reading and the first zero.' }
+      if (b.diagnosed) return b
+      return { ...consultGuide(b), message: 'Follow the voltage from left to right. The open part sits between the last high reading and the first zero.' }
   }
 }
