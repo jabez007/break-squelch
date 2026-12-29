@@ -2,12 +2,14 @@ import { z } from 'zod'
 import type { Game } from './game.ts'
 import { band, millcross, riverbend, repeater } from './network.ts'
 import type { Region } from './region.ts'
+import { trafficRecord, validTicket } from './trafficRecord.ts'
+import { requestIds } from './trafficContent.ts'
 import { ids } from './story.ts'
 import { arrival } from './schedule.ts'
 import { high, low } from './radio.ts'
 
 export const maxBytes = 16384
-const version = 3
+const version = 4
 export class NewerSaveError extends Error {}
 const flag = z.boolean()
 const feedback = z.string().max(200)
@@ -69,7 +71,7 @@ const rig = z.strictObject({
 const site = z.enum(['Northlight','Ridge'])
 const reading = z.strictObject({
   station:z.enum(['Millcross','Riverbend']), via:flag,
-  reason:z.enum(['input','detuned','offline','quiet','mode','remote','weak-rx','muted','offset','tone','weak-tx','contact']),
+  reason:z.enum(['input','detuned','offline','quiet','simplex-only','mode','remote','weak-rx','muted','offset','tone','weak-tx','contact']),
   dbm:z.number(), obstruction:z.number().nonnegative(),
 })
 const attempt = z.strictObject({
@@ -105,17 +107,23 @@ const region = z.strictObject({
   relay:contact.refine(a => a.online && a.rig.khz === repeater.output && a.rig.khz + a.rig.offset === repeater.input
     && a.rig.tone === repeater.tone && a.reading?.via !== false).nullable(),
   last:attempt.nullable(),
-}).refine(validRegion)
+  heardAt:minute.optional(), traffic:trafficRecord.optional(),
+}).refine(validRegion).refine(r => !r.heardAt || r.heardAt <= r.minute)
+  .refine(r => !r.traffic || (!!r.completedAt && requestIds.every(id =>
+    validTicket(id,r.traffic![id],r.completedAt!,r.minute))))
 
 const schema = firstContact.safeExtend({region:region.optional()})
   .refine(g => !g.region || (g.step === 7 && g.region.minute >= g.minute))
+const previous = schema.refine(({region:r}) => !r ||
+  (!r.traffic && !r.heardAt && r.last?.reading?.reason !== 'simplex-only'))
 
 // Keep the original checksum order. A v1 game has no regional state until the player continues.
 const header = { mission:z.literal('first-contact'), checksum:z.string() }
 const saveFile = z.discriminatedUnion('version', [
   z.strictObject({...header, version:z.literal(1), game:firstContact}),
-  z.strictObject({...header, version:z.literal(2), game:schema.refine(({region:r}) =>
+  z.strictObject({...header, version:z.literal(2), game:previous.refine(({region:r}) =>
     !r || [r.trial,r.direct,r.relay,r.last].every(a => !a?.reading))}),
+  z.strictObject({...header, version:z.literal(3), game:previous}),
   z.strictObject({...header, version:z.literal(version), game:schema}),
 ])
 

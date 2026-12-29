@@ -13,6 +13,11 @@ export function scheduled(station: Station, minute: number) {
   return minute >= first && (minute - first) % interval < duration
 }
 
+// Riverbend alternates its half-past watches to conserve the relay receiver battery.
+export function simplexOnly(minute: number) {
+  return scheduled('Riverbend',minute) && Math.floor(minute / interval) % 4 === 3
+}
+
 export function nextWindow(station: Station, minute: number) {
   const {first} = watches[station]
   if (minute < first) return first

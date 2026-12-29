@@ -67,3 +67,15 @@ test('field notes and next watch agree with every scheduled minute', () => {
     assert.equal(windowText(station),openings[0].duration + ' minutes at ' + openings.map(w => w.start).join(' and '))
   }
 })
+
+test('Riverbend keeps a simplex watch while its relay receiver is off duty', () => {
+  const watch = 21 * 60 + 30
+  const unavailable = call(via,true,watch)
+  assert.equal(unavailable.reason,'simplex-only')
+  assert.equal(unavailable.level,0)
+  assert.equal(call({...via,khz:146550,offset:0,antenna:'beam',watts:5},true,watch).reason,'contact')
+  assert.equal(assess(initialRig,'Ridge',watch,true).reason,'contact')
+  assert.equal(call(via,true,watch + 12).reason,'quiet')
+  assert.equal(call(via,true,watch + 30).reason,'contact')
+  assert.equal(call(via,true,watch + 1440).reason,'simplex-only')
+})

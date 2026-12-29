@@ -66,7 +66,7 @@ test('the First Contact v1 export survives regional play, save and resume', asyn
   assert.equal(original.region, undefined)
   const expedition = run(startRegion(original.minute), 'call', {predict:'weaker'}, 'travel', {probe:2})
   const raw = await encode({...original,region:expedition})
-  assert.equal(JSON.parse(raw).version, 3)
+  assert.equal(JSON.parse(raw).version, 4)
   const restored = await decode(raw)
   assert.deepEqual(restored.region, expedition)
   assert.deepEqual(restored.evidence, original.evidence)
@@ -77,7 +77,7 @@ test('the First Contact v1 export survives regional play, save and resume', asyn
   await assert.rejects(encode({...game, region:{...connected,relay:null}}))
   await assert.rejects(encode({...game, region:{...connected,relay:{...connected.relay!, online:false}}}))
   await assert.rejects(encode({...game, region:{...connected,rig:{...connected.rig,khz:200000}}}))
-  await assert.rejects(decode(raw.replace('"version":3','"version":4')), /Update Break-Squelch/)
+  await assert.rejects(decode(raw.replace('"version":4','"version":5')), /Update Break-Squelch/)
 })
 
 test('reading the regional manual from another panel counts as guidance, even after returning', () => {
@@ -125,14 +125,14 @@ test('regional history survives different watches and propagation estimates', as
   assert.match(log.note,/11.2 dB.*-82.7 dBm/)
   assert.equal(saved.last!.reading!.reason,'contact')
   assert.equal(advance(saved,'call').last!.reading!.reason,'quiet')
-  saved.relay!.reading!.reason = 'quiet'
+  saved.relay!.reading = {...saved.relay!.reading!, reason:'quiet'}
   await assert.rejects(encode({...game,region:saved}))
 })
 
 test('version 3 keeps the readings from the original operator log',async () => {
   const raw = await readFile('tests/fixtures/regional-v3.json','utf8')
   const game = await decode(raw)
-  assert.deepEqual(JSON.parse(await encode(game)),JSON.parse(raw))
+  assert.deepEqual(JSON.parse(await encode(game)),{...JSON.parse(raw),version:4})
   assert.match(regionalPractice(game.region!).find(x => x.group === 'T3C')!.note,/22.0 dB.*-114.7 dBm/)
   await assert.rejects(decode(raw.replace('"version": 3','"version": 2')))
 })

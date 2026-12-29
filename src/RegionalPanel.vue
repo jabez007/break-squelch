@@ -100,7 +100,7 @@ async function act(action:Action) {
         <div>CTCSS <span>{{ repeater.tone }} Hz</span></div>
         <hr>
         <h2>Listening windows</h2>
-        <p>Riverbend monitors simplex and the relay for {{ windowText('Riverbend') }}.</p>
+        <p>Riverbend listens for {{ windowText('Riverbend') }}. At half past odd hours, only simplex is staffed.</p>
         <p>Millcross listens on simplex for {{ windowText('Millcross') }}.</p>
         <p class="mono">FM · Local time · Simulation only</p>
         <button class="compact" @click="jump(title)">Back to controls</button>

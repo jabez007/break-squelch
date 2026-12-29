@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { Radio, Clock, Mic, Lightbulb } from '@lucide/vue'
-import { assess, band, channels, nextWindow, type Rig } from './network.ts'
+import { assess, band, channels, nextWatch, type Rig } from './network.ts'
 import { online, type Action, type Region } from './region.ts'
 import { mhz } from './radio.ts'
 import { clockTime } from './schedule.ts'
@@ -13,7 +13,7 @@ const emit = defineEmits<{ act:[action:Action] }>()
 const rig = computed(() => props.region.rig)
 const signal = computed(() => assess(rig.value, props.region.site, props.region.minute, online(props.region)))
 const last = computed(() => props.region.last?.reading)
-const next = computed(() => clockTime(nextWindow(signal.value.station,props.region.minute)))
+const next = computed(() => clockTime(nextWatch(signal.value,props.region.minute)))
 const preview = computed(() => channels.map(channel =>
   assess({...rig.value, khz:channel.khz}, props.region.site, props.region.minute, online(props.region))))
 const scale = (khz:number) => (khz - band.low) / (band.high - band.low) * 100 + '%'

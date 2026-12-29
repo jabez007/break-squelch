@@ -1,5 +1,6 @@
+import type { Traffic } from './trafficRecord.ts'
 import { localTime } from './schedule.ts'
-import { assess, initialRig, nextWindow, type Rig, type Location, type Assessment } from './network.ts'
+import { assess, initialRig, nextWatch, nextWindow, type Rig, type Location, type Assessment } from './network.ts'
 import { circuit, newController, repair, type Controller, type Repair } from './controller.ts'
 import { operate, startBench, type Bench, type BenchAction } from './bench.ts'
 
@@ -30,6 +31,8 @@ export interface Region {
   relay: Attempt | null
   last: Attempt | null
   completedAt: number | null
+  heardAt?: number
+  traffic?: Traffic
 }
 
 export type Action = Equipment | 'travel' | 'radio' | 'workbench' | 'call' | 'wait' | 'manual'
@@ -62,6 +65,7 @@ function call(r: Region): Region {
   }
   const next = {...r, last}
   if (signal.station !== 'Riverbend' || !signal.active) return next
+  if (signal.heard && !next.heardAt) next.heardAt = r.minute
   if (signal.reason === 'contact') {
     if (signal.via) return {...next, relay:r.relay ?? last}
     return {...next, direct:r.direct ?? last, trial:r.trial ?? last}
@@ -99,8 +103,8 @@ export function advance(r: Region, action: Action): Region {
   // The manual covers both open circuits and repeater access, regardless of the current panel.
   if (action === 'manual') return {...r, guided:r.guided || !r.relay, controller:repair(r.controller,'guide')}
   if (action === 'wait') {
-    const {station} = assess(r.rig,r.site,r.minute,online(r))
-    return {...r, minute:nextWindow(station,r.minute)}
+    const signal = assess(r.rig,r.site,r.minute,online(r))
+    return {...r, minute:nextWatch(signal,r.minute)}
   }
   let next = r
   if (action === 'travel') {
