@@ -9,15 +9,19 @@ the equipment you need to reply.
 In **The Regional Network**, Rowan asks you to reach Riverbend. Try the
 direct path, compare antennas and investigate the relay on Alder Ridge.
 
-In **Messages That Matter**, carry a seed offer to Riverbend and bring its
-reply back to Millcross. The landing crew also needs a direct radio check.
+Milestone 3A (**Messages That Matter**) introduces repeatable traffic requests.
+Carry a seed offer to Riverbend and bring its reply back to Millcross.
+The landing crew also needs a direct radio check.
 The local dialogue and terrain are provisional.
 
 The story opens at Northlight Shack eleven months into the Silence. The
 [game design document](docs/break-squelch-game-design-document.md)
 proposes a larger campaign. The chapter plan, technology choices, and
-expedition format remain open. The [draft world and narrative bible](docs/break-squelch-world-and-narrative-bible.md)
-contains campaign spoilers and proposed explanations for the Silence.
+expedition format remain open.
+
+**Full campaign spoilers.** [The True History of the Silence](docs/break-squelch-silence-history.md)
+establishes what happened. The [draft world and narrative bible](docs/break-squelch-world-and-narrative-bible.md)
+proposes how players will discover it.
 
 ## Play locally
 
@@ -149,11 +153,10 @@ using an attempt. The record makes no claim about mastery or exam readiness.
 The [simulator](src/network.ts) uses a fictional grid in kilometers and
 antenna elevations in meters. Northlight is the origin. Millcross is 6 km
 west, Alder is 18 km north and Riverbend is 15 km east and 20 km north.
-The portable position is 400 m south of the repeater. Riverbend monitors
-simplex for the first 12 minutes of each half hour. It also listens via
-Alder except during the watch at half past each odd hour, such as 21:30.
-Millcross monitors simplex for 10 minutes at 20 and 50 minutes past the
-hour. These [fictional watches](src/schedule.ts) repeat every day.
+The portable position is 400 m south of the repeater. Millcross monitors
+simplex. Riverbend also listens via Alder except during its simplex-only
+watches. See **Listening windows** under **Route & plate** for both stations'
+[daily schedules](src/schedule.ts).
 
 Each leg starts with transmit power in dBm, adds both antenna gains in dBi,
 then subtracts placement, free-space, diffraction and fixed losses in dB.
@@ -213,13 +216,16 @@ long-term retention.
 
 A traffic hint guides the selected request. Opening the field manual guides
 all accepted, unfinished requests. A corrected copy or rejected active
-attempt counts as feedback assistance for that step. A missed watch does
-not. Each observation keeps its original support level. Independent means
-the player completed that action without those aids.
+attempt counts as feedback assistance for that step. A missed watch or an
+unpowered relay leaves the support level unchanged. Each observation keeps
+its original support level. Independent means the player completed that
+action without those aids.
 
 The [ARRL guide for traffic handlers](https://www.arrl.org/files/file/trainingTrafficHandlersGuide.pdf)
 informs the word check and acknowledgment. Here the entire transcript
 remains visible, and the simulator supplies the station ID and address.
+In **Seed exchange**, you copy Rowan's opening message by listening,
+without sending Rowan a separate acknowledgment of receipt.
 The exercise omits the full radiogram format and directed net procedure.
 The ID is fictional. In the US, amateur stations generally transmit their
 assigned call sign at the end of a communication and at least every ten

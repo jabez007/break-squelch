@@ -3,7 +3,14 @@
 **Writer-only canon · Version 1.0 · 2026-12-29**\
 **Full campaign spoilers. Do not distribute as player-facing lore.**
 
-This document replaces the earlier proposed history of the Silence (draft 0.1). It is the authoritative historical baseline for the narrative, missions, world state, and evidence design of Break-Squelch. Where the earlier _Break-Squelch — World and Narrative Bible v0.1_ offers a less extensive explanation of the catastrophe, this history takes precedence. The earlier bible remains useful for characters, places, tone, campaign structure, and learning design.
+This history establishes the fictional events behind Break-Squelch. It supersedes the following parts of the [World and Narrative Bible v0.1](break-squelch-world-and-narrative-bible.md) wherever the draft differs.
+
+| Bible sections | Use this history for |
+| --- | --- |
+| 2.1–2.2 | Causes of the Silence and the role of the Continuity Compact (§§1–3) |
+| 2.3 and 3 | Chronology, original issue of Bulletin 47 and later playback (§§5–7) |
+| 7, 8.2–8.3 and 11 | Order of revelations, corroboration and final reconstruction (§§9–11). Preserve the meanings of E01–E18. |
+| 14 | Established historical facts and decisions still open to writers (§12) |
 
 The core history is fixed for future authoring. Exact future dates, named states and alliances, quantitative losses, station locations, individual conflict events, and secondary dialogue are intentionally not fixed. Provisional examples are marked as such. No historical revision to the existing First Contact implementation is required.
 
@@ -144,11 +151,9 @@ Survivors refer to the last dependable supply delivery to their own community as
 
 Millcross may remember its last agricultural delivery, Riverbend its last regular medical supply, and Northlight its last routine shipment of electrical components. These details are examples for later mission authoring rather than exact canonical inventory records.
 
-An installation's maintenance log can show that it outlasted the storm, received temporary support, requested replacement parts, and was then left awaiting assistance that never came. A repaired component at a depot is meaningful because it can complete a real local project.
+**Alder Ridge in The Regional Network.** The [simulated repeater controller](../src/controller.ts) has an open return strap. The player measures 12 V across the break with no coil current, switches off the supply, fits the spare strap and restores power. The coil now draws 0.20 A. A direct call can reach Riverbend under suitable conditions. To complete [the regional mission](../src/region.ts), the player must also reach Riverbend through the restored repeater and be back at Northlight.
 
-**Alder Ridge scenario (proposed mission treatment):** the player finds an intact or partially functional relay installation whose records show temporary operation after the initial disruption, a delayed repair request, and the loss of dependable support. Repair or reconfigure suitable equipment through safe simulated tasks; alternately establish a viable local route. The outcome reveals why Northlight and Riverbend were separated without asserting that no other radio path could ever have existed. The site may use several teaching faults and terrain configurations; the definitive hardware and exact log wording are left to mission design.
-
-A line in a maintenance notebook such as "Parts requested. Emergency facilities are taking priority. No further confirmation received." can communicate the human cost of the shortage without an exposition lecture.
+**Possible later evidence.** A maintenance log could show that the relay outlasted the storm and later lost support. An entry such as "Parts requested. Emergency facilities are taking priority. No further confirmation received." can communicate the human cost of the shortage without an exposition lecture.
 
 ## 5. Canonical chronology
 
@@ -316,7 +321,7 @@ The underlying game is a radio simulator and RPG, not a destructive infrastructu
 | Canon  | Global-to-regional-to-local fragmentation is reversed by the player's local-to-regional-to-distant communications progression                                                                   |
 | Open   | Exact future year, names of governments and alliances, named wars and individual incidents, and legitimate sources for each within fictional lore                                               |
 | Open   | Numerical space losses, orbital populations, exact recovery/launch constraints and the fate of individual satellites where relevant to gameplay                                                 |
-| Open   | Regional hub identities, distances, settlement/faction details, precise resource allocations, Last Resupply dates, relay faults, detailed dialogue and new content IDs                          |
+| Open   | Regional hub identities, distances, settlement/faction details, precise resource allocations, Last Resupply dates, future relay faults, dialogue and new content IDs                       |
 | Open   | Simulation fidelity, actual station frequencies/modes, educational assessment rubric, and technical expert review                                                                               |
 
 ## 13. Real-world reference anchors and fiction boundaries

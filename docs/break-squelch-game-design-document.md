@@ -61,7 +61,9 @@ Tone: contemplative, mysterious, humane, occasionally tense; rebuilding offers h
 
 ### The world after the Silence
 
-The exact cause of the catastrophe is intentionally undecided during pre-production. The working name for the event is the Silence. Infrastructure failed unevenly: some isolated stations, batteries, automatic transmitters, and communities survived. The player starts in a fictional region with valleys, wooded ridges, settlements, roadways, and obsolete infrastructure. Later chapters expand the radio network without requiring a continent-sized traversable map.
+At first, the player knows only what happened locally during the Silence. Infrastructure failed unevenly. Some isolated stations, batteries, automatic transmitters, and communities survived. Play begins in a fictional region with valleys, wooded ridges, settlements, roadways, and obsolete infrastructure. Later chapters expand the radio network without requiring a continent-sized traversable map.
+
+**Full campaign spoilers for writers.** [The True History of the Silence](break-squelch-silence-history.md) establishes the causes, chronology and limits of what players can learn from each source.
 
 The game has two overlapping spaces:
 
@@ -82,7 +84,7 @@ Evidence records contain what was observed, its source, receiver configuration, 
 
 Potential fictional signal sources include automatic beacons, archived broadcasts, station identifications, scientific instruments, and voice/data messages. Distinguish reception of non-amateur signals and fictional story transmissions from lawful amateur transmitting practice. Do not teach encryption or concealment as a normal amateur-radio puzzle solution; any fictional non-amateur signal is labeled as such.
 
-Ending: the player reconstructs a defensible explanation of the Silence and establishes a sustainable network of communities. The campaign concludes narratively, but the simulator, sandbox, and recurring operating activities continue. Decide the actual catastrophe and final causal chain before writing final story content, not during the prototype.
+By the end of the campaign, the player reconstructs a defensible explanation of the Silence and establishes a sustainable network of communities. The campaign concludes narratively, but the simulator, sandbox, and recurring operating activities continue.
 
 ## 4. Core gameplay loop and gameplay modes
 
@@ -628,14 +630,14 @@ Decisions made in this draft, subject to user approval:
 
 - Eight chapters, with the Technician arc ending after Chapter 4 and General after Chapter 8.
 - Fictional region rather than real geography; hopeful reconstruction focus, no core combat/survival-stat system.
-- Ev Calder starts at Northlight Shack. The cause of the catastrophe remains open.
+- Ev Calder starts at Northlight Shack. The player uncovers the established history of the Silence over the campaign.
 - Single-player, local-only saves with portable export/import, modular TypeScript/Vue approach, expedition nodes or compact scenes rather than a full open world.
 - Real-world US regulatory scope; general engineering principles portable elsewhere.
 - No compulsory practice exam gates, no Extra completeness requirement, and no assumed hardware purchase.
 
 Next design questions:
 
-1. Is the catastrophe ultimately grounded in plausible science or speculative science fiction? Build a mystery bible before final chapter scripting.
+1. Which independent records and witnesses can players use to reconstruct the chronology if they miss a particular clue?
 2. What level of physical expedition gameplay is desirable: point-and-click scenes, map-based choices, or top-down movement?
 3. How much equipment realism versus abstraction feels satisfying to both novices and licensed operators? Prototype the receiver and lab before deciding.
 4. What art style, resources, and accessibility device matrix can the team sustain?
