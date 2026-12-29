@@ -5,6 +5,9 @@ import {
   MessageCircle, Radio, Check, Zap, Mic, Crosshair, X, RotateCcw, AudioLines,
 } from '@lucide/vue'
 import { newGame, play, objectives, mentor, type Command } from './game.ts'
+import { useProgress } from './progress.ts'
+import { useOffline } from './offline.ts'
+import SavePanel from './SavePanel.vue'
 import BenchPanel from './BenchPanel.vue'
 import RadioPanel from './RadioPanel.vue'
 import { circuit } from './bench.ts'
@@ -12,7 +15,8 @@ import { channel, mhz, message } from './radio.ts'
 import depot from './art/depot.png'
 import shack from './art/shack.png'
 
-const game = ref(newGame())
+const { game, ready, status, warning, replace } = useProgress()
+const { offline, install } = useOffline()
 const dialog = ref<HTMLDialogElement>()
 const panel = ref('')
 const powered = computed(() => game.value.bench.fixed && game.value.bench.on)
@@ -21,15 +25,17 @@ function open(title: string) {
   dialog.value?.showModal()
 }
 function act(command: Command) {
-  game.value = play(game.value, command)
+  replace(play(game.value, command))
 }
-function restart() {
-  game.value = newGame()
+function restore(next = newGame()) {
+  replace(next)
   dialog.value?.close()
 }
 </script>
 
 <template>
+  <p v-if="!ready" role="status">Loading progress…</p>
+  <template v-else>
   <header>
     <div class="wrap row">
       <div class="logo"><RadioTower /><span>BREAK<span>-SQUELCH</span></span></div>
@@ -40,6 +46,7 @@ function restart() {
       </nav>
     </div>
   </header>
+  <p v-if="warning" role="alert" class="wrap feedback">{{ warning }}</p>
   <main class="wrap">
     <article>
       <div v-if="[0,5,7].includes(game.step) && !game.testing" class="scene">
@@ -91,7 +98,12 @@ function restart() {
       </section>
     </aside>
   </main>
-  <dialog ref="dialog" aria-labelledby="panel-title">
+  <footer class="wrap row mono">
+    <span>{{ warning ? 'Check save status' : status }}</span>
+    <button v-if="offline.startsWith('Retry')" @click="install">{{ offline }}</button>
+    <span v-else>{{ offline }}</span>
+  </footer>
+  <dialog ref="dialog" @close="panel = ''" aria-labelledby="panel-title">
     <div class="row">
       <h2 id="panel-title">{{ panel }}</h2>
       <button aria-label="Close" @click="dialog?.close()"><X /></button>
@@ -128,12 +140,14 @@ function restart() {
       </template>
     </template>
     <template v-else-if="panel === 'Settings'">
+      <SavePanel :game="game" @restore="restore" />
       <p>First Contact is a simulation. No radio signals leave your device.</p>
       <button @click="panel = 'Restart mission?'"><RotateCcw /> Restart mission</button>
     </template>
     <template v-else>
       <p>This will replace your current progress.</p>
-      <button @click="restart">Restart from the beginning</button>
+      <button @click="restore()">Restart from the beginning</button>
     </template>
   </dialog>
+  </template>
 </template>

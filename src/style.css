@@ -105,3 +105,4 @@ dialog p { margin:12px 0 18px }
   aside { grid-template-columns:1fr }
 }
 @media(prefers-reduced-motion: reduce){ * { transition:none!important } }
+footer { padding-bottom:24px; color:var(--muted) }

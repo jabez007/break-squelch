@@ -34,3 +34,20 @@ test('an abandoned trip and a wrong call can both be retried', () => {
   assert.equal(g.step, 7)
   assert.ok(g.coached)
 })
+
+test('every checkpoint imports and continues through the same contact', async () => {
+  const { encode, decode } = await import('../src/save.ts')
+  let game = newGame()
+  for (const command of route) {
+    const copy = await decode(await encode(game))
+    assert.deepEqual(copy, game)
+    game = play(copy, command)
+  }
+  const save = await encode(game)
+  assert.equal((await decode(save)).step, 7)
+  await assert.rejects(decode(save.replace('146520', '146525')))
+  await assert.rejects(decode(save.replace('"version":1', '"version":2')))
+  await assert.rejects(decode('[]'))
+  await assert.rejects(encode({...game, connected:false}))
+  await assert.rejects(encode({...game, radio:{...game.radio, khz:0}}))
+})
