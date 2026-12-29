@@ -69,7 +69,7 @@ function refreshNotice(t:Ticket):Ticket {
   }
 }
 
-function refreshStation(previous:Region,next:Region):Region {
+export function refreshStation(previous:Region,next:Region):Region {
   if (!next.traffic) return next
   if (next.rig === previous.rig && next.site === previous.site && next.minute === previous.minute
       && online(next) === online(previous)) return next
@@ -179,6 +179,7 @@ function work(r:Region,action:Task):Region {
 }
 
 export function dispatch(r:Region,a:Operation):Region {
+  if (r.echo && r.echo.view !== 'closed') return r
   if (a === 'monitor') return r.completedAt && r.view === 'radio' ? discover(r,false) : r
   if (typeof a === 'object' && 'request' in a) return work(r,a)
   const next = refreshStation(r,advance(r,a))

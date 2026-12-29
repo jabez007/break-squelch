@@ -1,3 +1,4 @@
+import type { Echo } from './echoRecord.ts'
 import type { Traffic } from './trafficRecord.ts'
 import { localTime } from './schedule.ts'
 import { assess, initialRig, nextWatch, nextWindow, type Rig, type Location, type Assessment } from './network.ts'
@@ -33,6 +34,7 @@ export interface Region {
   completedAt: number | null
   heardAt?: number
   traffic?: Traffic
+  echo?: Echo
 }
 
 export type Action = Equipment | 'travel' | 'radio' | 'workbench' | 'call' | 'wait' | 'manual'

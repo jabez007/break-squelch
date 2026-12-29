@@ -97,9 +97,9 @@ test('a later watch offers a fresh exchange and preserves the first receipt',asy
   assert.deepEqual(second.traffic!.seeds.first,done.traffic!.seeds.messages)
   for (const region of [received,recorded,sent,returning,done,second]) {
     const raw = await encode({...g,region})
-    assert.equal(JSON.parse(raw).version,4)
+    assert.equal(JSON.parse(raw).version,5)
     assert.deepEqual((await decode(raw)).region,region)
-    await assert.rejects(decode(raw.replace('"version":4','"version":3')))
+    await assert.rejects(decode(raw.replace('"version":5','"version":3')))
   }
   const bad = structuredClone(done)
   delete bad.traffic!.seeds.messages[0].ack
@@ -119,7 +119,7 @@ test('manual guidance and a retry affect only unfinished evidence',async () => {
 test('a version 4 export can resume between relay and acknowledgment', async () => {
   const raw = await readFile('tests/fixtures/traffic-v4.json','utf8')
   const g = await decode(raw)
-  assert.deepEqual(JSON.parse(await encode(g)),JSON.parse(raw))
+  assert.deepEqual(JSON.parse(await encode(g)),{...JSON.parse(raw),version:5})
   assert.equal(phase(g.region!.traffic!.seeds),'sent')
   assert.equal(phase(dispatch(g.region!,seed('ack')).traffic!.seeds),'received')
 })

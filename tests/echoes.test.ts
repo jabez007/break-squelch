@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { test } from 'node:test'
+import { decode, encode, maxBytes } from '../src/save.ts'
+import { dispatch, type Operation } from '../src/traffic.ts'
+import { journey, type Step } from '../src/echoes.ts'
+import type { Region } from '../src/region.ts'
+
+const saved = async () => decode(await readFile('tests/fixtures/traffic-v4.json','utf8'))
+const complete = (r:Region) => ([
+  {request:'seeds',op:'ack'},{request:'seeds',op:'write',text:'SEND FOUR KEEP TWO FOR MILL'},
+  {request:'seeds',op:'record'},{tune:{khz:146520,offset:0}},'wait',
+  {request:'seeds',op:'send'},{request:'seeds',op:'ack'},
+] as Operation[]).reduce(dispatch,r)
+const run = (r:Region,...steps:Step[]) => steps.reduce(journey,r)
+const field:Step[] = ['visit','ledger','kit','measure','battery','measure',{baud:1200},'decode']
+const finish:Step[] = ['file','copy',
+  {claim:'storm',links:['copy.e07','clue.e09']},{claim:'recovery',links:['clue.e08','clue.e06']},
+  'next',{khz:436510},'listen','next','next','next','next','next','next',{khz:436490},'listen','return']
+
+test('a v4 player finishes traffic then recovers and compares records across interruptions',async () => {
+  const g = await saved()
+  assert.equal(journey(g.region!,'open'),g.region)
+  let r = complete(g.region!)
+  for (const step of ['open','log',...field,...finish] as const) {
+    const next = journey(r,step)
+    const raw = await encode({...g,region:next})
+    assert.ok(new TextEncoder().encode(raw).length <= maxBytes)
+    const loaded = await decode(raw)
+    assert.deepEqual(loaded.evidence,g.evidence)
+    assert.deepEqual(loaded.region,next)
+    r = loaded.region!
+  }
+  assert.ok(r.echo!.completedAt)
+  assert.equal(r.echo!.records.length,5)
+  assert.equal(r.echo!.conclusions.length,2)
+  assert.equal(r.echo!.skills.packet.success?.support,'independent')
+  assert.equal(r.echo!.skills.depart.success?.support,'independent')
+  assert.equal(r.echo!.view,'closed')
+  assert.equal(dispatch(r,'workbench').view,'lab')
+  const again = run(r,'open','visit','return')
+  assert.deepEqual(again.echo!.records,r.echo!.records)
+  assert.equal(again.echo!.completedAt,r.echo!.completedAt)
+})
+
+test('missing equipment, wrong classification, duplicate sources and missed passes are recoverable',async () => {
+  const g = await saved()
+  const start = run(complete(g.region!),'open','visit','decode','file')
+  assert.equal(start.echo!.records.length,0)
+  const retry = run(start,'kit','decode',{baud:1200},'decode','measure','remote','measure','decode','live','copy')
+  assert.equal(retry.echo!.skills.packet.success?.support,'feedback')
+  assert.ok(!retry.echo!.records.some(a => a.id === 'clue.e08'))
+  const linked = run(retry,'file',{claim:'storm',links:['clue.e07','copy.e07']})
+  assert.match(linked.echo!.notice,/same source/)
+  assert.equal(linked.echo!.conclusions.length,0)
+  const missed = run(linked,...Array<Step>(8).fill('next'),'listen','reset','next',{help:'approach'},{khz:436510},'listen')
+  assert.equal(missed.echo!.skills.approach.success?.support,'guided')
+  assert.equal(missed.echo!.skills.depart.guided,false)
+  assert.equal(missed.echo!.skills.interference.success?.support,'independent')
+  assert.ok(!run(missed,'return').echo!.completedAt)
+  assert.equal(dispatch(missed,'travel'),missed)
+  assert.deepEqual((await decode(await encode({...g,region:missed}))).region,missed)
+})
+
+test('old readings are snapshots and an import cannot invent independent sources or completion',async () => {
+  const g = await saved()
+  const region = run(complete(g.region!),'open','log',...field,...finish)
+  const e = region.echo!
+  const original = e.records[0]
+  original.text = 'Earlier journal wording'
+  e.skills.packet.success!.note = 'Earlier reading'
+  assert.deepEqual((await decode(await encode({...g,region}))).region,region)
+  const raw = await encode({...g,region})
+  await assert.rejects(decode(raw.replace('"version":5','"version":4')))
+  e.conclusions[0].links = ['clue.e07','copy.e07']
+  await assert.rejects(encode({...g,region}))
+  e.conclusions = []
+  await assert.rejects(encode({...g,region}))
+})

@@ -1,3 +1,4 @@
+import { echoRecord, validEcho } from './echoRecord.ts'
 import { z } from 'zod'
 import type { Game } from './game.ts'
 import { band, millcross, riverbend, repeater } from './network.ts'
@@ -8,8 +9,8 @@ import { ids } from './story.ts'
 import { arrival } from './schedule.ts'
 import { high, low } from './radio.ts'
 
-export const maxBytes = 16384
-const version = 4
+export const maxBytes = 32768
+const version = 5
 export class NewerSaveError extends Error {}
 const flag = z.boolean()
 const feedback = z.string().max(200)
@@ -107,14 +108,15 @@ const region = z.strictObject({
   relay:contact.refine(a => a.online && a.rig.khz === repeater.output && a.rig.khz + a.rig.offset === repeater.input
     && a.rig.tone === repeater.tone && a.reading?.via !== false).nullable(),
   last:attempt.nullable(),
-  heardAt:minute.optional(), traffic:trafficRecord.optional(),
-}).refine(validRegion).refine(r => !r.heardAt || r.heardAt <= r.minute)
+  heardAt:minute.optional(), traffic:trafficRecord.optional(),echo:echoRecord.optional(),
+}).refine(validRegion).refine(validEcho).refine(r => !r.heardAt || r.heardAt <= r.minute)
   .refine(r => !r.traffic || (!!r.completedAt && requestIds.every(id =>
     validTicket(id,r.traffic![id],r.completedAt!,r.minute))))
 
 const schema = firstContact.safeExtend({region:region.optional()})
   .refine(g => !g.region || (g.step === 7 && g.region.minute >= g.minute))
-const previous = schema.refine(({region:r}) => !r ||
+const trafficSave = schema.refine(g => !g.region?.echo)
+const previous = trafficSave.refine(({region:r}) => !r ||
   (!r.traffic && !r.heardAt && r.last?.reading?.reason !== 'simplex-only'))
 
 // Keep the original checksum order. A v1 game has no regional state until the player continues.
@@ -124,6 +126,7 @@ const saveFile = z.discriminatedUnion('version', [
   z.strictObject({...header, version:z.literal(2), game:previous.refine(({region:r}) =>
     !r || [r.trial,r.direct,r.relay,r.last].every(a => !a?.reading))}),
   z.strictObject({...header, version:z.literal(3), game:previous}),
+  z.strictObject({...header, version:z.literal(4), game:trafficSave}),
   z.strictObject({...header, version:z.literal(version), game:schema}),
 ])
 
