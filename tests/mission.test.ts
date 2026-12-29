@@ -1,0 +1,36 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { newGame, play, type Command } from '../src/game.ts'
+
+const fix: Command[] = ['start', {bench: 0}, {bench: 1}, {bench:'Fuse'}, {bench:'power'}, {bench:'fit'}, {bench:'power'}, 'continue']
+const discover: Command[] = [{khz:146520}, 'listen', 'log']
+const salvage: Command[] = ['pack','travel','test', {bench:1}, {bench:2}, {bench:'Lead'}, {bench:'power'}, {bench:'fit'}, {bench:'power'}, 'continue','take','return']
+const reply: Command[] = ['connect', {khz:146520}, 'listen', 'identify', 'report']
+export const route = [...fix, ...discover, ...salvage, ...reply]
+const run = (...commands: Command[]) => commands.reduce(play, newGame())
+
+test('one continuous route earns an independent field diagnosis and a contact', () => {
+  const g = run(...route)
+  assert.equal(g.step, 7)
+  assert.equal(g.field.assisted, false)
+  assert.ok(g.field.fixed)
+  assert.equal(g.radio.khz, 146520)
+  assert.equal(run(...route, 'report').step, 7)
+})
+
+test('no shortcut through diagnosis, reception, salvage or the exchange', () => {
+  assert.equal(run('start','continue',...discover).step, 1)
+  assert.equal(run(...fix, {khz:146520},'log').step, 4)
+  assert.equal(run(...fix, ...discover, 'travel','take','return',...reply).step, 5)
+  const home = [...fix, ...discover, ...salvage]
+  assert.equal(run(...home, 'identify','report').step, 6)
+  assert.equal(run(...home, ...reply.slice(0,-1), 'AM', 'FM','report').step, 6)
+  assert.equal(run(...home, 'connect',{khz:146520},'identify','report').step, 6)
+})
+
+test('an abandoned trip and a wrong call can both be retried', () => {
+  const g = run(...fix, ...discover,'pack','travel','return',...salvage,
+    'connect', {khz:146520}, 'listen', 'anonymous', ...reply)
+  assert.equal(g.step, 7)
+  assert.ok(g.coached)
+})
