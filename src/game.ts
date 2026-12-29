@@ -123,7 +123,8 @@ export function mentor(g: Game) {
   if (g.step === 3) return "We're listening on the two meter band. Slide the dial or tap a peak. Each peak means there's energy on that frequency."
   if (g.step === 4) return "Look for a voice. Try FM at the taller peak and press Listen. Squelch mutes anything below its threshold."
   if (g.step === 5) {
-    if (!g.away) return "Well. There you are, Rowan. We need a microphone to answer. The depot truck leaves soon. Pack the meter and spares for Larch Depot."
+    if (!g.away && g.packed) return "The truck's ready. Look for a spare mic at Larch Depot. Test it before you bring it back."
+    if (!g.away) return "Well. There you are, Rowan. The cord on our mic is split. Larch Depot used to keep spares. Pack the meter and repair kit for the ride."
     if (g.microphone) return "The microphone is in your pack. Head back before the light goes."
     if (g.field.fixed && !g.field.on) return "The lead is back in place. Switch the tester on to check the microphone."
     if (g.field.diagnosed && !g.field.fixed) return "The lead is broken. Switch off the supply before fitting a spare."

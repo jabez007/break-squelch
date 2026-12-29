@@ -26,6 +26,8 @@ Open the preview server's `/break-squelch/` URL. Wait for **Offline ready**
 before disconnecting. Reopen the same URL in the same browser profile to
 resume. For development, `npm run dev` serves the game without offline caching.
 
+- Explore Ev's handwritten log, the basin map, and the stopped wall clock
+  at Northlight. Revisit the map as you make contact.
 - Select test points to measure voltage. The meter compares each point to
   the negative terminal. The field manual explains the readings.
 - Tap the spectrum or use the tuning slider. The arrow keys change frequency

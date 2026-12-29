@@ -2,12 +2,13 @@
 import { computed, ref } from 'vue'
 import {
   RadioTower, BookOpen, NotebookPen, Settings, MapPin, Sunset, ArrowRight,
-  MessageCircle, Radio, Check, Zap, Mic, Crosshair, X, RotateCcw, AudioLines,
+  MessageCircle, Radio, Check, Zap, Mic, Crosshair, X, RotateCcw, AudioLines, Clock, Map, Notebook,
 } from '@lucide/vue'
 import { newGame, play, objectives, mentor, type Command } from './game.ts'
 import { useProgress } from './progress.ts'
 import { useOffline } from './offline.ts'
 import SavePanel from './SavePanel.vue'
+import BasinMap from './BasinMap.vue'
 import BenchPanel from './BenchPanel.vue'
 import RadioPanel from './RadioPanel.vue'
 import { practice } from './learning.ts'
@@ -59,6 +60,11 @@ function restore(next = newGame()) {
         <img v-else :src="shack" alt="Ev Calder sits by a radio overlooking the forest and a distant tower at sunset.">
         <div class="location"><MapPin /> {{ game.away ? 'Larch Depot' : 'Northlight Shack' }}</div>
         <div class="time"><Sunset /> {{ localTime(game.minute) }}</div>
+        <section v-if="!game.away" class="objects" aria-label="Explore the shack">
+          <button @click="open('Handwritten log')"><Notebook /> Ev's log</button>
+          <button @click="open('Basin map')"><Map /> Basin map</button>
+          <button @click="open('Wall clock')"><Clock /> Wall clock</button>
+        </section>
       </div>
       <RadioPanel v-else-if="[3,4,6].includes(game.step)" :game="game" @act="act" />
       <BenchPanel v-else :bench="game.testing ? game.field : game.bench" @operate="act({ bench: $event })" @done="act('continue')" />
@@ -84,7 +90,7 @@ function restore(next = newGame()) {
         </div>
         <div v-if="game.step === 7" class="actions">
           <button v-if="!account" class="primary" @click="act('ask-rowan')">Ask Rowan about the Silence</button>
-          <button :class="{ primary: account }" @click="open('Logbook')"><NotebookPen /> Review contact</button>
+          <button :class="{ primary: account }" class="review" @click="open('Logbook')"><NotebookPen /> Review contact</button>
           <button @click="open('Restart mission?')">Play again</button>
         </div>
       </section>
@@ -104,7 +110,7 @@ function restore(next = newGame()) {
         <h2>Station status</h2>
         <div><Zap /> Power <span :class="{ live: powered }">{{ powered ? '12 V' : 'Offline' }}</span></div>
         <div><Radio /> Receiver <span :class="{ live: powered }">{{ powered ? 'Online' : 'Offline' }}</span></div>
-        <div><Mic /> Microphone <span :class="{live: game.connected}">{{ game.connected ? 'Connected' : game.microphone ? 'In pack' : 'Missing' }}</span></div>
+        <div><Mic /> Microphone <span :class="{live: game.connected}">{{ game.connected ? 'Connected' : game.microphone ? 'In pack' : 'Damaged' }}</span></div>
       </section>
     </aside>
   </main>
@@ -118,7 +124,26 @@ function restore(next = newGame()) {
       <h2 id="panel-title">{{ panel }}</h2>
       <button aria-label="Close" @click="dialog?.close()"><X /></button>
     </div>
-    <template v-if="panel === 'Field manual'">
+    <template v-if="panel === 'Handwritten log'">
+      <p>Ev's handwriting fills the margins. A pressed pine needle marks a page from eleven months ago.</p>
+      <div class="paper">
+        <p>First week · Evening, approximate</p>
+        <p>Phone still out. Heard someone reading the weather to a little boy. Lost them before I caught a name.</p>
+        <p>Next morning · Local time uncertain</p>
+        <p>Crossed out "station gone." Wrote "nothing heard here" instead.</p>
+      </div>
+      <p>In fresh pencil on the cover, Ev has written "Listen at twenty and fifty past the hour."</p>
+    </template>
+    <template v-else-if="panel === 'Wall clock'">
+      <p>The second hand has stopped just short of twelve. A strip of masking tape covers the date.</p>
+      <div class="paper">
+        <p class="mono">04:16 · Time uncertain</p>
+        <p>"Found it like this. Could have been a flat battery. Use the station clock for the log." Ev</p>
+      </div>
+      <p>Station clock · {{ localTime(game.minute) }}</p>
+    </template>
+    <BasinMap v-else-if="panel === 'Basin map'" :evidence="game.evidence" :recovered="game.microphone" />
+    <template v-else-if="panel === 'Field manual'">
       <h3>Tracing a break</h3>
       <p>The meter compares a point on the wire to the battery's negative terminal. An open circuit has a break, so no current flows. The supply voltage appears across that break.</p>
       <h3>Ohm's law</h3>
