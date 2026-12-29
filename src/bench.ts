@@ -1,15 +1,29 @@
 export type Part = 'Fuse' | 'Lead'
 export const probes = ['Supply', 'After fuse', 'Load input']
-export type BenchAction = number | Part | 'power' | 'load' | 'fit' | 'hint'
+export type Prediction = 'halve' | 'double'
+export type BenchAction = Prediction | number | Part | 'power' | 'load' | 'fit' | 'hint'
 
-export function startBench(fault: Part) {
+export interface Bench {
+  fault: Part
+  supply: number
+  resistance: number
+  on: boolean
+  diagnosed: boolean
+  fixed: boolean
+  assisted: boolean
+  measured: boolean[]
+  probe: number
+  message: string
+  prediction?: Prediction
+}
+
+export function startBench(fault: Part): Bench {
   return {
     fault, supply: fault === 'Fuse' ? 12 : 9, resistance: 24,
     on: true, diagnosed: false, fixed: false, assisted: false,
     measured: [false, false, false], probe: -1, message: '',
   }
 }
-export type Bench = ReturnType<typeof startBench>
 
 // Series circuit with an ideal source, a grounded resistive load and one open.
 export function circuit(b: Bench) {
@@ -43,7 +57,15 @@ export function operate(b: Bench, action: BenchAction): Bench {
       return diagnose(b, action)
     case 'power':
       return { ...b, on: !b.on, probe: -1, measured: [false, false, false], message: '' }
+    case 'double':
+    case 'halve': {
+      if (!b.fixed || !b.on || b.prediction || b.resistance !== 24) return b
+      const result = action === 'halve' ? 'You called it.' : 'Check the ammeter.'
+      const message = result + ' At constant voltage, twice the resistance means half the current.'
+      return { ...b, prediction: action, resistance: 48, message }
+    }
     case 'load':
+      if (!b.fixed || !b.on) return b
       return { ...b, resistance: b.resistance === 24 ? 48 : 24, message: '' }
     case 'fit':
       if (!b.diagnosed || b.fixed) return b

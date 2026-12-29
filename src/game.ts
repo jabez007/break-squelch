@@ -37,7 +37,7 @@ function expedition(g: Game, action: Command) {
     // The shared dial has moved while the player was away.
     return { ...g, away: false, testing: false, step: g.microphone ? 6 : 5, radio: newRadio() }
   }
-  if (action === 'test') return { ...g, testing: true }
+  if (action === 'test' && !g.microphone) return { ...g, testing: true }
   if (g.testing) {
     if (typeof action === 'object' && 'bench' in action) {
       return { ...g, field: operate(g.field, action.bench) }
@@ -99,8 +99,9 @@ export function mentor(g: Game) {
     ? "Three nights ago, every voice on this band cut out at once. I don't know why. If we can get this rig working, we can ask who else heard it."
     : "I'm Mara. I used to hear half the valley on this radio. Now the receiver won't even turn on. Think you can help me bring it back to life?"
   if (g.step === 1) return "One part has a break in it. Where does the voltage disappear? Check both ends before you call it."
+  if (g.step === 2 && g.bench.on && g.bench.fixed) return "The receiver is alive! You can try a different load here or continue to the radio."
   if (g.step === 2) return g.bench.fixed
-    ? "Close the switch. Try doubling the resistance and watch the current. Do you see the relationship?"
+    ? "Switch the supply on to see whether the receiver draws current."
     : "That's the fault. Switch off the supply, fit the spare and power it up again."
   if (g.step === 3) return "We're listening on the two meter band. Slide the dial or tap a peak. Each peak means there's energy on that frequency."
   if (g.step === 4) return "Look for a voice. Try FM at the taller peak and press Listen. Squelch mutes anything below its threshold."
@@ -112,6 +113,7 @@ export function mentor(g: Game) {
     if (circuit(g.field).amps) return "The tester lights up. The mic passes its sound check. Take it back to Pine Ridge."
     return "The portable microphone tester is dead. Trace its circuit to get a reading on the spare mic."
   }
+  if (g.called && g.step === 6) return "Alder heard you. Tell them how well their voice came through."
   if (g.step === 6) return g.connected
     ? "The dial moved. Check your logbook, tune back to Alder and listen before you call. We go by Pine Ridge."
     : "Plug in the microphone. These station names are just for our simulation."

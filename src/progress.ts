@@ -12,9 +12,9 @@ export function useProgress() {
   let backup: string | undefined
   let pending = Promise.resolve()
   let blocked = false
-  const database = openDB('break-squelch-first-contact', 1, {
+  const database = Promise.resolve().then(() => openDB('break-squelch-first-contact', 1, {
     upgrade(db) { db.createObjectStore('saves') },
-  })
+  }))
 
   async function restore() {
     try {

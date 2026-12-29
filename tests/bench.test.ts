@@ -28,3 +28,12 @@ test('test both sides before isolating the fault and rebuild with power off', ()
   assert.equal(circuit(bench).amps, 0.25)
   assert.ok(bench.assisted)
 })
+
+test('a prediction changes the load and retains the first attempt during experiments', () => {
+  const powered = { ...startBench('Fuse'), diagnosed: true, fixed: true }
+  const wrong = operate(powered, 'double')
+  assert.equal(circuit(wrong).amps, 0.25)
+  assert.equal(operate(wrong, 'halve').prediction, 'double')
+  assert.equal(operate(wrong, 'load').resistance, 24)
+  assert.equal(operate(powered, 'halve').prediction, 'halve')
+})

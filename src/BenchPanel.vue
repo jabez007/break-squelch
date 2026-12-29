@@ -17,7 +17,7 @@ const reading = computed(() => circuit(props.bench))
       </button>
     </div>
     <p>Tap a test point to measure DC voltage relative to the negative terminal.</p>
-    <div class="meter row mono">
+    <div class="meter row mono" aria-live="polite">
       <span>{{ probes[bench.probe] || 'DC voltmeter' }}</span>
       <strong>{{ bench.probe < 0 ? '––.–' : reading.volts[bench.probe].toFixed(1) }} V</strong>
       <span>{{ reading.amps.toFixed(3) }} A</span>
@@ -34,6 +34,9 @@ const reading = computed(() => circuit(props.bench))
       <div class="return"><Zap /> {{ bench.supply }} V <span></span>{{ bench.resistance }} Ω load</div>
     </div>
     <p role="status" class="feedback">{{ bench.message || (reading.amps ? 'Current flows through the load.' : 'No current reaches the load.') }}</p>
+    <p v-if="reading.amps && !bench.prediction && bench.supply === 12 && bench.resistance === 24">
+      Try an experiment. If you switch to 48 Ω, what will happen to the current?
+    </p>
     <div class="actions">
       <template v-if="!bench.diagnosed">
         <button @click="$emit('operate', 'Fuse')">Open fuse</button>
@@ -43,9 +46,13 @@ const reading = computed(() => circuit(props.bench))
       <button v-else-if="!bench.fixed" class="primary" @click="$emit('operate', 'fit')">
         Fit spare {{ bench.fault.toLowerCase() }}
       </button>
-      <template v-else>
-        <button @click="$emit('operate', 'load')">Try {{ bench.resistance === 24 ? 48 : 24 }} Ω</button>
-        <button v-if="reading.amps" class="primary" @click="$emit('done')">Continue <ArrowRight /></button>
+      <template v-else-if="reading.amps">
+        <template v-if="!bench.prediction && bench.supply === 12 && bench.resistance === 24">
+          <button @click="$emit('operate', 'halve')">It will halve</button>
+          <button @click="$emit('operate', 'double')">It will double</button>
+        </template>
+        <button v-else @click="$emit('operate', 'load')">Try {{ bench.resistance === 24 ? 48 : 24 }} Ω</button>
+        <button class="primary" @click="$emit('done')">Continue <ArrowRight /></button>
       </template>
     </div>
   </section>

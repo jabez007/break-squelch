@@ -10,6 +10,7 @@ import { useOffline } from './offline.ts'
 import SavePanel from './SavePanel.vue'
 import BenchPanel from './BenchPanel.vue'
 import RadioPanel from './RadioPanel.vue'
+import { practice } from './learning.ts'
 import { circuit } from './bench.ts'
 import { channel, mhz, message } from './radio.ts'
 import depot from './art/depot.png'
@@ -19,6 +20,7 @@ const { game, ready, status, warning, replace } = useProgress()
 const { offline, install } = useOffline()
 const dialog = ref<HTMLDialogElement>()
 const panel = ref('')
+const record = computed(() => practice(game.value))
 const powered = computed(() => game.value.bench.fixed && game.value.bench.on)
 function open(title: string) {
   panel.value = title
@@ -124,20 +126,20 @@ function restore(next = newGame()) {
       <h3>Day 1 · Pine Ridge</h3>
       <p v-if="!game.step">A silent receiver and an operator named Mara.</p>
       <p v-else>Mara and I checked the station supply.</p>
-      <p v-if="game.bench.diagnosed">T5A · Measured 12 V across the open fuse. {{ game.bench.assisted ? 'With help' : 'First try' }}.</p>
-      <p v-if="powered">T4A · Power restored to the receiver.</p>
       <template v-if="game.step >= 5">
         <h3>18:50 · {{ mhz(channel) }} MHz FM</h3>
-        <p>T4B · Copied a voice transmission. Witness account, unconfirmed.</p>
+        <p>Alder Lookout, unconfirmed witness account.</p>
         <blockquote>{{ message }}</blockquote>
       </template>
-      <p v-if="game.field.diagnosed">T7D · Traced a 9 V drop to the broken tester lead. {{ game.field.assisted ? 'With help' : 'First try' }}.</p>
       <p v-if="game.microphone">Recovered a working microphone at West Ridge.</p>
       <template v-if="game.step === 7">
         <h3>19:25 · First contact</h3>
         <p>Pine Ridge called Alder Lookout on {{ mhz(game.radio.khz) }} MHz FM, two meters. Report sent: loud and clear.</p>
-        <p>T2A · Listened, identified and replied. {{ game.coached ? 'With feedback' : 'First try' }}.</p>
       </template>
+      <h3 v-if="record.length">Practice record</h3>
+      <p v-for="entry in record" :key="entry.group">
+        <span class="mono live">{{ entry.group }}</span> · {{ entry.note }}
+      </p>
     </template>
     <template v-else-if="panel === 'Settings'">
       <SavePanel :game="game" @restore="restore" />

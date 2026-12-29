@@ -51,3 +51,15 @@ test('every checkpoint imports and continues through the same contact', async ()
   await assert.rejects(encode({...game, connected:false}))
   await assert.rejects(encode({...game, radio:{...game.radio, khz:0}}))
 })
+
+test('practice records distinguish hints from independent transfer and retain predictions', async () => {
+  const { practice } = await import('../src/learning.ts')
+  const { encode, decode } = await import('../src/save.ts')
+  assert.deepEqual(practice(newGame()), [])
+  const guided = run(...fix.slice(0,-1), {bench:'double'}, 'continue',
+    ...discover, ...salvage.slice(0,3), {bench:'hint'}, ...salvage.slice(3), ...reply)
+  const log = practice(await decode(await encode(guided)))
+  assert.match(log.find(item => item.group === 'T5D')!.note, /halved/)
+  assert.match(log.find(item => item.group === 'T7D')!.note, /help/)
+  assert.match(practice(run(...route)).find(item => item.group === 'T7D')!.note, /First try/)
+})

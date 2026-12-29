@@ -69,3 +69,42 @@ test('save preview, invalid import, clean restore and a stale tab', async ({page
   expect(await fresh.evaluate(() => document.body.scrollWidth)).toBe(390)
   await fresh.close()
 })
+
+test('a tablet operator predicts current and recovers a backup checkpoint', async ({browser, baseURL}) => {
+  const page = await browser.newPage({viewport:{width:820,height:1024}, hasTouch:true})
+  await page.goto(baseURL!)
+  await page.getByRole('button', {name:'Inspect the circuit'}).tap()
+  await choose(page, 'Hint', 'Supply', 'After fuse', 'Open fuse', 'Power on', 'Fit spare', 'Power off', 'It will double')
+  await expect(page.getByText('0.250 A')).toBeVisible()
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  await choose(page, 'Continue')
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  await page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>(resolve => {
+      const request = indexedDB.open('break-squelch-first-contact')
+      request.onsuccess = () => resolve(request.result)
+    })
+    const tx = db.transaction('saves', 'readwrite')
+    tx.objectStore('saves').put('broken', 'current')
+    await new Promise(resolve => { tx.oncomplete = resolve })
+    db.close()
+  })
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('Restored the previous checkpoint')
+  await choose(page, 'Logbook')
+  await expect(page.getByRole('dialog')).toContainText('With help')
+  await expect(page.getByRole('dialog')).toContainText('halved the current')
+  await choose(page, 'Close', 'Continue')
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  await page.close()
+})
+
+test('storage denial still leaves the session playable', async ({page}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'indexedDB', {get() { throw new DOMException('Storage unavailable') }})
+  })
+  await page.goto('./')
+  await expect(page.getByRole('alert')).toContainText('Cannot load')
+  await choose(page, 'Inspect')
+  await expect(page.getByText('DC voltmeter')).toBeVisible()
+})
