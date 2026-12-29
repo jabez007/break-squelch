@@ -19,6 +19,7 @@ const current = computed(() => ticket.value.messages.at(-1))
 const due = computed(() => nextRound(selected.value,ticket.value))
 const target = computed(() => stationOf(current.value?.recipient ?? rule.value.from))
 const heading = ref<HTMLElement>()
+const choices = ref<HTMLButtonElement[]>([])
 const status = ref<HTMLElement>()
 const phaseHeading = ref<HTMLElement>()
 const field = ref<HTMLInputElement>()
@@ -43,7 +44,7 @@ async function listen() {
   monitor.value = s.heard ? s.station + ' heard. No new requests here.' : explain(s)
   emit('act','monitor')
   await nextTick()
-  if (tickets.value.landing.found) heading.value?.focus()
+  choices.value.find(button => button.value === 'landing')?.focus()
 }
 
 async function act(op:'hint'|'accept'|'receive'|'record'|'send'|'ack'|'repeat') {
@@ -66,7 +67,7 @@ function write(event:Event) {
       <button class="quiet" @click="emit('controls')"><ArrowUp /> Station controls</button>
     </div>
     <div class="requests">
-      <button v-for="id in requestIds.filter(id => tickets[id].found)" :key="id"
+      <button v-for="id in requestIds.filter(id => tickets[id].found)" :key="id" ref="choices" :value="id"
         :aria-pressed="selected === id" @click="selected=id">
         {{ requests[id].title }} <span class="mono">{{ labels[phase(tickets[id])] }}</span>
       </button>

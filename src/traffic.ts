@@ -55,16 +55,39 @@ function retry(t:Ticket,notice:string) {
   return {...t,errors:t.errors+1,notice}
 }
 
+const copyChecked = 'Copy checked. Verify the outgoing text and call the addressed station.'
+const awaitingAck = 'Sent. Stay on this channel for acknowledgment, or call again on a later watch.'
+
+// A refusal describes the previous radio setup. Keep the recorded progress and any editing feedback.
+function refreshNotice(t:Ticket):Ticket {
+  if (!t.notice) return t
+  switch (phase(t)) {
+    case 'accepted': return {...t,notice:''}
+    case 'recorded': return sameWords(t.messages.at(-1)!.content,t.draft) ? {...t,notice:copyChecked} : t
+    case 'sent': return {...t,notice:awaitingAck}
+    default: return t
+  }
+}
+
+function refreshStation(previous:Region,next:Region):Region {
+  if (!next.traffic) return next
+  if (next.rig === previous.rig && next.site === previous.site && next.minute === previous.minute
+      && online(next) === online(previous)) return next
+  const traffic = {...next.traffic}
+  for (const id of requestIds) traffic[id] = refreshNotice(traffic[id])
+  return {...next,traffic}
+}
+
 function record(t:Ticket,m:Message,minute:number):Ticket {
   if (!sameWords(m.content,t.draft)) return retry(t,'Check your copy against the received words, including the count and place.')
   const copy = {minute,text:t.draft.trim(),support:support(t)}
   return {...t, messages:[...t.messages.slice(0,-1),{...m,copy}], errors:0,
-    notice:'Copy checked. Verify the outgoing text and call the addressed station.'}
+    notice:copyChecked}
 }
 
 function sent(t:Ticket,m:Message,path:Message['received']):Ticket {
   return {...t, messages:[...t.messages.slice(0,-1),{...m,sent:path}],draft:'',errors:0,
-    notice:'Sent. Stay on this channel for acknowledgment, or call again on a later watch.'}
+    notice:awaitingAck}
 }
 
 function acknowledge(id:RequestId,t:Ticket,m:Message,ack:Message['received']):Ticket {
@@ -87,7 +110,7 @@ function overAir(r:Region,id:RequestId,t:Ticket,op:'receive'|'send'|'ack'):Ticke
   if (s.station !== target) return retry(t,'This traffic is for ' + target + '. Check the station memory.')
   if (rule.directOnly && !m && s.via) return retry(t,'The landing watch needs a direct two-way check on Riverbend simplex.')
   if (s.reason !== 'contact' && !(op === 'receive' && !rule.directOnly && s.heard)) {
-    if (!s.active) return {...t,notice:explain(s)}
+    if (!s.active || s.reason === 'offline') return {...t,notice:explain(s)}
     return retry(t,explain(s))
   }
   const path = stamp(r,s,t)
@@ -158,7 +181,7 @@ function work(r:Region,action:Task):Region {
 export function dispatch(r:Region,a:Operation):Region {
   if (a === 'monitor') return r.completedAt && r.view === 'radio' ? discover(r,false) : r
   if (typeof a === 'object' && 'request' in a) return work(r,a)
-  const next = advance(r,a)
+  const next = refreshStation(r,advance(r,a))
   if (!next.completedAt) return next
   if (a === 'call') return discover(next,true)
   if (a === 'manual' && next.traffic) {

@@ -142,3 +142,35 @@ test('a receipt cannot come from the wrong channel and an import cannot hide the
   hidden.traffic!.seeds = {messages:[],notice:'',errors:0,guided:false,draft:'',round:1}
   await assert.rejects(encode({...g,region:hidden}))
 })
+
+test('radio refusals expire on a station change without losing copy or transmission status',async () => {
+  const g = await game()
+  const wrongStation = run(g.region!,seed('accept'),seed('receive'))
+  assert.match(wrongStation.traffic!.seeds.notice,/station memory/)
+  const tuned = run(wrongStation,mill)
+  assert.equal(tuned.traffic!.seeds.notice,'')
+  const quiet = dispatch(tuned,seed('receive'))
+  assert.match(quiet.traffic!.seeds.notice,/off watch/)
+  const ready = dispatch(quiet,'wait')
+  assert.equal((await decode(await encode({...g,region:ready}))).region!.traffic!.seeds.notice,'')
+  const checked = run(ready,seed('receive'),copy(offer),seed('record'),relay)
+  assert.match(checked.traffic!.seeds.notice,/Copy checked/)
+  const failed = dispatch(checked,seed('send'))
+  assert.match(failed.traffic!.seeds.notice,/off watch/)
+  assert.match(dispatch(failed,'travel').traffic!.seeds.notice,/Copy checked/)
+  const sent = run(failed,'wait',seed('send'),mill)
+  assert.match(sent.traffic!.seeds.notice,/Sent\./)
+  assert.match(run(sent,seed('ack'),relay).traffic!.seeds.notice,/Sent\./)
+})
+
+test('an unpowered relay does not cost independent credit after recovery',async () => {
+  const g = await game()
+  const r = run(g.region!,seed('accept'),mill,'wait',seed('receive'),copy(offer),seed('record'),
+    'travel','power','radio',relay,'wait',seed('send'))
+  assert.match(r.traffic!.seeds.notice,/No carrier/)
+  assert.equal(r.traffic!.seeds.errors,0)
+  const powered = run(r,'workbench','power','radio')
+  assert.match(powered.traffic!.seeds.notice,/Copy checked/)
+  const sent = dispatch(powered,seed('send'))
+  assert.equal(sent.traffic!.seeds.messages[0].sent?.support,'independent')
+})

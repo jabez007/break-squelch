@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, shallowRef } from 'vue'
 import { Radio, Clock, Mic, Lightbulb } from '@lucide/vue'
 import { assess, band, channels, nextWatch, type Rig } from './network.ts'
 import { online, type Action, type Region } from './region.ts'
@@ -14,6 +14,14 @@ const emit = defineEmits<{ act:[action:Action] }>()
 const rig = computed(() => props.region.rig)
 const signal = computed(() => assess(rig.value, props.region.site, props.region.minute, online(props.region)))
 const last = computed(() => props.region.last?.reading)
+// Traffic receipts also update the last call, sometimes in the same simulated minute.
+const conversation = shallowRef<Region['last']>(null)
+const replies = computed(() => conversation.value === props.region.last ? followUps(props.region) : [])
+async function makeCall() {
+  emit('act','call')
+  await nextTick()
+  conversation.value = props.region.last
+}
 const next = computed(() => clockTime(nextWatch(signal.value,props.region.minute)))
 const preview = computed(() => channels.map(channel =>
   assess({...rig.value, khz:channel.khz}, props.region.site, props.region.minute, online(props.region))))
@@ -62,13 +70,13 @@ function value(event: Event) {
     </div>
     <div class="row monitor">
       <p aria-live="polite" :class="{live:signal.heard}">{{ signal.heard ? signal.station + ' · “Listening for calls. Over.”' : explain(signal) }}</p>
-      <button class="primary" @click="emit('act','call')"><Mic /> Make call</button>
+      <button class="primary" @click="makeCall"><Mic /> Make call</button>
     </div>
     <p v-if="region.last" class="response" :class="{live:last?.reason==='contact'}" role="status">
       <span class="mono">Last call · {{ clockTime(region.last.minute) }} · {{ mhz(region.last.rig.khz) }} MHz</span>
       {{ last ? explain(last) : 'No receiver report was saved for this call.' }}
     </p>
-    <p v-for="reply in followUps(region)" :key="reply" class="response">{{ reply }}</p>
+    <p v-for="reply in replies" :key="reply" class="response">{{ reply }}</p>
     <slot />
     <div class="row">
       <h2>Path estimate</h2>
