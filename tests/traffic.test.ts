@@ -122,3 +122,11 @@ test('a version 4 export can resume between relay and acknowledgment', async () 
   assert.equal(phase(g.region!.traffic!.seeds),'sent')
   assert.equal(phase(dispatch(g.region!,seed('ack')).traffic!.seeds),'received')
 })
+
+test('the direct check updates the existing station and map records',async () => {
+  const g = await game()
+  const r = run({...g.region!,direct:null},'monitor',{request:'landing',op:'accept'},direct,{request:'landing',op:'receive'})
+  assert.equal(r.direct?.reading?.reason,'contact')
+  assert.equal(r.last?.reading?.via,false)
+  assert.equal(r.last?.minute,r.traffic!.landing.messages[0].received.minute)
+})

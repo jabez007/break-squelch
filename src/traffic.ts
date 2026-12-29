@@ -142,15 +142,22 @@ function discover(r:Region,conversation:boolean):Region {
   return {...r,traffic:next}
 }
 
+function work(r:Region,action:Task):Region {
+  if (!r.completedAt || r.view !== 'radio') return r
+  const traffic = board(r)
+  const previous = traffic[action.request]
+  const next = handle(r,previous,action)
+  if (next === previous) return r
+  const transmit = action.op === 'send' || action.op === 'ack'
+    || (action.op === 'receive' && requests[action.request].directOnly)
+  // Listening and editing a draft cannot establish a new two-way contact.
+  const station = transmit && phase(next) !== phase(previous) ? advance(r,'call') : r
+  return {...station,traffic:{...traffic,[action.request]:next}}
+}
+
 export function dispatch(r:Region,a:Operation):Region {
   if (a === 'monitor') return r.completedAt && r.view === 'radio' ? discover(r,false) : r
-  if (typeof a === 'object' && 'request' in a) {
-    if (!r.completedAt || r.view !== 'radio') return r
-    const traffic = board(r)
-    const next = handle(r,traffic[a.request],a)
-    if (next === traffic[a.request]) return r
-    return {...r,traffic:{...traffic,[a.request]:next}}
-  }
+  if (typeof a === 'object' && 'request' in a) return work(r,a)
   const next = advance(r,a)
   if (!next.completedAt) return next
   if (a === 'call') return discover(next,true)
@@ -160,4 +167,15 @@ export function dispatch(r:Region,a:Operation):Region {
     return {...next,traffic:{seeds:guide(seeds),landing:guide(landing)}}
   }
   return next
+}
+
+export function followUps(r:Region) {
+  const last = r.last
+  if (!r.traffic || last?.reading?.reason !== 'contact') return []
+  return requestIds.flatMap(id => {
+    const t = r.traffic![id]
+    const final = (t.first ?? t.messages).at(-1)
+    if (!final?.ack || last.minute < final.ack.minute || last.reading?.station !== stationOf(final.recipient)) return []
+    return [operators[final.recipient].name + ' · “' + requests[id].followUp + '”']
+  })
 }

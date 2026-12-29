@@ -5,6 +5,7 @@ import { assess, band, channels, nextWatch, type Rig } from './network.ts'
 import { online, type Action, type Region } from './region.ts'
 import { mhz } from './radio.ts'
 import { clockTime } from './schedule.ts'
+import { followUps } from './traffic.ts'
 import { explain } from './radioReport.ts'
 import PathProfile from './PathProfile.vue'
 
@@ -67,6 +68,8 @@ function value(event: Event) {
       <span class="mono">Last call · {{ clockTime(region.last.minute) }} · {{ mhz(region.last.rig.khz) }} MHz</span>
       {{ last ? explain(last) : 'No receiver report was saved for this call.' }}
     </p>
+    <p v-for="reply in followUps(region)" :key="reply" class="response">{{ reply }}</p>
+    <slot />
     <div class="row">
       <h2>Path estimate</h2>
       <span class="mono">RX {{ signal.down.dbm.toFixed(1) }} · TX at {{ signal.up.b }} {{ signal.up.dbm.toFixed(1) }} dBm</span>

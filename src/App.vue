@@ -12,7 +12,9 @@ import BasinMap from './BasinMap.vue'
 import BenchPanel from './BenchPanel.vue'
 import RadioPanel from './RadioPanel.vue'
 import RegionalPanel from './RegionalPanel.vue'
-import { advance, regionalPractice, startRegion, type Region } from './region.ts'
+import TrafficLog from './TrafficLog.vue'
+import { dispatch } from './traffic.ts'
+import { regionalPractice, startRegion, type Region } from './region.ts'
 import { practice } from './learning.ts'
 import { circuit } from './bench.ts'
 import { headings, routeRequest } from './story.ts'
@@ -46,7 +48,7 @@ async function beginRegion() {
 function open(title: string) {
   if (title === 'Field manual') {
     const r = game.value.region
-    if (r) regional(advance(r,'manual'))
+    if (r) regional(dispatch(r,'manual'))
     else act('manual')
   }
   panel.value = title
@@ -198,7 +200,12 @@ async function restore(next = newGame()) {
     <BasinMap v-else-if="panel === 'Basin map'" :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
     <template v-else-if="panel === 'Field manual'">
       <template v-if="game.region">
-        <p class="feedback">The practice record counts this manual as guidance for unfinished regional tasks.</p>
+        <p class="feedback">The practice record counts this manual as guidance for unfinished regional tasks and accepted requests.</p>
+        <template v-if="game.region.completedAt">
+          <h3>Passing traffic</h3>
+          <p>Copy the words in order and compare the word count. Check the addressee and listen before calling. Ask for a repeat if any words are unclear. Wait for the recipient to confirm the copy. If they send a reply, carry it back to the originator.</p>
+          <p>Here the rig supplies “Northlight” as your fictional ID. The messages and watches follow local story conventions. US amateur stations generally give their assigned call sign at the end of each communication and at least every ten minutes during it. These exchanges are simplified practice, not authorization to transmit.</p>
+        </template>
         <h3>Working through Alder</h3>
         <p>On simplex both stations share a frequency. A repeater listens on its input and retransmits on its output. Tune to the output. Add the signed offset to that frequency to reach the input. The CTCSS tone opens the repeater receiver. You can hear its output without sending the right tone.</p>
         <h3>Reading the path</h3>
@@ -220,6 +227,7 @@ async function restore(next = newGame()) {
     </template>
     <template v-else-if="panel === 'Logbook'">
       <template v-if="game.region">
+        <TrafficLog v-if="game.region.completedAt" :region="game.region" />
         <h3>Regional practice record</h3>
         <p v-if="!regionalPractice(game.region).length">No regional observations yet.</p>
         <p v-for="item in regionalPractice(game.region)" :key="item.group">

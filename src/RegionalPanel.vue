@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { Check, Map, MapPin, RadioTower, Truck, Wrench } from '@lucide/vue'
-import { advance, online, type Action, type Region } from './region.ts'
+import { online, type Region } from './region.ts'
+import { dispatch, stationStatus, type Operation } from './traffic.ts'
+import { frequencies, stations, type RequestId } from './trafficContent.ts'
+import TrafficPanel from './TrafficPanel.vue'
 import { localTime, windowText } from './schedule.ts'
 import { repeater } from './network.ts'
 import { mhz } from './radio.ts'
@@ -13,6 +16,8 @@ const props = defineProps<{ region:Region }>()
 const emit = defineEmits<{ change:[next:Region], map:[] }>()
 const title = ref<HTMLElement>()
 const notes = ref<HTMLElement>()
+const desk = ref<InstanceType<typeof TrafficPanel>>()
+const selected = ref<RequestId>('seeds')
 const home = computed(() => props.region.site === 'Northlight')
 const tasks = computed(() => [
   { name:'Try Riverbend direct', done:!!props.region.trial, optional:true },
@@ -30,9 +35,9 @@ function jump(element?:HTMLElement) {
   element?.focus()
   element?.scrollIntoView({block:'start'})
 }
-async function act(action:Action) {
+async function act(action:Operation) {
   const focused = document.activeElement
-  const next = advance(props.region,action)
+  const next = dispatch(props.region,action)
   const moved = next.view !== props.region.view || next.site !== props.region.site
   const resultId = next.prediction !== props.region.prediction ? 'mast-result'
     : next.guided !== props.region.guided ? 'repeater-hint' : null
@@ -59,6 +64,9 @@ async function act(action:Action) {
         <div class="actions">
           <button :aria-pressed="region.view === 'radio'" @click="act('radio')"><RadioTower /> Radio</button>
           <button :aria-pressed="region.view !== 'radio'" @click="act('workbench')"><Wrench /> {{ home ? 'Workbench' : 'Controller' }}</button>
+          <button v-if="region.completedAt && region.view === 'radio'" class="primary" @click="desk?.focus()">
+            <RadioTower /> Traffic desk
+          </button>
           <button @click="act('travel')"><Truck /> {{ home ? 'Ride to Alder Ridge' : 'Return to Northlight' }} · 30 min</button>
         </div>
         <div class="compact row">
@@ -66,7 +74,10 @@ async function act(action:Action) {
           <button class="quiet" @click="jump(notes)">Route &amp; plate</button>
         </div>
       </section>
-      <RegionalRadio v-if="region.view === 'radio'" :region="region" @act="act" />
+      <RegionalRadio v-if="region.view === 'radio'" :region="region" @act="act">
+        <TrafficPanel v-if="region.completedAt" ref="desk" v-model="selected" :region="region"
+          @act="emit('change',dispatch(region,$event))" @controls="jump(title)" />
+      </RegionalRadio>
       <ControllerPanel v-else-if="region.view === 'repair'" :controller="region.controller" @act="act" />
       <template v-else>
         <BenchPanel :bench="region.lab" @operate="act({lab:$event})" @done="act('radio')" />
@@ -81,7 +92,7 @@ async function act(action:Action) {
       <section class="mission">
         <div class="eyebrow" aria-live="polite">{{ region.completedAt ? 'Free exploration' : 'Active mission' }}</div>
         <h1>The Regional Network</h1>
-        <p v-if="region.completedAt" class="live">Link confirmed. Your rig and the ridge controller are available for further tests.</p>
+        <p v-if="region.completedAt" class="live">Link confirmed. Open the traffic desk to help Rowan coordinate a seed exchange. You can still use the radio and workbench.</p>
         <p v-else-if="region.relay">Riverbend heard you through Alder. Bring the station back to Northlight.</p>
         <p v-else-if="region.direct">Direct contact logged. Can the relay carry the same traffic at lower power?</p>
         <p v-else>Rowan asks, “Can you reach Riverbend? Try their direct channel and check the route through Alder.”</p>
@@ -98,6 +109,12 @@ async function act(action:Action) {
         <div>Output <span>{{ mhz(repeater.output) }} MHz</span></div>
         <div>Input <span>{{ mhz(repeater.input) }} MHz</span></div>
         <div>CTCSS <span>{{ repeater.tone }} Hz</span></div>
+        <hr>
+        <h2>Station directory</h2>
+        <template v-for="station in stations" :key="station">
+          <div>{{ station }} <span>{{ stationStatus(region,station) }}</span></div>
+          <p class="mono">{{ frequencies(station).map(c => mhz(c.khz) + (c.via ? ' via Alder' : ' simplex')).join(' · ') }}</p>
+        </template>
         <hr>
         <h2>Listening windows</h2>
         <p>Riverbend listens for {{ windowText('Riverbend') }}. At half past odd hours, only simplex is staffed.</p>
