@@ -2,14 +2,14 @@ import { assess, type Rig } from './network.ts'
 import { scheduled, nextWindow, localTime } from './schedule.ts'
 import { online, type Region } from './region.ts'
 import { refreshStation } from './traffic.ts'
-import { sameWords } from './trafficRecord.ts'
+import { capture, clarify, missing, readbackMatches, transcript } from './reception.ts'
 import { supportLevel } from './learning.ts'
 import { explain } from './radioReport.ts'
 import { bridge, diagnose, inspect, type Fault, type Plan, type Port } from './watchBench.ts'
 import { nextDuty, type Shift } from './watchRecord.ts'
 import { assignments, destination, hints, isCall, roster, type Call, type Scenario } from './watchContent.ts'
 
-export type WatchAction = 'start'|'leave'|'drill'|'hint'|'listen'|'yield'|'checkPower'|'copy'
+export type WatchAction = 'start'|'leave'|'drill'|'hint'|'listen'|'yield'|'checkPower'|'copy'|'clarify'|'reveal'
   | {plan:Partial<Plan>} | {predict:'lower'|'same'} | {measure:Port} | {repair:Fault}
   | {tune:Partial<Rig>} | {book:'Millcross'|'Riverbend'} | {identify:boolean}
   | {call:Call} | {draft:string} | {file:number}
@@ -104,7 +104,8 @@ function call(s:Shift,r:Region,action:Call,now:number) {
   if (s.listened !== r.rig.khz) return reject(s,'Listen on this channel before calling.')
   if (!s.identified) return reject(s,'Include the Northlight station ID.')
   const job = assignments[s.scenario]
-  const text = {check:job.priority,receipt:s.draft,open:'',hold:'',relay:s.draft,ack:s.draft,
+  if (action === 'check') s.rx = capture(signal)
+  const text = {check:transcript(s.scenario,s.rx),receipt:s.draft,open:'',hold:'',relay:s.draft,ack:s.draft,
     release:job.routine,routine:job.routine,close:''}[action]
   log(s,r,now,'Northlight · '+roster[action].reply+(text ? ' '+text : ''))
   if (action === 'receipt' || action === 'routine') s.identified = false
@@ -131,8 +132,26 @@ function channel(s:Shift,a:WatchAction,r:Region,now:number) {
 
 function record(s:Shift,a:WatchAction,r:Region,now:number) {
   if (typeof a === 'object' && 'draft' in a) s.draft = a.draft.slice(0,80)
-  if (a !== 'copy') return
-  if (!sameWords(s.draft,assignments[s.scenario].priority)) return reject(s,'Copy differs. Check the words and order against the transcript.')
+  if (a === 'clarify' || a === 'reveal') {
+    if (!s.rx || s.rx.recovery) return
+    if (a === 'reveal') {
+      s.guided = true
+      s.rx = clarify(s.rx,r.minute)
+      s.notice = 'Guided reveal. Check your priority copy.'
+      return
+    }
+    const signal = assess(r.rig,r.site,r.minute,online(r))
+    if (signal.station !== 'Riverbend') return reject(s,'Nia is at Riverbend. Check the channel.')
+    if (signal.reason !== 'contact') return reject(s,explain(signal))
+    if (busy(r) || s.listened !== r.rig.khz || !s.identified) return reject(s,'Listen for a clear channel and include the Northlight ID.')
+    s.rx = clarify(s.rx,r.minute,signal)
+    s.notice = 'Nia repeats the priority message slowly. Check your copy.'
+    r.minute++
+    return
+  }
+  if (a !== 'copy') return channel(s,a,r,now)
+  if (missing(s.scenario,s.rx)) return reject(s,'Incomplete reception. Ask Nia to repeat the missing detail.')
+  if (!readbackMatches(assignments[s.scenario].priority,s.draft)) return reject(s,'Copy differs. Check the action and location.')
   s.draft = assignments[s.scenario].priority
   log(s,r,now,'Checked copy for Millcross · '+s.draft)
 }

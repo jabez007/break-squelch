@@ -9,7 +9,7 @@ export function afterWatch() {
   const steps:WatchAction[] = [
     'start',{plan:{isolated:true,clear:true,access:true,fuse:true,minutes:2,amps:2}},'checkPower',
     {measure:'installed'},{measure:'near'},{predict:'same'},{measure:'far'},{repair:'feeder'},{measure:'installed'},
-    nia,{book:'Riverbend'},'listen','yield','listen',id,{call:'check'},
+    nia,{book:'Riverbend'},'listen','yield','listen',id,{call:'check'},'clarify',
     {draft:assignments.watch.priority},'copy',{call:'receipt'},
     {tune:{khz:146520,offset:0}},{book:'Millcross'},'listen',id,{call:'open'},{call:'hold'},
     {call:'relay'},{call:'ack'},{call:'release'},nia,{book:'Riverbend'},'yield','listen',

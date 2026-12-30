@@ -18,7 +18,7 @@ const ready:WatchAction[] = ['start',{plan},'checkPower',{measure:'installed'},{
 const nia = {tune:{khz:146550,offset:0}} as const
 const rowan = {tune:{khz:146520,offset:0}} as const
 const id = {identify:true} as const
-const contact:WatchAction[] = [nia,{book:'Riverbend'},'listen','yield','listen',id,{call:'check'}]
+const contact:WatchAction[] = [nia,{book:'Riverbend'},'listen','yield','listen',id,{call:'check'},'clarify']
 
 test('the watch requires the filed chronology, a safe plan and an isolated, retested repair', () => {
   const early = pendingReceipt().region!
@@ -150,4 +150,23 @@ test('correcting a bad copy and hearing a hint are distinct from independent del
   const sent = run(open,{call:'hold'},{call:'relay'},{call:'close'})
   assert.equal(duty(sent),'ack')
   assert.equal(duty(run(sent,'leave','start','listen',{call:'ack'})),'release')
+})
+
+test('the priority log keeps the dropout even when Nia sends a clear repeat',async () => {
+  const g = afterEchoes()
+  const partial = run(g.region,...ready,...contact.slice(0,-1))
+  const entry = partial.watch!.current.events.at(-1)!
+  assert.match(entry.note,/HOLD CARTS \[unclear\]/)
+  const saved = (await decode(await encode({...g,region:partial}))).region!
+  const wrong = run(saved,rowan,'clarify',{draft:assignments.watch.priority},'copy')
+  assert.equal(duty(wrong),'copy')
+  assert.equal(wrong.watch!.current.rx?.recovery,undefined)
+  const live = run(wrong,nia,'listen','clarify','copy')
+  assert.equal(duty(live),'receipt')
+  assert.deepEqual(live.watch!.current.events.at(-2),entry)
+  assert.equal(live.watch!.current.rx?.recovery?.kind,'repeat')
+  const guided = run(partial,'reveal',{draft:assignments.watch.priority},'copy')
+  assert.equal(guided.watch!.current.events.at(-1)?.support,'guided')
+  delete guided.watch!.current.rx!.recovery
+  await assert.rejects(encode({...g,region:guided}))
 })

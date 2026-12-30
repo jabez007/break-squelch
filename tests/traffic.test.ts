@@ -3,7 +3,7 @@ import { pendingReceipt, regional } from './checkpoints.ts'
 import { test } from 'node:test'
 import { decode, encode } from '../src/save.ts'
 import { startRegion, type Region } from '../src/region.ts'
-import { requestIds } from '../src/trafficContent.ts'
+import { recurringIds as requestIds } from '../src/trafficContent.ts'
 import { board, dispatch, phase, stationStatus, type Operation } from '../src/traffic.ts'
 
 const run = (r:Region,...ops:Operation[]) => ops.reduce(dispatch,r)
@@ -12,7 +12,7 @@ const relay = {tune:{khz:146940,offset:-600,tone:100}} as const
 const direct = {tune:{khz:146550,offset:0,antenna:'vertical',placement:'mast',watts:5}} as const
 const offer = 'OFFER SIX SEED BAGS AT LANDING'
 const reply = 'SEND FOUR KEEP TWO FOR MILL'
-const seed = (op:'accept'|'receive'|'record'|'send'|'ack'|'hint') => ({request:'seeds' as const,op})
+const seed = (op:'accept'|'receive'|'record'|'send'|'ack'|'hint'|'clarify') => ({request:'seeds' as const,op})
 const copy = (text:string) => ({request:'seeds' as const,op:'write' as const,text})
 
 test('station evidence distinguishes hearing from a two-way contact and survives retuning', () => {
@@ -46,6 +46,8 @@ test('a relay needs an exact copy, live recipient, receipt and acknowledged retu
   assert.equal(phase(r.traffic!.seeds),'sent')
   r = run(r,direct,seed('ack'))
   assert.equal(phase(r.traffic!.seeds),'received')
+  assert.equal(r.traffic!.seeds.messages[1].content,'SEND FOUR [unclear] FOR MILL')
+  r = run(r,seed('clarify'))
   assert.equal(r.traffic!.seeds.messages[1].content,reply)
   r = run(r,copy(reply),seed('record'),mill,'wait',seed('send'))
   assert.equal(phase(r.traffic!.seeds),'sent')
@@ -179,7 +181,7 @@ test('concurrent traffic checkpoints round-trip through the first exchange and p
     return JSON.stringify([r.rig.khz,...requestIds.map(id => {
       const ticket = tickets[id]
       const draft = !ticket.draft ? 'empty' : ticket.draft === ticket.messages.at(-1)?.content ? 'exact' : 'partial'
-      return [phase(ticket),ticket.messages.length,ticket.round,draft]
+      return [phase(ticket),ticket.messages.length,ticket.round,draft,!!ticket.messages.at(-1)?.content.includes('[unclear]')]
     })])
   }
 
@@ -200,7 +202,7 @@ test('concurrent traffic checkpoints round-trip through the first exchange and p
     visit(dispatch(restored,'monitor'))
     for (const request of requestIds) {
       const ticket = tickets[request]
-      for (const op of ['accept','receive','record','send','ack'] as const) visit(dispatch(restored,{request,op}))
+      for (const op of ['accept','receive','clarify','record','send','ack'] as const) visit(dispatch(restored,{request,op}))
       const message = ticket.messages.at(-1)
       if (message) {
         for (const text of ['',message.content.split(' ')[0],message.content]) {
