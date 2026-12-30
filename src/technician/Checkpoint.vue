@@ -3,17 +3,20 @@ import { computed, ref } from 'vue'
 import type { Game } from '../game.ts'
 import { supportLabels } from '../learning.ts'
 import { dueAt, nextDuty } from '../watchRecord.ts'
+import { jobs, recommend, signed } from '../toolkit/book.ts'
 import { observations } from './readiness.ts'
 import { groups, references, type Group } from './references.ts'
 import { edition } from './exam.ts'
 
 const props = defineProps<{game:Game}>()
-const emit = defineEmits<{exam:[],consult:[group:Group],plan:[],practice:[place:'watch'|'bench'|'archive'|'radio']}>()
+const emit = defineEmits<{exam:[],toolkit:[id:string,guided:boolean],consult:[group:Group],plan:[],practice:[place:'watch'|'bench'|'archive'|'radio']}>()
 const log = computed(() => observations(props.game))
 const r = computed(() => props.game.region)
 const review = computed(() => r.value?.watch && dueAt(r.value.watch))
 const active = computed(() => r.value?.watch && nextDuty(r.value.watch.current))
 const available = computed(() => r.value?.site === 'Northlight' && r.value.echo?.view === 'closed')
+const unlocked = computed(()=>available.value && r.value && signed(r.value))
+const practice = computed(()=>recommend(r.value?.toolkit ?? {log:{}},Date.now()))
 const selected = ref<Group>()
 const filter = ref('')
 const visible = computed(() => groups.filter(g => (g+' '+references[g]).toLowerCase().includes(filter.value.trim().toLowerCase())))
@@ -47,8 +50,16 @@ function choose(group:Group) {
   </div>
   <p v-if="!available">Return to the Northlight station after Bellweather for direct practice links.</p>
   <p v-if="review" class="live">{{ Date.now() >= review ? 'A spaced drill is available.' : 'Try a spaced drill after '+new Date(review).toLocaleString()+'.' }} Take as long as you need.</p>
+  <template v-if="unlocked">
+    <h3>Toolkit practice</h3>
+    <p>{{ practice.length }} activities still need an independent example in both settings or are ready for another try after 24 hours. Opening a group marks unfinished tasks in that group guided, including tasks started here.</p>
+    <p>Select a topic below to find a specific request. The bench and duty sheet stay open after the watch.</p>
+    <div class="actions">
+      <button v-for="id in practice.slice(0,3)" :key="id" @click="emit('toolkit',id,selected===jobs[id].group)">Try · {{ jobs[id].title }}</button>
+    </div>
+  </template>
   <h3>Evidence and field references</h3>
-  <p>Select a group to see observations and a short US reference. Groups without independent examples need more practice. Some have reference material only.</p>
+  <p>Select a group to see observations and a short US reference. Groups without independent examples need more practice. A single example can leave other skills in that topic untested.</p>
   <p>Reading T1B, T1E or T1F marks unfinished US operating plans guided.</p>
   <p v-if="active">Using a reference marks the current watch task guided.</p>
   <label>Find a topic <input v-model="filter" type="search" placeholder="Try SWR, T8B or control"></label>
@@ -59,6 +70,9 @@ function choose(group:Group) {
     </button>
     <template v-if="selected===g">
       <p>{{ references[g] }}</p>
+      <div v-if="unlocked" class="actions">
+        <button v-for="id in practice.filter(id=>jobs[id].group===g)" :key="id" @click="emit('toolkit',id,true)">Practice · {{ jobs[id].title }}</button>
+      </div>
       <p v-for="(item,i) in log.filter(item => item.group===g)" :key="i">
         <strong class="live">{{ item.support ? supportLabels[item.support] : 'Exposure' }}{{ item.transfer ? ' · Transfer' : '' }}{{ item.delayed ? ' · Delayed retrieval' : '' }}</strong><br>
         {{ item.note }}

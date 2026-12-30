@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { afterEchoes, pendingReceipt } from './checkpoints.ts'
 import { standWatch, type WatchAction } from '../src/watch.ts'
 import { bridge } from '../src/watchBench.ts'
-import { observations, watchPractice } from '../src/technician/readiness.ts'
+import { consultReference, observations, watchPractice } from '../src/technician/readiness.ts'
 import { day, dueAt, nextDuty } from '../src/watchRecord.ts'
 import { assignments, steps } from '../src/watchContent.ts'
 import type { Region } from '../src/region.ts'
@@ -122,6 +122,18 @@ test('both shifts preserve evidence across every save and the drill cannot overw
   assert.equal(sameFault.transfer,false)
   r.watch!.current.events.splice(8,1)
   await assert.rejects(encode({...g,region:r}))
+})
+
+test('a checkpoint reference guides a paused duty and leaves completed entries alone', () => {
+  const game = afterEchoes()
+  const paused = run(game.region,...ready,...contact,'leave')
+  const consulted = consultReference({...game,region:paused},'T2C',start).region!
+  assert.equal(consulted.watch!.open,false)
+  assert.equal(paused.watch!.current.guided,false)
+  const copy = run(consulted,'start',{draft:assignments.watch.priority},'copy')
+  assert.deepEqual(copy.watch!.current.events.slice(0,-1),paused.watch!.current.events)
+  assert.equal(copy.watch!.current.events.at(-1)?.support,'guided')
+  assert.equal(copy.watch!.current.guided,false)
 })
 
 test('correcting a bad copy and hearing a hint are distinct from independent delivery', () => {

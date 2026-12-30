@@ -1,3 +1,4 @@
+import { toolkitRecord, validToolkit } from './toolkit/book.ts'
 import { validWatch, watchRecord } from './watchRecord.ts'
 import { planning } from './technician/privileges.ts'
 import { examRecord } from './technician/exam.ts'
@@ -12,7 +13,7 @@ import { ids } from './story.ts'
 import { arrival } from './schedule.ts'
 import { high, low } from './radio.ts'
 
-export const maxBytes = 32768
+export const maxBytes = 65536
 const flag = z.boolean()
 const feedback = z.string().max(200)
 function bench(fault: 'Lead' | 'Fuse', supply: number) {
@@ -110,7 +111,8 @@ const region = z.strictObject({
     && a.rig.tone === repeater.tone && a.reading.via).nullable(),
   last:attempt.nullable(),
   heardAt:minute.optional(), traffic:trafficRecord.optional(),echo:echoRecord.optional(),watch:watchRecord.optional(),
-}).refine(validRegion).refine(validEcho).refine(validWatch).refine(r => !r.heardAt || r.heardAt <= r.minute)
+  toolkit:toolkitRecord.optional(),
+}).refine(validRegion).refine(validEcho).refine(validWatch).refine(validToolkit).refine(r => !r.heardAt || r.heardAt <= r.minute)
   .refine(r => !r.traffic || (!!r.completedAt && requestIds.every(id =>
     validTicket(id,r.traffic![id],r.completedAt!,r.minute))))
 

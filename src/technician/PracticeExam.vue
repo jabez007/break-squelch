@@ -16,7 +16,9 @@ const emit = defineEmits<{change:[value:Exam],consult:[group:Group]}>()
 const heading = ref<HTMLElement>()
 const grade = computed(() => props.exam && result(props.exam))
 const item = computed(() => props.exam && paper(props.exam.form)[props.exam.answers.length])
-const diagram = computed(() => figures[figure(item.value?.text ?? '') ?? ''])
+function diagram(text:string) {
+  return figures[figure(text) ?? '']
+}
 function review(event:Event,id:string) {
   if ((event.currentTarget as HTMLDetailsElement).open) emit('consult',id.slice(0,3) as Group)
 }
@@ -34,7 +36,7 @@ async function update(form:number,answers:number[]) {
     <h3 ref="heading" tabindex="-1">{{ item && exam ? 'Question ' + (exam.answers.length + 1) + ' of 35 · ' + item.id : 'Practice exam' }}</h3>
     <template v-if="item && exam">
       <p>{{ item.text }}</p>
-      <img v-if="diagram" :src="diagram.src" :alt="diagram.alt">
+      <img v-if="diagram(item.text)" v-bind="diagram(item.text)">
       <div class="answers">
         <button v-for="(answer,i) in item.options" :key="item.id+i"
           @click="update(exam.form,[...exam.answers,i])">{{ 'ABCD'[i] }}. {{ answer }}</button>
@@ -47,6 +49,7 @@ async function update(form:number,answers:number[]) {
       <p v-if="grade?.missed.length">Opening a correction counts as consulting its checkpoint reference.</p>
       <details v-for="q in grade?.missed" :key="q.id" @toggle="review($event,q.id)">
         <summary>{{ q.id }} · {{ q.text }}</summary>
+        <img v-if="diagram(q.text)" v-bind="diagram(q.text)">
         <p>Correct answer · {{ q.options[q.answer] }} {{ q.rule }}</p>
         <p>{{ references[q.id.slice(0,3) as Group] }}</p>
       </details>

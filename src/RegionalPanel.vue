@@ -4,6 +4,8 @@ import { Check, Map, MapPin, RadioTower, Truck, Wrench } from '@lucide/vue'
 import { online, type Region } from './region.ts'
 import { dispatch, stationStatus, type Operation } from './traffic.ts'
 import { frequencies, stations, type RequestId } from './trafficContent.ts'
+import Toolkit from './toolkit/Toolkit.vue'
+import { signed, openShop } from './toolkit/book.ts'
 import WatchPanel from './WatchPanel.vue'
 import { standWatch } from './watch.ts'
 import EchoPanel from './EchoPanel.vue'
@@ -40,6 +42,15 @@ function jump(element?:HTMLElement) {
   element?.focus()
   element?.scrollIntoView({block:'start'})
 }
+async function shopChange(r:Region) {
+  const moved = !!r.toolkit?.active !== !!props.region.toolkit?.active
+  emit('change',r)
+  if (!moved) return
+  await nextTick()
+  if (r.toolkit?.active) document.querySelector<HTMLElement>('.shop h1')?.focus()
+  else title.value?.focus()
+}
+
 async function watchChange(r:Region) {
   const moved = r.watch?.open !== props.region.watch?.open
   emit('change',r)
@@ -74,7 +85,8 @@ async function act(action:Operation) {
 </script>
 
 <template>
-  <WatchPanel v-if="region.watch?.open" :region="region" @change="watchChange" @checkpoint="emit('checkpoint')" />
+  <Toolkit v-if="region.toolkit?.active" :region="region" @change="shopChange" @checkpoint="emit('checkpoint')" />
+  <WatchPanel v-else-if="region.watch?.open" :region="region" @change="watchChange" @checkpoint="emit('checkpoint')" />
   <EchoPanel v-else-if="region.echo && region.echo.view !== 'closed'" :echo="region.echo" :minute="region.minute" @act="investigate" />
   <main v-else class="wrap regional">
     <article>
@@ -92,6 +104,7 @@ async function act(action:Operation) {
           <button v-if="home && region.echo?.completedAt" class="primary" @click="watchChange(standWatch(region,'start',Date.now()))">
             {{ region.watch ? 'Reopen Standing Watch' : 'Standing Watch' }}
           </button>
+          <button v-if="home && signed(region)" class="primary" @click="shopChange(openShop(region))"><Wrench /> Operator’s toolkit</button>
           <button v-if="home && region.echo?.completedAt" @click="emit('checkpoint')">Technician checkpoint</button>
           <button v-if="home && exchangeTime(region)" @click="investigate('open')">
             <Map /> {{ region.echo ? 'Reopen investigation' : 'Talk to Ev · Echoes of Yesterday' }}

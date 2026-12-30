@@ -20,8 +20,11 @@ first days of the Silence.
 
 **Standing Watch**, Milestone 3C, ends the apprenticeship. Check the
 station, take traffic under Nia's direction and run the next round yourself.
-The [Technician audit](docs/technician-2026-2030.md) records the gaps that
-remain after the watch.
+
+**The Operator's Toolkit**, Milestone 3D, opens after you sign the log.
+Take optional repairs for Quarry Exchange or help another operator with a
+station problem. The [Technician matrix](docs/technician-2026-2030.md)
+lists the activities and their review status.
 
 The story opens at Northlight Shack eleven months into the Silence. The
 [game design document](docs/break-squelch-game-design-document.md)
@@ -33,7 +36,9 @@ establishes what happened. The [draft world and narrative bible](docs/break-sque
 proposes how players will discover it. The [settlements and factions draft](docs/break-squelch-settlements-and-factions.md)
 describes the communities in the basin. The [Ashwater Basin settlement
 dossiers](docs/break-squelch-ashwater-basin-settlement-dossiers.md)
-expand on local operators, institutions and relationships.
+expand on local operators, institutions and relationships. The
+[principal character dossiers](docs/break-squelch-principal-character-dossiers.md)
+propose individual motives and relationships.
 
 ## Play locally
 
@@ -164,6 +169,28 @@ you filed a record from the date on the original.
    the load, duty limit and fault. Later drills repeat the same setup
    and messages. Try again after a day for spaced practice or repeat now.
 
+### Take a workshop request
+
+At Northlight after your first signed watch, choose **Operator’s toolkit**.
+Browsing the desk starts no timers. Choose **Quarry** to test the faulty
+load bank that Tomas Reed sent to Northlight. Trace the schematic.
+Disconnect the supply before measuring resistance or replacing a part.
+Reconnect it and check the current at the series link. File the total power
+in milliwatts. **Help a trainee** gives Ben Calderon a different circuit.
+Try the switching and indicator experiments under the meter controls.
+
+Choose **Riverbend** to compare antennas. **Sweep line** pins a reading
+while the live table follows your changes. Compare delivered power at
+the target and explain the result. **Northlight** has a recorded signal
+and several filter widths to compare. Monitor again after changing the settings.
+
+Pick a **Work request** on the club duty sheet for US training cases.
+The Technician checkpoint recommends more practice. You can leave or
+reset an instrument at any time. Settings, readings and unfinished form
+entries reset on departure or reload. The selected order, assistance and
+filed results persist. These are loaned tools and paper exercises. They
+neither spend nor produce supplies.
+
 ### Review Technician practice
 
 Open **Settings** and choose **Technician checkpoint** at any time. Search
@@ -174,7 +201,8 @@ paper. It never keys the game radio.
 
 **Practice exam** draws one item per group. Select an answer to move on.
 Close to pause, or finish all 35 to see the score, corrections and group
-references. A new form replaces the last result. The exam never unlocks
+references. Corrections include the original diagrams and text descriptions.
+A new form replaces the last result. The exam never unlocks
 a mission. This is rehearsal only. Passing grants no license and does not
 predict an official result.
 
@@ -336,12 +364,12 @@ task **Guided**. Corrective feedback before success gives **Feedback-assisted**
 credit. Otherwise the first successful demonstration is **Independent**.
 Repetition preserves that result. The optional dock check has its own record.
 
-| Group | Practice in this slice | Still to cover or validate |
+| Group | Practice in this slice | Follow-up in the toolkit |
 | --- | --- | --- |
-| T7B | Compare noise before and after a change, then troubleshoot a different source at home | Other interference mechanisms and delayed transfer after a longer interval |
-| T8D | Match packet rate and reject a corrupt frame | Other digital modes, networking and error correction |
-| T8B | Track a receive window and compensate for Doppler in both directions | Uplink operation, tracking data and operating procedures |
-| T7C, T2C, T0 | Standing Watch adds a bridge, a directed net and site checks | Complex loads, emergency decisions and installation practice |
+| T7B | Compare noise before and after a change, then troubleshoot a different source at home | Overload, pickup and delayed retrieval |
+| T8D | Match packet rate and reject a corrupt frame | Digital duty sheets and a receive filter exercise |
+| T8B | Track a receive window and compensate for Doppler in both directions | Recorded pass planning and uplink decisions |
+| T7C, T2C, T0 | Standing Watch adds a bridge, a directed net and site checks | Complex loads, emergency decisions and site reviews |
 
 ### Standing Watch model and limits
 
@@ -365,6 +393,7 @@ exercise interval is not an FCC exposure calculation or a wiring guide.
 
 The [checkpoint](src/technician/readiness.ts) uses demonstrated actions.
 A hint or a consulted watch reference marks the current task guided.
+Opening the field manual while the watch is paused also counts as guidance.
 Corrective feedback marks a successful retry assisted. The initial SWR
 prediction stays in the log without affecting the diagnosis score.
 The watch can show transfer when you copy traffic in a new role. Only
@@ -388,7 +417,75 @@ and original diagrams are public domain. The local bank preserves item IDs
 and choice order from the February 19 revision. The [exam](src/technician/exam.ts)
 rotates deterministically through each group. Its score stays separate
 from the practical record. The [coverage matrix](docs/technician-2026-2030.md)
-lists sources, remaining gaps and the proposed follow-up.
+lists sources, practice paths and outstanding specialist review.
+
+### Operator's toolkit model and limits
+
+The [toolkit](src/toolkit/Toolkit.vue) runs at Northlight after the first
+signed watch. It leaves the station clock, rig, terrain, contacts, archive
+and traffic agreements untouched. Tomas sends the tools to Northlight.
+Quarry has no new coordinates or simulated radio path. The [instrument
+models](src/toolkit/instruments.ts) run entirely in the browser.
+
+* The isolated DC trainer uses ideal resistors and at most one open.
+  All voltage and current readings follow the selected topology. The Ω
+  fixture lifts the part for measurement. Wrong ammeter placement trips
+  an interlock. A real meter needs the right leads, jack and range.
+* The 6 V step uses the first-order response `1 − exp(−t/τ)`. The time
+  constants are RC and L/R. The separate protected indicator assumes
+  a 4 V supply, a 2 V forward LED, transistor current gain of 100 and
+  zero saturation voltage. It omits leakage, reverse breakdown and heat.
+* The analyzer samples 138 to 154 MHz in 2 MHz steps. Straight electrical
+  lengths use 75 or 150 divided by MHz in metres. For a teaching load
+  with Q of 10 and constant R of 50 or 73 Ω, reactance is
+  `R × Q × (f/f₀ − f₀/f)`. The nearest sample to zero X can differ
+  from the best match. The [reflection magnitude](https://go.keysight.com/us/en/assets/7018-06829/application-notes/5952-3706.pdf#page=25)
+  is `|(Z−50)/(Z+50)|`. SWR is `(1+ρ)/(1−ρ)`. One watt travels down
+  a matched line with an illustrative square-root frequency loss law.
+  [Reflected power crosses the line twice](https://www.arrl.org/files/file/Technology/tis/info/pdf/0403067.pdf).
+  Crossed polarization subtracts an illustrative 20 dB only at reception.
+  The exercise omits calibration, ground effects, cable phase, radiation
+  pattern and efficiency. Sweep frequencies confer no operating rights.
+* The receiver compares a rectangular filter to the occupied center of
+  a 2.4 kHz USB or 10 kHz FM recording and one stronger carrier.
+  A clear FM recording uses the [Bellweather packet](src/echoRadio.ts)
+  check. The selector models neither demodulation nor actual readability.
+
+The [practice book](src/toolkit/book.ts) uses the existing save format
+with an optional toolkit record. The import limit is 64 KiB. A test with
+all 95 activities filed twice in both contexts and a pending retry per
+activity produced 52,642 bytes. The book keeps the latest result and
+first independent demonstration for each version, including transfer
+evidence. The checkpoint recommends practice using the latest result.
+A record includes station minutes, device timestamps and any help
+received on the current attempt.
+An incorrect submission marks a retry feedback-assisted. The filed
+page reveals the bench note after both versions are complete. Asking for
+a group reference guides all unfinished work in that group. The plan hint
+covers T1B and T1F. Opening the manual in the workshop also marks
+accepted traffic requests guided. Resetting a meter keeps the help record.
+A quick repeat keeps prior assistance for that version until the player
+starts a fresh attempt at least 24 hours after the last filing.
+Independent means the game recorded neither help nor a rejected submission.
+It cannot detect outside help or guessing.
+
+Only the first unassisted teaching result on the first teaching round can
+show transfer. Delayed retrieval requires a new independent attempt begun
+at least 24 real hours after the previous result for that activity. There
+is no deadline. The [matrix](docs/technician-2026-2030.md) identifies
+37 cases for regulatory and safety review before making broader coverage
+claims. Next, have operators try the cases with unfamiliar equipment and
+check whether their explanations agree with the recorded decisions.
+
+#### Milestone 3D verification
+
+The local Node.js 24 run passed 80 unit tests and 41 Chromium scenarios.
+Type checking, the production build, actionlint and `git diff --check`
+passed. The offline run restored an exported workshop save at 375 pixels
+wide. A separate check matched all 92 ordered clauses to the February
+syllabus and followed each matrix link to its activity. These checks cover
+keyboard entry and text readouts. They do not include a screen reader
+study, hardware measurements or instructor sign-off.
 
 ## Verify the slices
 
@@ -418,6 +515,11 @@ delivery order and delayed practice. The [offline watch](tests/watch.spec.ts)
 restores a pending relay and signs the log. The [exam tests](tests/exam.test.ts)
 verify composition, corrections and grading. The [browser run](tests/exam.spec.ts)
 resumes an offline paper, loads a schematic and tests an occupied band edge.
+The [instrument tests](tests/instruments.test.ts) check measurements,
+interlocks and filter behavior. The [toolkit tests](tests/toolkit.test.ts)
+check matrix IDs, practice records, assisted retries and save boundaries.
+The [browser tests](tests/toolkit.spec.ts) exercise both workshop contexts,
+offline restoration, keyboard entry and narrow screens.
 The [update tests](tests/offline.spec.ts) check that the browser announces a
 waiting update and rejects a stale copy of the page.
 
