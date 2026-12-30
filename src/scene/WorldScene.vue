@@ -1,0 +1,89 @@
+<script setup lang="ts">
+import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { List, Scan } from '@lucide/vue'
+import { localTime } from '../schedule.ts'
+import { places, type Place, type Target } from './places.ts'
+
+const props = defineProps<{ place:Place, minute:number, highlight?:Target, hidden?:Target[], live?:boolean }>()
+const emit = defineEmits<{ use:[id:Target] }>()
+const scene = computed(() => places[props.place])
+const objects = computed(() => scene.value.points.filter(p => !props.hidden?.includes(p.id)))
+const list = ref(false)
+const failed = ref(false)
+const paused = ref(document.hidden)
+function visibility() { paused.value = document.hidden }
+onMounted(() => document.addEventListener('visibilitychange',visibility))
+onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
+</script>
+
+<template>
+  <section class="world" :class="[place,{ paused }]" :aria-label="'Explore ' + scene.name">
+    <div v-if="!failed" class="painting">
+      <img :src="scene.art" :alt="scene.alt" width="1942" height="809" fetchpriority="high" @error="failed=true">
+      <div class="weather"></div>
+      <i v-if="live" class="lamp"></i>
+    </div>
+    <p v-else role="status">Illustration unavailable. {{ scene.alt }}</p>
+    <div class="ident">
+      <div><strong>{{ scene.name }}</strong><slot><span class="mono">{{ localTime(minute) }}</span></slot></div>
+      <button v-if="!failed" @click="list=!list">
+        <Scan v-if="list" /><List v-else /> {{ list ? 'Show hotspots' : 'List actions' }}
+      </button>
+    </div>
+    <div :class="list || failed ? 'actions' : 'pins'">
+      <button v-for="p in objects" :key="p.id" :class="{ target:highlight===p.id }"
+        :style="{ left:p.x+'%',top:p.y+'%' }" :aria-label="p.label" @click="emit('use',p.id)">
+        <component :is="p.icon" /><span :class="{ right:p.x>68, below:p.y<35 }">{{ p.label }}</span>
+      </button>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.world { position:relative; isolation:isolate; background:#0a151c; --light-x:46%; --light-y:63% }
+.painting { position:relative; overflow:hidden }
+.painting img { display:block; width:100%; height:auto }
+.painting::after { content:''; position:absolute; inset:0; background:linear-gradient(#081320aa,transparent 26%,transparent 78%,#08121a77) }
+.ident { display:flex; justify-content:space-between; align-items:start; gap:6px; padding:clamp(9px,1.6vw,24px); text-shadow:0 2px 6px #000 }
+.painting + .ident { position:absolute; inset:0 0 auto }
+.ident :slotted(button) { background:#0b1821bd; font:500 12px var(--mono); padding:4px 8px; min-height:34px; margin-top:3px }
+.ident strong { font:700 clamp(22px,2.8vw,42px)/1 var(--title); display:block }
+.ident button,.pins button { background:#0b1821dd; border:1px solid #ffe1a88c; color:#fff0cd; box-shadow:0 2px 9px #0006 }
+.ident button { padding:6px 12px }
+.actions,p { padding:14px }
+.pins button { position:absolute; translate:-50% -50%; width:44px; height:44px; padding:0; border-radius:50% }
+.pins span { display:none; position:absolute; bottom:110%; background:#0b161ff5; color:#fff5df; white-space:nowrap; padding:5px 11px; border-radius:4px }
+.pins .below { bottom:auto; top:110% }
+.pins .right { right:0 }
+.Northlight .pins button:nth-child(6) span { left:0 }
+.pins button.target,.world button:is(:hover,:focus-visible) { background:#ffbc62; color:#1c170f; box-shadow:0 0 0 5px #ffc06944,0 2px 10px #0007; z-index:2 }
+.pins button:is(:focus-visible,:hover) span { display:block }
+.Ridge { --light-x:36.5%; --light-y:3.5% }
+.Bellweather { --light-x:34%; --light-y:62% }
+.lamp { position:absolute; left:var(--light-x); top:var(--light-y); width:8px; height:6px; background:#adffbc; box-shadow:0 0 15px 6px #6affaeae; border-radius:50% }
+.Ridge .lamp { background:white; box-shadow:0 0 18px 9px #ff391f }
+.weather { position:absolute; inset:0; pointer-events:none }
+.Bellweather .weather { background:repeating-linear-gradient(107deg,transparent 0 17px,#dff7ff30 18px,transparent 19px 31px); width:42%; height:20%; mask-image:linear-gradient(black,transparent) }
+@media(prefers-reduced-motion:no-preference){
+  .painting { animation:arrive .65s ease-out }
+  .lamp { animation:blink 2s ease infinite alternate }
+  .weather { background:radial-gradient(ellipse at 20% 25%,#ffb54820,transparent 41%); animation:glow 5s ease-in-out infinite alternate }
+  .Ridge .weather,.Depot .weather { background:radial-gradient(ellipse at 50% 50%,#bceaff24,transparent 40%); animation:drift 14s ease-in-out infinite alternate }
+  .Bellweather .weather { animation:rain 1s linear infinite }
+  .paused * { animation-play-state:paused }
+}
+@keyframes blink { to { opacity:.4 } }
+@keyframes arrive { from { opacity:.2; transform:translateY(5px) } }
+@keyframes glow { to { opacity:.2 } }
+@keyframes drift { from { translate:-22% } to { translate:20% } }
+@keyframes rain { to { background-position:-32px 0 } }
+@media(max-width:700px){
+  .pins button { width:clamp(28px,8vw,44px); height:clamp(28px,8vw,44px); min-height:0 }
+  .pins button svg { width:16px }
+  .painting + .ident { position:static; align-items:center }
+  .world { display:flex; flex-direction:column }
+  .ident { order:-1 }
+  .painting { aspect-ratio:1942/809 }
+  .pins { position:absolute; bottom:0; width:100%; aspect-ratio:1942/809 }
+}
+</style>

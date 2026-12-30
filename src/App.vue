@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import {
-  RadioTower, BookOpen, NotebookPen, Settings, MapPin, Sunset, ArrowRight,
-  MessageCircle, Radio, Check, Zap, Mic, Crosshair, X, RotateCcw, AudioLines, Clock, Map, Notebook,
+  RadioTower, BookOpen, NotebookPen, Settings, ArrowRight,
+  MessageCircle, Radio, Check, Zap, Mic, Crosshair, X, RotateCcw, AudioLines, Clock, Notebook,
 } from '@lucide/vue'
 import { newGame, play, objectives, mentor, type Command } from './game.ts'
 import { useProgress } from './progress.ts'
@@ -28,8 +28,8 @@ import { practice, supportLabels } from './learning.ts'
 import { circuit } from './bench.ts'
 import { headings, routeRequest } from './story.ts'
 import { localTime, windowText } from './schedule.ts'
-import depot from './art/depot.png'
-import shack from './art/shack.png'
+import WorldScene from './scene/WorldScene.vue'
+import { location, type Target } from './scene/places.ts'
 
 const { game, ready, status, warning, replace, replaceConfirmed } = useProgress()
 const { offline, install } = useOffline()
@@ -37,6 +37,39 @@ const production = import.meta.env.PROD
 const dialog = ref<HTMLDialogElement>()
 const panelTitle = ref<HTMLElement>()
 const mission = ref<HTMLElement>()
+const place = computed(() => location(game.value))
+const inRoom = ref(false)
+const room = computed(() => inRoom.value || ([0,5,7].includes(game.value.step) && !game.value.testing))
+const focusPoint = computed<Target>(() => {
+  const g = game.value
+  if (g.away) return g.microphone ? 'exit' : g.testing || !circuit(g.field).amps ? 'tester' : 'mic'
+  if (g.step === 5) return g.packed ? 'exit' : 'storage'
+  return g.step < 3 ? 'bench' : 'radio'
+})
+function returnToScene() {
+  inRoom.value = true
+  nextTick(() => mission.value?.querySelector<HTMLButtonElement>('.target')?.focus())
+}
+function resume() {
+  inRoom.value = false
+  nextTick(() => mission.value?.querySelector('h2')?.focus())
+}
+const panels = {
+  log:'Handwritten log', map:'Basin map', storage:'Storage cabinet', manual:'Field manual',
+  bench:'Workbench', radio:'Transceiver', exit:'Basin map', ev:'Ev Calder',
+}
+function interact(id:Target) {
+  const g = game.value
+  if (id === 'ev' && !g.step && !g.asked) return act('ask')
+  if (id === 'bench' && !g.step) return act('start')
+  if (id === 'exit' && g.away) return act('return')
+  if (id === 'exit' && g.step === 5 && g.packed) return act('travel')
+  if (id === 'storage' && g.step === 5 && !g.packed) return act('pack')
+  if (id === 'tester' && !g.testing) return act('test')
+  if (id === 'mic') return act('take')
+  if (id === focusPoint.value && inRoom.value) return resume()
+  if (id in panels) open(panels[id as keyof typeof panels])
+}
 const panel = ref('')
 const account = computed(() => game.value.evidence.find(e => e.id === 'clue.e01'))
 const reply = ref<HTMLElement>()
@@ -98,6 +131,7 @@ async function practiceAt(place:'bench'|'radio'|'archive'|'watch') {
 async function act(command: Command) {
   const control = document.activeElement
   const heading = mission.value?.querySelector('h2')
+  if (command !== 'manual') inRoom.value = false
   replace(play(game.value, command))
   if (!mission.value?.contains(control)) return
   await nextTick()
@@ -108,6 +142,7 @@ async function act(command: Command) {
   else mission.value?.querySelector<HTMLElement>('[data-next], .speech .actions button')?.focus()
 }
 async function restore(next = newGame()) {
+  inRoom.value = false
   replaceConfirmed(next)
   dialog.value?.close()
   // The dialog restores focus to its opener before Vue removes "Play again".
@@ -148,22 +183,19 @@ async function restore(next = newGame()) {
       </div>
     </section>
   </RegionalPanel>
-  <main v-else class="wrap">
+  <main v-else class="wrap" :class="{ exploring:room }">
     <article ref="mission">
-      <div v-if="[0,5,7].includes(game.step) && !game.testing" class="scene">
-        <img v-if="game.away" :src="depot" alt="A trail leads through the pines to Larch Depot and a tool case.">
-        <img v-else :src="shack" alt="Ev Calder sits by a radio overlooking the forest and a distant tower at sunset.">
-        <div class="location"><MapPin /> {{ game.away ? 'Larch Depot' : 'Northlight Shack' }}</div>
-        <div class="time"><Sunset /> {{ localTime(game.minute) }}</div>
-        <section v-if="!game.away" class="objects" aria-label="Explore the shack">
-          <button @click="open('Handwritten log')"><Notebook /> Ev's log</button>
-          <button @click="open('Basin map')"><Map /> Basin map</button>
-          <button @click="open('Wall clock')"><Clock /> Wall clock</button>
-        </section>
-      </div>
-      <RadioPanel v-else-if="[3,4,6].includes(game.step)" :game="game" @act="act" />
-      <BenchPanel v-else :bench="game.testing ? game.field : game.bench" @operate="act({ bench: $event })" @done="act('continue')" />
+      <WorldScene v-if="room" :key="place" :place="place" :minute="game.minute" :highlight="focusPoint"
+        :hidden="game.away ? (game.microphone ? ['mic','tester'] : game.testing || !circuit(game.field).amps ? ['mic'] : ['tester']) : []"
+        :live="powered && !game.away" @use="interact">
+        <button v-if="!game.away" aria-label="Wall clock" @click="open('Wall clock')"><Clock /> {{ localTime(game.minute) }}</button>
+      </WorldScene>
+      <button v-else class="back quiet" @click="returnToScene">← Back to {{ game.away ? 'Larch Depot' : 'Northlight' }}</button>
+      <RadioPanel v-if="!room && [3,4,6].includes(game.step)" :game="game" @act="act" />
+      <BenchPanel v-else-if="!room" :bench="game.testing ? game.field : game.bench" @operate="act({ bench: $event })" @done="act('continue')" />
       <section class="speech">
+        <div v-if="room" class="activity mono">{{ game.step === 7 ? 'Mission complete' : 'First Contact · ' + objectives[game.step] }}</div>
+        <div v-if="inRoom" class="actions"><button class="primary" @click="resume">Resume {{ game.testing || game.step < 3 ? 'workbench' : 'radio' }}</button></div>
         <div v-if="game.step === 7" class="incoming">
           <div class="speaker"><Radio /> Rowan Hale <span>Millcross</span></div>
           <p aria-live="polite">{{ account?.text || routeRequest }}</p>
@@ -193,7 +225,7 @@ async function restore(next = newGame()) {
     </article>
     <aside>
       <section class="mission">
-        <div class="eyebrow"><Crosshair /> {{ game.step === 7 ? 'Mission complete' : 'Active mission' }}</div>
+        <div class="eyebrow"><Crosshair /> {{ game.step === 7 ? 'Contact established' : 'Active mission' }}</div>
         <h1>First Contact</h1>
         <ol>
           <li v-for="(task, index) in objectives" :key="task" :class="{ past: index < game.step }"
@@ -238,7 +270,18 @@ async function restore(next = newGame()) {
       </div>
       <p>Station clock · {{ localTime(game.region?.minute ?? game.minute) }}</p>
     </template>
-    <BasinMap v-else-if="panel === 'Basin map'" :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
+    <template v-else-if="panel === 'Storage cabinet'">
+      <p>{{ game.packed ? 'Meter and spares packed.' : 'Meter and spares on the shelf.' }}</p>
+      <p>Microphone · {{ game.connected ? 'Connected' : game.microphone ? 'In pack' : 'Damaged cord' }}</p>
+      <p v-if="game.region?.echo?.kit">Portable receiver, decoder and satellite trainer recovered.</p>
+    </template>
+    <p v-else-if="panel === 'Ev Calder'">{{ mentor(game) }}</p>
+    <p v-else-if="panel === 'Workbench'">Receiver supply · {{ powered ? '12 V' : 'No power' }}. {{ mentor(game) }}</p>
+    <p v-else-if="panel === 'Transceiver'">{{ powered ? 'Receiver online. ' + mentor(game) : 'The dial is dark. Check the power supply on the workbench.' }}</p>
+    <template v-else-if="panel === 'Basin map'">
+      <BasinMap :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
+      <button v-if="game.step === 5 && !game.away" @click="dialog?.close(); act(game.packed ? 'travel' : 'pack')">{{ game.packed ? 'Depart for Larch Depot' : 'Pack for the trail' }}</button>
+    </template>
     <template v-else-if="panel === 'Field manual'">
       <template v-if="game.region?.watch?.open">
         <h3>Standing Watch · guided</h3>
