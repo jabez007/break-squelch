@@ -2,17 +2,17 @@
 
 ## Watch the same call in two builds
 
-[Before · 21 seconds, silent](https://github.com/user-attachments/assets/56b2c0e9-eba2-48ad-a802-f5967293df09) · [Alpha 1 · 70 seconds, with sound and captions](https://github.com/user-attachments/assets/5127bd8c-4ddc-40b1-b503-28e2a9f894be)
+[Before · 21 seconds, silent](https://github.com/user-attachments/assets/56b2c0e9-eba2-48ad-a802-f5967293df09) · [Alpha 1 · 66 seconds, with sound and captions](https://github.com/user-attachments/assets/1d4aaff7-4b1b-40b5-8874-5248e8282d89)
 
-[PR #8](https://github.com/jabez007/break-squelch/pull/8) hosts both recordings. They are outside the deployed site. Both use the production build in Chromium at 1280 × 800, with the network disabled after the first installation. Playwright operates the controls. The second recording includes the browser's game audio, captured separately and synchronized to the video. It predates the revised First Contact voices and pauses.
+[PR #8](https://github.com/jabez007/break-squelch/pull/8) hosts both recordings. They are outside the deployed site. Both use the production build in Chromium at 1280 × 800, with the network disabled after the first installation. Playwright operates the controls. The second recording uses the [revised First Contact voices](https://github.com/jabez007/break-squelch/commit/ce8eba35f7cc12ee2d8fb3f876861d38656b1591). The browser recorded the game audio separately for synchronization with the video.
 
 | Time in Alpha 1 | What to look for |
 | --- | --- |
 | 0:00 | Choose sound and touch the meter in Northlight. Take two readings. |
-| 0:08 | Import the same pre-reply save exported from the [merged Toolkit build](https://github.com/jabez007/break-squelch/pull/7). Identify the station and listen to Rowan. |
-| 0:23 | Give the signal report. Rowan asks about Riverbend. Ev remembers the tower. |
-| 0:42 | Open the regional radio, try the direct path and ride to Alder. Read the plate, probe the cabinet and return home. |
-| 0:59 | Jump to a separate checkpoint after Seed exchange. Talk to Ev, visit Bellweather, recover the kit and measure the noise. |
+| 0:07 | Import the same pre-reply save exported from the [merged Toolkit build](https://github.com/jabez007/break-squelch/pull/7). Identify the station and listen to Rowan. |
+| 0:20 | Give the signal report. Rowan asks about Riverbend. Ev remembers the tower. |
+| 0:38 | Open the regional radio, try the direct path and ride to Alder. Read the plate, probe the cabinet and return home. |
+| 0:54 | Jump to a separate checkpoint after Seed exchange. Talk to Ev, visit Bellweather, recover the kit and measure the noise. |
 
 The cuts through the save menu skip the depot repair and the intervening chapters. [First Contact](../tests/contact.spec.ts), [regional play](../tests/region.spec.ts), [traffic](../tests/traffic.spec.ts) and [the investigation](../tests/echoes.spec.ts) exercise those paths. The recordings show the controls and pacing. They cannot establish how first-time players feel about the experience.
 
