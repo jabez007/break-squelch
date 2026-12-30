@@ -2,9 +2,9 @@
 
 ## Watch the same call in two builds
 
-[Before · 21 seconds, silent](alpha-1/before.mp4) · [Alpha 1 · 70 seconds, with sound and captions](alpha-1/after.mp4)
+[Before · 21 seconds, silent](https://github.com/user-attachments/assets/56b2c0e9-eba2-48ad-a802-f5967293df09) · [Alpha 1 · 70 seconds, with sound and captions](https://github.com/user-attachments/assets/5127bd8c-4ddc-40b1-b503-28e2a9f894be)
 
-Download the MP4 files if the repository viewer shows a file preview. These recordings are outside the deployed site. Both use the production build in Chromium at 1280 × 800, with the network disabled after the first installation. Playwright operates the controls. The second recording includes the browser's game audio, captured separately and synchronized to the video.
+[PR #8](https://github.com/jabez007/break-squelch/pull/8) hosts both recordings. They are outside the deployed site. Both use the production build in Chromium at 1280 × 800, with the network disabled after the first installation. Playwright operates the controls. The second recording includes the browser's game audio, captured separately and synchronized to the video.
 
 | Time in Alpha 1 | What to look for |
 | --- | --- |
