@@ -1,3 +1,4 @@
+import { validWatch, watchRecord } from './watchRecord.ts'
 import { examRecord } from './technician/exam.ts'
 import { echoRecord, validEcho } from './echoRecord.ts'
 import { z } from 'zod'
@@ -107,8 +108,8 @@ const region = z.strictObject({
   relay:contact.refine(a => a.online && a.rig.khz === repeater.output && a.rig.khz + a.rig.offset === repeater.input
     && a.rig.tone === repeater.tone && a.reading.via).nullable(),
   last:attempt.nullable(),
-  heardAt:minute.optional(), traffic:trafficRecord.optional(),echo:echoRecord.optional(),
-}).refine(validRegion).refine(validEcho).refine(r => !r.heardAt || r.heardAt <= r.minute)
+  heardAt:minute.optional(), traffic:trafficRecord.optional(),echo:echoRecord.optional(),watch:watchRecord.optional(),
+}).refine(validRegion).refine(validEcho).refine(validWatch).refine(r => !r.heardAt || r.heardAt <= r.minute)
   .refine(r => !r.traffic || (!!r.completedAt && requestIds.every(id =>
     validTicket(id,r.traffic![id],r.completedAt!,r.minute))))
 

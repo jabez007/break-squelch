@@ -11,6 +11,7 @@ import PathProfile from './PathProfile.vue'
 
 const props = defineProps<{ region:Region }>()
 const emit = defineEmits<{ act:[action:Action] }>()
+const onWatch = computed(() => props.region.watch?.open)
 const rig = computed(() => props.region.rig)
 const signal = computed(() => assess(rig.value, props.region.site, props.region.minute, online(props.region)))
 // Traffic receipts also update the last call, sometimes in the same simulated minute.
@@ -35,7 +36,7 @@ function value(event: Event) {
   <section class="instrument">
     <div class="row">
       <h2><Radio /> VHF station</h2>
-      <button @click="emit('act','wait')"><Clock /> Next watch · {{ next }}</button>
+      <button v-if="!onWatch" @click="emit('act','wait')"><Clock /> Next watch · {{ next }}</button>
     </div>
     <div class="receiver">
       <div class="row mono">
@@ -67,11 +68,11 @@ function value(event: Event) {
       </select></label>
       <label>Squelch · {{ rig.squelch }}<input type="range" min="0" max="10" :value="rig.squelch" @input="tune({squelch:Number(value($event))})"></label>
     </div>
-    <div class="row monitor">
+    <div v-if="!onWatch" class="row monitor">
       <p aria-live="polite" :class="{live:signal.heard}">{{ signal.heard ? signal.station + ' · “Listening for calls. Over.”' : explain(signal) }}</p>
       <button class="primary" @click="makeCall"><Mic /> Make call</button>
     </div>
-    <p v-if="region.last" class="response" :class="{live:region.last.reading.reason==='contact'}" role="status">
+    <p v-if="!onWatch && region.last" class="response" :class="{live:region.last.reading.reason==='contact'}" role="status">
       <span class="mono">Last call · {{ clockTime(region.last.minute) }} · {{ mhz(region.last.rig.khz) }} MHz</span>
       {{ explain(region.last.reading) }}
     </p>
@@ -95,16 +96,17 @@ function value(event: Event) {
         <option value="0.25">0.25 W</option><option value="1">1 W</option><option value="5">5 W</option>
       </select></label>
     </div>
-    <div v-if="!region.prediction && region.site === 'Northlight' && rig.placement === 'low' && signal.active && !signal.via && rig.khz === signal.khz" class="experiment">
+    <slot name="net" />
+    <div v-if="!onWatch && !region.prediction && region.site === 'Northlight' && rig.placement === 'low' && signal.active && !signal.via && rig.khz === signal.khz" class="experiment">
       <p>Before trying the mast, predict what the receiver will pick up. The meter will record both readings.</p>
       <div class="actions">
         <button @click="emit('act',{predict:'stronger'})">Stronger signal</button>
         <button @click="emit('act',{predict:'weaker'})">Weaker signal</button>
       </div>
     </div>
-    <p v-else-if="region.prediction" id="mast-result" tabindex="-1" class="mono">Mast trial · Predicted {{ region.prediction.choice }} · {{ region.prediction.before.toFixed(1) }} dBm before · {{ region.prediction.after.toFixed(1) }} dBm after</p>
+    <p v-else-if="!onWatch && region.prediction" id="mast-result" tabindex="-1" class="mono">Mast trial · Predicted {{ region.prediction.choice }} · {{ region.prediction.before.toFixed(1) }} dBm before · {{ region.prediction.after.toFixed(1) }} dBm after</p>
     <button v-if="!region.guided && !region.relay" class="quiet" @click="emit('act','guide')"><Lightbulb /> Show repeater hint</button>
-    <p v-if="region.guided" id="repeater-hint" tabindex="-1" class="feedback">Listen on the output. Subtract the output frequency from the input to find your transmit offset. Send the access tone shown on the plate.</p>
+    <p v-if="!onWatch && region.guided" id="repeater-hint" tabindex="-1" class="feedback">Listen on the output. Subtract the output frequency from the input to find your transmit offset. Send the access tone shown on the plate.</p>
   </section>
 </template>
 
