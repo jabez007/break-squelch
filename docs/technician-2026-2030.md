@@ -8,7 +8,7 @@ Each row follows one syllabus clause. The concept ID stays with the skill if NCV
 
 Each group links to the [offline explanations](../src/technician/references.ts) by key. The group heading gives the [practice item range](../src/technician/pool.ts). In the checkpoint, use the group reference for exposure, try an exam without help and review missed items after grading. A correct answer samples recall of that item only. A group summary can omit details. Where there is no named task, a focused explanation, independent application and changed-context retrieval for the full objective remain open. Some syllabus topics have no direct question.
 
-The first column is a stable internal key. The remaining columns give the NCVEC objective, the teaching encounter, what to try without hints and where to return. Watch and drill denote new work. Other named encounters were present at baseline. A dash means no separate activity.
+The first column is a stable internal key. The [US operating plan](../src/technician/privileges.ts), [station inspection](../src/watchBench.ts), [net](../src/watch.ts) and [evidence view](../src/technician/readiness.ts) are the new practice paths. The remaining columns give the NCVEC objective, the teaching encounter, what to try without hints and where to return. Watch and drill denote new work. Other named encounters were present at baseline.
 
 ### T1A · T1A01 to T1A11
 
@@ -31,12 +31,12 @@ Fit the entire signal inside your privileges. Where secondary, yield to primary 
 
 | Concept | Syllabus objective | Encounter | Independent opportunity | Reinforcement or gap |
 | --- | --- | --- | --- | --- |
-| `tech.allocation` | Frequency allocations | Group reference | Recall only | Practical gap |
-| `tech.emissions` | Emission modes | Group reference | Recall only | Practical gap |
+| `tech.allocation` | Frequency allocations | US operating plan | Place a US Technician voice signal on 10 m | Move to 40 m for CW |
+| `tech.emissions` | Emission modes | US operating plan | Set USB for the voice plan | Choose CW for the Morse plan |
 | `tech.sharing` | Spectrum sharing | Group reference | Recall only | Practical gap |
-| `tech.band-edge` | Transmissions near band edges | Group reference | Recall only | Practical gap |
+| `tech.band-edge` | Transmissions near band edges | US operating plan | Inspect the upper edge of the occupied signal | Keep a centered CW signal in bounds |
 | `tech.iss` | Contacting the International Space Station | Group reference | Recall only | Practical gap |
-| `tech.power-limit` | Power output | Group reference | Recall only | Practical gap |
+| `tech.power-limit` | Power output | US operating plan | Plan 10 W instead of 250 W PEP | Apply the HF ceiling on another band |
 
 ### T1C · T1C01 to T1C11
 
@@ -62,7 +62,7 @@ The station licensee designates a qualified control operator. That operator must
 
 | Concept | Syllabus objective | Encounter | Independent opportunity | Reinforcement or gap |
 | --- | --- | --- | --- | --- |
-| `tech.operator` | Control operator: eligibility, designating, privileges, duties, location, required | Group reference | Recall only | Practical gap |
+| `tech.operator` | Control operator: eligibility, designating, privileges, duties, location, required | US operating plan | Designate the licensed Technician | Remote and automatic control remain open |
 | `tech.control-point` | Control point | Group reference | Recall only | Practical gap |
 | `tech.control-mode` | Control types: automatic, remote | Group reference | Recall only | Practical gap |
 
@@ -72,7 +72,7 @@ US amateur stations generally send their FCC assigned call sign at the end of ea
 
 | Concept | Syllabus objective | Encounter | Independent opportunity | Reinforcement or gap |
 | --- | --- | --- | --- | --- |
-| `tech.legal-id` | Station identification | Group reference | Recall only | Practical gap |
+| `tech.legal-id` | Station identification | US operating plan | Schedule the assigned call during and at the end of a 12 minute contact | Compare with the fictional Northlight ID |
 | `tech.repeaters` | Repeaters | Group reference | Recall only | Practical gap |
 | `tech.third-party` | Third-party communications | Group reference | Recall only | Practical gap |
 | `tech.club` | Club stations | Group reference | Recall only | Practical gap |
@@ -275,7 +275,7 @@ CW occupies little bandwidth. SSB suppresses the carrier and one sideband, conce
 | Concept | Syllabus objective | Encounter | Independent opportunity | Reinforcement or gap |
 | --- | --- | --- | --- | --- |
 | `tech.modulation` | Basic characteristics of FM and SSB | Receiver modes | Tune FM to reach an operator | Watch check-ins |
-| `tech.bandwidth` | Bandwidth of various modulation modes: CW, SSB, FM, fast-scan TV | Group reference | Recall only | Practical gap |
+| `tech.bandwidth` | Bandwidth of various modulation modes: CW, SSB, FM, fast-scan TV | US operating plan | Compare USB and CW occupied intervals | FM and TV widths remain open |
 | `tech.sideband` | Choice of emission type: selection of USB vs LSB, use of SSB for weak signal work, use of FM for VHF packet and repeaters | Group reference | Recall only | Practical gap |
 
 ### T8B · T8B01 to T8B12
@@ -349,7 +349,7 @@ RF is nonionizing but can heat tissue and cause burns. Duty cycle is transmit ti
 
 ## What remains
 
-Prioritize a bounded Technician follow-up before claiming full practical coverage. Start with operating authority, identification timing, third-party and emergency decisions, then add a schematic-to-meter fault and a battery and tower safety review with a qualified instructor. Assess delayed retrieval on different examples. Keep these separate from the HF campaign. Other reference-only rows remain open. Even where a task exists, observations do not establish licensing readiness.
+Of 92 clauses, 38 have at least a partial activity. The other 54 lack a dedicated practical task. The US planning cases cover two small examples only. Prioritize a bounded Technician follow-up before claiming full practical coverage. Start with third-party and emergency decisions, then add a schematic-to-meter fault and a battery and tower safety review with a qualified instructor. Assess delayed retrieval on different examples. Keep these separate from the HF campaign. Other reference-only rows remain open. Even where a task exists, observations do not establish licensing readiness.
 
 The [exam builder](../src/technician/exam.ts) uses the syllabus allocation of 6, 3, 3, 2, 4, 4, 4, 4, 2 and 3 questions in T1 through T9 then T0 order. Each form takes one item per group. [47 CFR §97.503](https://www.law.cornell.edu/cfr/text/47/97.503) sets 26 correct out of 35. Forms cycle each group before repeating. The scored result and selected answers stay separate from operating records. Use the current pool for its stated dates only.
 

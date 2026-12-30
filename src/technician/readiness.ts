@@ -5,6 +5,7 @@ import { demonstrations } from '../trafficPractice.ts'
 import { requestIds } from '../trafficContent.ts'
 import { tasks, type Task } from '../echoPractice.ts'
 import { day, type Entry, type Watch } from '../watchRecord.ts'
+import { planResult, type Planning } from './privileges.ts'
 import { localTime } from '../schedule.ts'
 import type { Group } from './references.ts'
 
@@ -53,8 +54,23 @@ function archive(r:Region):Observation[] {
   return result
 }
 
+function operatingPlans(plans:Planning):Observation[] {
+  const rows:Observation[] = []
+  for (const id of ['phone','morse'] as const) {
+    const p = plans[id]?.attempt
+    if (!p) continue
+    const support = planResult(plans,id)
+    const note = 'US plan · '+p.mode+' · '+p.khz+' kHz · '+p.watts+' W PEP'+(support ? ' · designated operator and timed ID' : ' · needs revision')
+    const transfer = id === 'morse' && support === 'independent' && !!planResult(plans,'phone')
+      && plans.morse!.at > plans.phone!.at
+    for (const group of ['T1B','T1E','T1F']) rows.push({group,note,support,transfer:group === 'T1B' && transfer})
+  }
+  return rows
+}
+
 export function observations(g:Game):Observation[] {
   const log:Observation[] = practice(g).map(o => ({group:o.group,note:o.note,support:o.success?.support}))
+  if (g.plans) log.push(...operatingPlans(g.plans))
   const r = g.region
   if (!r) return log
   log.push(...regionalPractice(r),...archive(r))

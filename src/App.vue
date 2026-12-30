@@ -8,6 +8,7 @@ import { newGame, play, objectives, mentor, type Command } from './game.ts'
 import { useProgress } from './progress.ts'
 import { useOffline } from './offline.ts'
 import { standWatch } from './watch.ts'
+import type { Planning } from './technician/privileges.ts'
 import { nextDuty } from './watchRecord.ts'
 import Checkpoint from './technician/Checkpoint.vue'
 import { journey } from './echoes.ts'
@@ -61,7 +62,8 @@ function open(title: string) {
   panel.value = title
   dialog.value?.showModal()
 }
-function consult() {
+function consult(plans?:Planning) {
+  if (plans) replace({...game.value,plans})
   const r = game.value.region
   const w = r?.watch
   if (r && w && nextDuty(w.current)) {
@@ -300,7 +302,7 @@ async function restore(next = newGame()) {
       </p>
     </template>
     <Checkpoint v-else-if="panel === 'Technician checkpoint'" :game="game" @consult="consult"
-      @practice="practiceAt" @exam="open('Element 2')" />
+      @plan="replace({...game,plans:$event})" @practice="practiceAt" @exam="open('Element 2')" />
     <PracticeExam v-else-if="panel === 'Element 2'" :exam="game.exam" @change="replace({...game,exam:$event})" />
     <template v-else-if="panel === 'Settings'">
       <button @click="open('Technician checkpoint')">Technician checkpoint</button>

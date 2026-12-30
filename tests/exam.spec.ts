@@ -1,6 +1,28 @@
 import { test, expect } from '@playwright/test'
 import { paper, figure } from '../src/technician/exam.ts'
 
+test('the US plan checks occupied bandwidth and records assistance without moving story time',async ({page}) => {
+  await page.goto('./')
+  const click = (name:string) => page.getByRole('button',{name}).click()
+  await click('Settings')
+  await click('Technician checkpoint')
+  await click('US operating plan')
+  await page.getByLabel('Control operator').selectOption({label:'Designated licensed Technician'})
+  await page.getByLabel('Dial in kHz').selectOption('28499')
+  await page.getByLabel('Peak envelope power').selectOption({label:'10 W'})
+  await page.getByLabel('Station identification').selectOption('both')
+  await click('Check operating plan')
+  await expect(page.getByRole('dialog')).toContainText('whole signal')
+  await page.getByLabel('Dial in kHz').selectOption('28400')
+  await click('Check operating plan')
+  await expect(page.getByRole('dialog')).toContainText('Feedback-assisted')
+  await click('Return to checkpoint')
+  await click('T1B')
+  await expect(page.getByRole('dialog')).toContainText('28400 kHz')
+  await click('Close')
+  await expect(page.getByRole('button',{name:'Inspect the circuit'})).toBeVisible()
+})
+
 test('an optional offline exam resumes, renders diagrams and leaves the mission untouched',async ({page}) => {
   await page.goto('./')
   await expect(page.getByText('Offline ready')).toBeVisible()

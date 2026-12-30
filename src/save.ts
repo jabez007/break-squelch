@@ -1,4 +1,5 @@
 import { validWatch, watchRecord } from './watchRecord.ts'
+import { planning } from './technician/privileges.ts'
 import { examRecord } from './technician/exam.ts'
 import { echoRecord, validEcho } from './echoRecord.ts'
 import { z } from 'zod'
@@ -113,7 +114,7 @@ const region = z.strictObject({
   .refine(r => !r.traffic || (!!r.completedAt && requestIds.every(id =>
     validTicket(id,r.traffic![id],r.completedAt!,r.minute))))
 
-const schema = firstContact.safeExtend({region:region.optional(),exam:examRecord.optional()})
+const schema = firstContact.safeExtend({region:region.optional(),exam:examRecord.optional(),plans:planning.optional()})
   .refine(g => !g.region || (g.step === 7 && g.region.minute >= g.minute))
 const version = 1
 export class NewerSaveError extends Error {}
