@@ -9,6 +9,12 @@ the equipment you need to reply.
 In **The Regional Network**, Rowan asks you to reach Riverbend. Try the
 direct path, compare antennas and investigate the relay on Alder Ridge.
 
+[Voices in the Static](docs/alpha-2.md) adds **The First Useful
+Message** after the relay mission. Listen for a meeting point, mark the
+missing detail and ask Nia for a repeat. Sound and captions use the same
+recording. The [encounter proposals](docs/break-squelch-technician-campaign-encounters.md)
+include later story ideas and spoilers.
+
 Milestone 3A (**Messages That Matter**) introduces repeatable traffic requests.
 Carry a seed offer to Riverbend and bring its reply back to Millcross.
 The landing crew also needs a direct radio check.
@@ -107,26 +113,29 @@ directory distinguishes a known station, a station you have heard on a
 call attempt and one that has answered you. Millcross starts with a
 two-way contact from First Contact.
 
-1. Accept **Seed exchange**. Tune to Millcross, find a listening window and
-   choose **Receive message**. You can read the transcript at any time.
-2. Copy the words in order. Check the word count and choose **Record copy**.
-   Case and extra spaces do not matter. You can correct a draft without
-   losing the original.
+1. Start with **The First Useful Message** on Riverbend's watch or select
+   **Seed exchange** and tune to Millcross. Accept the request and choose
+   **Receive message**. The recorded signal stays the same if you retune.
+2. Select phrases or type a copy. Mark doubts with **? Unsure**. Use
+   **Request repeat** on a working two-way path to the sender. **Replay**
+   plays the original gaps. **Reveal missing words** counts as guidance.
+   **Record copy** checks your readback with the sender before you switch
+   channels. You can use digits and common shorthand.
 3. Tune to the recipient. Compare the outgoing text with the recorded
    message and choose **Call and relay**. If you miss a watch, use **Next
    watch**. Riverbend sometimes monitors only simplex. Try a direct path
    from the shack or the ridge, or wait for the next relay watch.
 4. Choose **Request acknowledgment**. A sent message stays unconfirmed until
-   the recipient answers. Record the reply and carry it back to Rowan.
-   Get Rowan's acknowledgment to finish the exchange.
+   the recipient answers. For seed traffic, record the reply and carry it
+   back to Rowan. Get Rowan's acknowledgment to finish the exchange.
 
 While Riverbend is audible, choose **Listen for traffic** or **Make call**
 to discover **Landing watch**. The landing crew wants to know whether
-direct contact works without Alder. You can take either request first,
+direct contact works without Alder. You can take requests in any order,
 switch between them, visit the workbench and resume your draft later.
 
 Open **Logbook** to revisit receipts. Later calls to Millcross reflect
-the seed allocation and the cart crew's instructions. At the originator's
+the seed allocation and the cart crew's instructions. For seed and landing traffic, at the originator's
 next watch you can take a new round with different wording. To keep saves
 small, the log retains the first exchange and the current round for each
 request. The simulated clock advances on travel and watch changes.
@@ -166,7 +175,8 @@ you filed a record from the date on the original.
    **Next Riverbend** or **Next Millcross** to advance to a listening window.
    Listen after changing channels. If someone is speaking, yield and listen
    again. Include the Northlight ID in your transmissions.
-3. Check in with Nia, record her words and read them back. When Nia hands
+3. Check in with Nia. If the signal fades, ask her to repeat before
+   recording and reading back the priority traffic. When Nia hands
    you control, call Millcross. Decide when to give Rowan the floor. A
    transmitted message needs a readback before you can confirm delivery.
 4. Return the report to Nia, close the net and sign the log with the time
@@ -314,7 +324,8 @@ measurement strategy to another fault without coaching.
 
 The [traffic log](src/trafficPractice.ts) maps actions to the
 [NCVEC 2026–2030 Technician curriculum](https://ncvec.org/index.php/2026-2030-technician-question-pool).
-T2A covers choosing a channel and calling. T2B covers VHF operating
+T1A includes phonetic identifiers. T2A covers choosing a channel and
+calling. T2B covers VHF operating
 practices, including repeater access. T2C covers message handling. The
 landing check asks players to apply station setup to a different problem.
 A successful check records the site, antenna and power. It cannot establish
@@ -328,11 +339,11 @@ its original support level. Independent means the player completed that
 action without those aids.
 
 The [ARRL guide for traffic handlers](https://www.arrl.org/files/file/trainingTrafficHandlersGuide.pdf)
-informs the word check and acknowledgment. Here the entire transcript
-remains visible, and the simulator supplies the station ID and address.
-In **Seed exchange**, you copy Rowan's opening message by listening,
-without sending Rowan a separate acknowledgment of receipt.
-The exercise omits the full radiogram format and directed net procedure.
+informs copy checks and acknowledgment. The simulator supplies a station ID
+and address. Read back the details to the sender before relaying them.
+The traffic desk omits the full radiogram format. Standing Watch covers
+directed net procedure. In the drill, compare Rowan's readback with the
+ramp you sent before accepting the receipt.
 The ID is fictional. In the US, amateur stations generally transmit their
 assigned call sign at the end of a communication and at least every ten
 minutes during it under [47 CFR § 97.119](https://www.law.cornell.edu/cfr/text/47/97.119).
@@ -538,8 +549,9 @@ waiting update and rejects a stale copy of the page.
 OpenAI image generation produced the [paintings](src/art) of Northlight,
 Larch Depot, Alder Ridge and Bellweather for this game. Ev and Rowan's
 [First Contact recordings](src/scene/voice) use synthetic voices generated
-with OpenAI Sound. The [asset manifest](docs/alpha-1.md#asset-manifest)
-lists the scripts and sources. The build bundles
+with OpenAI Sound. The [Alpha 1 manifest](docs/alpha-1.md#asset-manifest)
+and [Alpha 2 manifest](docs/alpha-2.md#asset-manifest) list the scripts
+and sources. The build bundles
 fonts and icons locally and includes third-party notices in `dist/licenses.txt`.
 
 ## Branches and deployment
