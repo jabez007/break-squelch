@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watchEffect } from 'vue'
 import { Check, MapPin, Truck, Archive, Radio, Satellite, NotebookPen } from '@lucide/vue'
 import { newCheck } from './homeCheck.ts'
 import { localTime } from './schedule.ts'
@@ -12,6 +12,7 @@ import EchoBench from './EchoBench.vue'
 const props = defineProps<{echo:Echo,minute:number}>()
 const emit = defineEmits<{act:[step:Step]}>()
 const away = computed(() => props.echo.view === 'archive')
+const canCheck = computed(() => !!props.echo.completedAt && !away.value)
 const home = computed(() => props.echo.home ?? newCheck())
 const tab = ref<'site'|'packet'|'pass'|'notes'|'check'>('site')
 const showNotice = ref(false)
@@ -28,6 +29,11 @@ function select(next:typeof tab.value) {
   tab.value = next
   showNotice.value = false
 }
+watchEffect(() => {
+  if (tab.value === 'check' && !canCheck.value) select('site')
+  if ((tab.value === 'packet' || tab.value === 'pass') && !props.echo.kit) select('site')
+})
+
 async function act(step:Step) {
   const before = document.activeElement
   showNotice.value = true
@@ -56,7 +62,7 @@ async function act(step:Step) {
             <button :aria-pressed="tab==='packet'" @click="select('packet')"><Radio /> Packet bench</button>
             <button :aria-pressed="tab==='pass'" @click="select('pass')"><Satellite /> Satellite trainer</button>
           </template>
-          <button v-if="echo.completedAt && !away" :aria-pressed="tab==='check'" @click="select('check')">Northlight check</button>
+          <button v-if="canCheck" :aria-pressed="tab==='check'" @click="select('check')">Northlight check</button>
           <button :aria-pressed="tab==='notes'" @click="select('notes')"><NotebookPen /> Investigation journal</button>
         </div>
         <div class="rule"></div>
@@ -97,7 +103,7 @@ async function act(step:Step) {
         <InvestigationJournal v-else-if="tab==='notes'" :echo="echo" :notice="notice" editable @act="act" />
         <EchoBench v-else :echo="echo" :satellite="tab==='pass'" :notice="notice" @act="act" />
         <div class="row">
-          <p v-if="readyToReturn(echo)" class="live">{{ away ? 'Ready to return' : 'Ready to file' }} · Chronology supported.</p>
+          <p v-if="!echo.completedAt && readyToReturn(echo)" class="live">{{ away ? 'Ready to return' : 'Ready to file' }} · Chronology supported.</p>
           <button v-if="away" @click="act('return')"><Truck /> Return to Northlight · 45 min</button>
           <button v-else @click="act('close')">Back to station</button>
         </div>
@@ -112,7 +118,7 @@ async function act(step:Step) {
             <i><Check v-if="goal.done" /></i><span><span v-if="goal.done" class="sr">Done · </span>{{ goal.title }}</span>
           </li>
         </ol>
-        <p v-if="echo.completedAt && !away" class="live">{{ home.record.success ? 'Dock check logged.' : 'Optional work · Northlight check' }}</p>
+        <p v-if="canCheck" class="live">{{ home.record.success ? 'Dock check logged.' : 'Optional work · Northlight check' }}</p>
         <p class="mono">You can leave and return. The kit and all filed records travel with you. Hints count as guidance on the indicated task.</p>
       </section>
     </aside>

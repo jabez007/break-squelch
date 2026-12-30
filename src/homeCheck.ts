@@ -27,6 +27,7 @@ export function checkAtHome(c:Check,action:HomeAction,minute:number) {
   if (action !== 'decode') {
     c[action] = !c[action]
     delete c.reading
+    if (action === 'battery' && !c.record.success) delete c.baseline
     return ''
   }
   const text = 'NORTHLIGHT TEST · CLOCK OK'
@@ -37,7 +38,12 @@ export function checkAtHome(c:Check,action:HomeAction,minute:number) {
     return note
   }
   if (c.baseline === undefined || c.reading === undefined || c.reading >= c.baseline) {
-    const note = 'Frame verified. Compare the original bench noise with the reading in this setup.'
+    const note = 'Frame verified. Measure with the light on and the pickup at the bench. Then change one setting and measure again.'
+    observe(c.record,note,true)
+    return note
+  }
+  if (!c.lamp && c.remote) {
+    const note = 'Frame verified. Two settings changed. Restore one setting and measure again to isolate the cause.'
     observe(c.record,note,true)
     return note
   }

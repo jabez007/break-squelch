@@ -106,7 +106,7 @@ async function act(action:Operation) {
       <section class="mission">
         <div class="eyebrow" aria-live="polite">{{ region.completedAt ? 'Free exploration' : 'Active mission' }}</div>
         <h1>The Regional Network</h1>
-        <p v-if="region.echo?.completedAt" class="live">The Bellweather records are in your logbook. Return to Northlight to use the recovered instruments.</p>
+        <p v-if="region.echo?.completedAt" class="live">The Bellweather records are in your logbook.<span v-if="!home"> Return to Northlight to use the recovered instruments.</span></p>
         <p v-else-if="exchangeTime(region)" class="live">{{ home ? 'Ev has a lead on the Bellweather records. Open the investigation at the station.' : 'Return to Northlight to check in with Ev.' }}</p>
         <p v-else-if="region.completedAt" class="live">Link confirmed. Open the traffic desk to help Rowan coordinate a seed exchange. You can still use the radio and workbench.</p>
         <p v-else-if="region.relay">Riverbend heard you through Alder. Bring the station back to Northlight.</p>

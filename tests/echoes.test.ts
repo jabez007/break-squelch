@@ -91,6 +91,18 @@ test('the Northlight check needs fresh measurements and a different noise remedy
   assert.deepEqual((await decode(await encode({...g,region:lamp}))).region,lamp)
 })
 
+test('Northlight requires one isolated change before awarding credit', () => {
+  const start = run(complete(pendingReceipt().region!),'open','log',...field,...finish,'open',{home:'measure'})
+  const mixed = run(start,{home:'lamp'},{home:'remote'},{home:'measure'},{home:'decode'})
+  assert.equal(mixed.echo!.home!.record.success,undefined)
+  assert.match(mixed.echo!.notice,/Two settings/)
+  const retry = run(mixed,{home:'remote'},{home:'measure'},{home:'decode'})
+  assert.equal(retry.echo!.home!.record.success?.support,'feedback')
+  assert.match(retry.echo!.home!.record.success!.note,/work light off/)
+  const changedSupply = run(start,{home:'battery'},{home:'remote'},{home:'measure'},{home:'decode'})
+  assert.equal(changedSupply.echo!.home!.record.success,undefined)
+})
+
 test('two simultaneous changes cannot isolate the cause and a retry keeps its support level',async () => {
   const g = pendingReceipt()
   const start = run(complete(g.region!),'open','visit','kit','measure','remote','battery','measure')

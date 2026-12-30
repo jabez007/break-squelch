@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { Radio, Satellite } from '@lucide/vue'
 import type { Step } from './echoes.ts'
 import type { Echo } from './echoRecord.ts'
@@ -14,6 +14,11 @@ const reading = computed(() => meter(rig.value))
 const sample = computed(() => pass(props.echo.index))
 const arc = Array.from({length:endOfPass+1},(_,i) => [20 + i*45,98 - pass(i).elevation*1.36])
 const fragment = computed(() => props.echo.records.find(r => r.id === 'clue.e08'))
+const restart = ref<HTMLButtonElement>()
+function advance() {
+  if (props.echo.index === endOfPass - 1) restart.value?.focus()
+  emit('act','next')
+}
 function value(event:Event) {
   return Number((event.target as HTMLSelectElement).value)
 }
@@ -23,7 +28,7 @@ function value(event:Event) {
   <template v-if="satellite">
     <h2><Satellite /> Training 6 · Recorded pass</h2>
     <p>Fictional pre-storm recording. Copy the beacon once as it approaches and once as it recedes. This exercise makes no live contact.</p>
-    <section class="scope">
+    <section class="scope" role="status" aria-atomic="true">
       <div class="row mono">
         <span>Minute {{ echo.index }}/{{ endOfPass }}</span>
         <span>{{ sample.elevation }}° elevation · {{ sample.elevation > 0 ? 'In view' : 'Below horizon' }}</span>
@@ -44,8 +49,8 @@ function value(event:Event) {
     </label>
     <div class="actions">
       <button class="primary" @click="emit('act','listen')">Copy beacon</button>
-      <button :disabled="echo.index === endOfPass" @click="emit('act','next')">Advance one minute</button>
-      <button @click="emit('act','reset')">Restart pass</button>
+      <button :disabled="echo.index === endOfPass" @click="advance">Advance one minute</button>
+      <button ref="restart" @click="emit('act','reset')">Restart pass</button>
       <button v-if="sample.speed" @click="emit('act',{help:sample.speed < 0 ? 'approach' : 'depart'})">Tuning hint</button>
     </div>
   </template>
