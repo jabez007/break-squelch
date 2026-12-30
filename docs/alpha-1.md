@@ -2,9 +2,9 @@
 
 ## Watch the same call in two builds
 
-[Before · 21 seconds, silent](https://github.com/user-attachments/assets/56b2c0e9-eba2-48ad-a802-f5967293df09) · [Alpha 1 · 66 seconds, with sound and captions](https://github.com/user-attachments/assets/1d4aaff7-4b1b-40b5-8874-5248e8282d89)
+[Before · 21 seconds, silent](https://github.com/user-attachments/assets/56b2c0e9-eba2-48ad-a802-f5967293df09) · [Alpha 1 · 66 seconds, with sound and captions](https://github.com/user-attachments/assets/bf877a78-d47e-4e99-9206-2f7abccc20f7)
 
-[PR #8](https://github.com/jabez007/break-squelch/pull/8) hosts both recordings. They are outside the deployed site. Both use the production build in Chromium at 1280 × 800, with the network disabled after the first installation. Playwright operates the controls. The second recording uses the [revised First Contact voices](https://github.com/jabez007/break-squelch/commit/ce8eba35f7cc12ee2d8fb3f876861d38656b1591). The browser recorded the game audio separately for synchronization with the video.
+[PR #8](https://github.com/jabez007/break-squelch/pull/8) hosts both recordings. They are outside the deployed site. Both use the production build in Chromium at 1280 × 800, with the network disabled after the first installation. Playwright operates the controls. The second recording uses the [First Contact voices](../src/scene/voice/). The browser captured game audio separately. We matched it to the video using the playback times of the six spoken clips.
 
 | Time in Alpha 1 | What to look for |
 | --- | --- |

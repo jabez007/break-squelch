@@ -6,10 +6,10 @@ const [id, tea, hands, read, over] = acknowledgement.split(/(?<=\.) |(?<=\?) /)
 const [intro, here, listen, end] = call.split(/(?<=\.) /)
 const [route, seed] = routeRequest.split(/(?<=\?) /)
 export const recordings = {
-  reception:[['call',intro+' '+here,4],['listen',listen+' '+end,2.7]],
-  response:[['answer',id,2.5],['tea',tea+' '+hands,4.8],['read',read+' '+over,2.3]],
+  reception:[['call',intro+' '+here,3.8],['listen',listen+' '+end,3]],
+  response:[['answer',id,2.4],['tea',tea+' '+hands,4.5],['read',read+' '+over,2.6]],
   home:[['ev','Well. There you are, Rowan.',3.3]],
-  contact:[['route',route,3.1],['seed',seed,3.5],
+  contact:[['route',route,3],['seed',seed,3.7],
     ['evmap',"I've marked Alder Ridge on the map. We used to pass messages to Riverbend through the tower there. I wonder if we still can.",8.1]],
 } as const
 export type Cue = keyof typeof recordings
