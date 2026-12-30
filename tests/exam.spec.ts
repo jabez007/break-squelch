@@ -69,6 +69,31 @@ test('only opening a relevant exam explanation guides unfinished plans',async ({
   await expect(page.getByRole('dialog')).toContainText('28.300')
 })
 
+test('missed schematic questions include the matching diagram and description offline',async ({page}) => {
+  await page.goto('./')
+  await expect(page.getByText('Offline ready')).toBeVisible()
+  await page.context().setOffline(true)
+  const click = (name:string) => page.getByRole('button',{name}).click()
+  for (const [form,description] of [[1,'two coils'],[2,'tapped coil'],[6,'zigzag to the vertical bar']] as const) {
+    const answers = paper(form).map(q => (q.answer+1)%4)
+    await click('Settings')
+    await page.locator('input[type=file]').setInputFiles(await saveFile({...newGame(),exam:{form,answers}}))
+    await click('Replace progress')
+    await click('Settings')
+    await click('Practice exam')
+    const corrections = page.getByRole('dialog').locator('details')
+    await expect(corrections.first().locator('img')).toHaveCount(0)
+    for (const q of paper(form).filter(q=>figure(q.text))) {
+      const correction = corrections.filter({hasText:q.id})
+      await correction.locator('summary').click()
+      const diagram = correction.getByRole('img')
+      await expect(diagram).toHaveAttribute('alt',new RegExp(description))
+      await expect.poll(()=>diagram.evaluate(img=>(img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
+    }
+    await click('Close')
+  }
+})
+
 test('the US plan checks occupied bandwidth and records assistance without moving story time',async ({page}) => {
   await page.goto('./')
   const click = (name:string) => page.getByRole('button',{name}).click()
