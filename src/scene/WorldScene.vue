@@ -66,6 +66,8 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
 .Bellweather .weather { background:repeating-linear-gradient(107deg,transparent 0 17px,#dff7ff30 18px,transparent 19px 31px); width:42%; height:20%; mask-image:linear-gradient(black,transparent) }
 @media(prefers-reduced-motion:no-preference){
   .painting { animation:arrive .65s ease-out }
+  .painting::after { animation:curtain .78s ease-out }
+  @keyframes curtain { from { box-shadow:inset 0 0 80px 50px #050a10 } }
   .lamp { animation:blink 2s ease infinite alternate }
   .weather { background:radial-gradient(ellipse at 20% 25%,#ffb54820,transparent 41%); animation:glow 5s ease-in-out infinite alternate }
   .Ridge .weather,.Depot .weather { background:radial-gradient(ellipse at 50% 50%,#bceaff24,transparent 40%); animation:drift 14s ease-in-out infinite alternate }

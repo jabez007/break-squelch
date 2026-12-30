@@ -11,6 +11,8 @@ const speaker = ref('')
 const caption = ref('')
 const missing = ref(false)
 const stop = new AbortController()
+const level = ref(0)
+const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
 let frame:number
 // Captions still run when muted or offline with a damaged clip. Hidden tabs pause both clocks.
 function wait(seconds:number) {
@@ -19,6 +21,7 @@ function wait(seconds:number) {
     function tick(now:number) {
       if (stop.signal.aborted) return
       if (!document.hidden) seconds -= (now-last)/1000
+      if (!reduced.matches) level.value = Math.round(props.audio.level()*11)
       last = now
       if (seconds <= 0) resolve()
       else frame = requestAnimationFrame(tick)
@@ -64,7 +67,7 @@ onUnmounted(() => {
   <dialog ref="dialog" aria-label="First Contact playback" @cancel.prevent="finish">
     <div class="row">
       <span class="mono live">{{ speaker }}</span>
-      <span class="meter" aria-hidden="true"><i v-for="i in 11" :key="i" :style="{animationDelay:-i*.17+'s'}" /></span>
+      <span class="meter" aria-hidden="true"><i v-for="i in 11" :key="i" :class="{lit:i<=level}" /></span>
     </div>
     <p aria-live="polite" aria-atomic="true">{{ caption }}</p>
     <small v-if="missing">Voice unavailable · captions only</small>
@@ -80,7 +83,6 @@ dialog { width:min(92%,700px); border-top:3px solid var(--green); background:lin
 dialog::backdrop { background:#04121bb0; backdrop-filter:blur(2px) }
 p { font-size:clamp(21px,2.4vw,32px); min-height:4.6em; margin:26px 0; line-height:1.4 }
 .meter { display:flex; gap:3px; align-items:center }
-i { width:3px; height:24px; background:var(--green) }
-@media(prefers-reduced-motion:no-preference){ i { animation:rx .48s ease-in-out infinite alternate } }
-@keyframes rx { to { transform:scaleY(.14) } }
+i { width:3px; height:24px; background:#486366 }
+i.lit { background:var(--green) }
 </style>

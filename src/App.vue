@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import {
   Volume2, VolumeX, RadioTower, BookOpen, NotebookPen, Settings, ArrowRight,
   MessageCircle, Radio, Check, Zap, Mic, Crosshair, X, RotateCcw, AudioLines, Clock, Notebook,
@@ -32,7 +32,7 @@ import { channels, useAudio } from './scene/audio.ts'
 import Broadcast from './scene/Broadcast.vue'
 import { cueAfter, type Cue } from './scene/cues.ts'
 import WorldScene from './scene/WorldScene.vue'
-import { location, type Target } from './scene/places.ts'
+import { location, places, type Target } from './scene/places.ts'
 
 const { game, ready, status, warning, replace, replaceConfirmed } = useProgress()
 const { offline, install } = useOffline()
@@ -42,9 +42,14 @@ const stationPanel = ref<InstanceType<typeof RegionalPanel>>()
 const panelTitle = ref<HTMLElement>()
 const mission = ref<HTMLElement>()
 const place = computed(() => location(game.value))
+const trail = ref('')
+watch(place,(to,from) => {
+  if (ready.value) trail.value = places[from].name+' → '+places[to].name
+},{flush:'sync'})
 const audio = useAudio(place)
 const { mix, choosing, unavailable } = audio
 const cue = ref<Cue>()
+const restored = ref(0)
 function replay(clip:Cue) {
   dialog.value?.close()
   cue.value = clip
@@ -69,16 +74,23 @@ const panels = {
   log:'Handwritten log', map:'Basin map', storage:'Storage cabinet', manual:'Field manual',
   bench:'Workbench', radio:'Transceiver', exit:'Basin map', ev:'Ev Calder',
 }
+function shackAction(id:Target):Command | undefined {
+  const { step, asked, packed } = game.value
+  switch (id) {
+    case 'ev': if (!step && !asked) return 'ask'; break
+    case 'bench': if (!step) return 'start'; break
+    case 'exit': if (step === 5 && packed) return 'travel'; break
+    case 'storage': if (step === 5 && !packed) return 'pack'
+  }
+}
 function interact(id:Target) {
-  const g = game.value
-  if (id === 'ev' && !g.step && !g.asked) return act('ask')
-  if (id === 'bench' && !g.step) return act('start')
-  if (id === 'exit' && g.away) return act('return')
-  if (id === 'exit' && g.step === 5 && g.packed) return act('travel')
-  if (id === 'storage' && g.step === 5 && !g.packed) return act('pack')
-  if (id === 'tester' && !g.testing) return act('test')
-  if (id === 'mic') return act('take')
   if (id === focusPoint.value && inRoom.value) return resume()
+  if (game.value.away) {
+    const actions = { exit:'return', tester:'test', mic:'take' } as const
+    if (id in actions) return act(actions[id as keyof typeof actions])
+  }
+  const action = shackAction(id)
+  if (action) return act(action)
   if (id in panels) open(panels[id as keyof typeof panels])
 }
 const panel = ref('')
@@ -159,7 +171,9 @@ async function act(command: Command) {
 }
 async function restore(next = newGame()) {
   inRoom.value = false
+  restored.value++
   replaceConfirmed(next)
+  trail.value = ''
   dialog.value?.close()
   // The dialog restores focus to its opener before Vue removes "Play again".
   const opener = document.activeElement
@@ -189,9 +203,10 @@ async function restore(next = newGame()) {
     <button @click="audio.choose(true)"><VolumeX /> Play muted</button>
   </div>
   <p v-if="unavailable" class="wrap feedback" role="status">Sound unavailable. All dialogue is captioned.</p>
+  <div v-if="trail" :key="trail" class="trail mono" aria-hidden="true" @animationend="trail=''">{{ trail }}</div>
   <Broadcast v-if="cue" :cue="cue" :audio="audio" @done="cue=undefined" />
   <p v-if="warning" role="alert" class="wrap feedback">{{ warning }}</p>
-  <RegionalPanel v-if="game.region" ref="stationPanel" v-slot="{room:atScene}" :region="game.region" @change="regional" @open="open" @checkpoint="open('Technician checkpoint')">
+  <RegionalPanel v-if="game.region" :key="restored" ref="stationPanel" v-slot="{room:atScene}" :region="game.region" @change="regional" @open="open" @checkpoint="open('Technician checkpoint')">
     <section class="mission first-call">
       <div class="eyebrow">{{ localTime(game.minute) }}</div>
       <h2>First Contact</h2>
@@ -276,6 +291,7 @@ async function restore(next = newGame()) {
       <button aria-label="Close" @click="dialog?.close()"><X /></button>
     </div>
     <template v-if="panel === 'Handwritten log'">
+      <button @click="open('Logbook')">Open station log</button>
       <p>Ev's handwriting fills the margins. A pressed pine needle marks a page from eleven months ago.</p>
       <div class="paper">
         <p>First week · Evening, approximate</p>

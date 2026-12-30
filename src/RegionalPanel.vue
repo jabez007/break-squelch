@@ -44,7 +44,7 @@ const arrival = computed(() => {
     : 'Wind tugs at the tower stays. The relay is silent. A service plate hangs inside the open cabinet.'
   if (props.region.completedAt) return 'Back at Northlight. The path through Alder is in your log. Check the traffic desk for calls.'
   if (props.region.controller.fixed) return 'The mast rises above the trees again. Check the relay from this end of the valley.'
-  return 'Rowan needs a route to Riverbend. Their direct frequency is already on the dial.'
+  return 'Rowan needs a route to Riverbend. You can try their direct channel from here.'
 })
 function explore() {
   inspection.value = ''

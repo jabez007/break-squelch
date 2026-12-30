@@ -52,6 +52,14 @@ function mixer() {
   const hiss = ctx.createGain()
   hiss.gain.value = 0
   loop.connect(hiss).connect(filter('Radio','bandpass',1900))
+  const meter = ctx.createAnalyser()
+  meter.fftSize = 512
+  buses.Voice.connect(meter)
+  const waveform = new Float32Array(meter.fftSize)
+  function level() {
+    meter.getFloatTimeDomainData(waveform)
+    return Math.min(1, Math.max(...waveform)*4)
+  }
   const speaker = filter('Voice','lowpass',3400)
   function apply(mix:typeof defaults,place:Place,level:number) {
     const t = ctx.currentTime
@@ -82,7 +90,7 @@ function mixer() {
     signal.addEventListener('abort',() => source.stop(),{once:true})
     return data.duration
   }
-  return {ctx, apply, click, speak}
+  return {ctx, apply, click, speak, level}
 }
 
 export function useAudio(place:Ref<Place>) {
@@ -130,6 +138,7 @@ export function useAudio(place:Ref<Place>) {
     void output?.ctx.close()
   })
   return { mix, choosing, choose, unavailable, noise,
+    level:() => output?.level() ?? 0,
     speak:(url:string,local:boolean,signal:AbortSignal) => output?.speak(url,local,signal),
   }
 }
