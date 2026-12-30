@@ -1,6 +1,8 @@
 import { test, expect, type Page } from '@playwright/test'
 import { regional, saveFile } from './checkpoints.ts'
 
+const opening = 'Northlight, this is Riverbend. Please relay to Rowan at Millcross.'
+
 async function arrive(page:Page,sound:boolean) {
   await page.goto('./')
   await expect(page.getByText('Offline ready')).toBeVisible()
@@ -39,6 +41,7 @@ test('offline audio omits the lost phrase and restores the live receiver on stop
   await expect.poll(level).toBeGreaterThan(.01)
   const prior = await level()
   await press('Receive message')
+  await expect(page.locator('.signal .active')).toHaveText(opening)
   await expect(page.locator('.signal')).toContainText('MEET AT GATE [unclear] AT NOON')
   const played = () => expect.poll(async () => (await clips()).map(url =>
     url.match(/(?:gate-)?(ask|faded|clear|winch)-/)?.[1]),{timeout:8000,intervals:[100]})
@@ -49,13 +52,13 @@ test('offline audio omits the lost phrase and restores the live receiver on stop
   await expect.poll(level).toBeCloseTo(prior,2)
   await press('Replay recording')
   await expect(page.locator('.signal')).toContainText('Local replay')
-  await expect(page.locator('.signal')).not.toContainText('pass something along')
+  await expect(page.locator('.signal')).not.toContainText(opening)
   await played().toEqual(['ask','faded','winch','faded','winch'])
   await expect(page.getByRole('button',{name:'Replay recording'})).toBeVisible()
   await expect.poll(level).toBeCloseTo(prior,2)
   await press('Request repeat')
   await expect(page.locator('.signal')).toContainText('Live repeat')
-  await expect(page.locator('.signal')).not.toContainText('pass something along')
+  await expect(page.locator('.signal')).not.toContainText(opening)
   await played().toEqual(['ask','faded','winch','faded','winch','clear'])
   await expect(page.locator('.signal .active')).toHaveText('BRAVO')
   await press('Replay original')
@@ -73,6 +76,7 @@ test.describe('touch and reduced motion',() => {
     const tap = (name:string) => page.getByRole('button',{name}).tap()
     await arrive(page,false)
     await tap('Receive message')
+    await expect(page.locator('.signal')).toContainText(opening)
     await tap('MEET AT GATE')
     await tap('Mark phrase 2 uncertain')
     await tap('AT NOON')
@@ -90,10 +94,10 @@ test.describe('touch and reduced motion',() => {
     await expect(page.locator('#traffic-result')).toContainText('misses the repeater input')
     await expect(page.locator('body')).not.toContainText(/bravo/i)
     await page.getByLabel('TX offset').selectOption('-600')
-    await expect(page.locator('.signal')).not.toContainText('pass something along')
+    await expect(page.locator('.signal')).not.toContainText(opening)
     await tap('Replay recording')
     await expect(page.locator('.signal')).toContainText('Local replay')
-    await expect(page.locator('.signal')).not.toContainText('pass something along')
+    await expect(page.locator('.signal')).not.toContainText(opening)
     await tap('Request repeat')
     await expect(page.locator('.signal')).toContainText('Live repeat')
     await tap('BRAVO')

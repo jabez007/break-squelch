@@ -35,7 +35,7 @@ watch([stage,selected],([next,id],[previous,prior]) => {
 })
 const intro = computed(() => {
   if (!fresh.value) return
-  if (script.value==='gate') return {clip:'gate-ask',text:'Hey, could you pass something along to Rowan for me?'}
+  if (script.value==='gate') return {clip:'gate-ask',text:'Northlight, this is Riverbend. Please relay to Rowan at Millcross.'}
   if (script.value==='seeds') return {clip:'offer',text:'We have seed for Riverbend. Can you bring back their count?'}
 })
 const receipt = computed(() => {

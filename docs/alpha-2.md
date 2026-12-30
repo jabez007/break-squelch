@@ -2,11 +2,11 @@
 
 ## Try the same call twice
 
-After The Regional Network, open **Traffic desk** and accept **The First Useful Message**. Tune to Riverbend on a working path. At the next listening window, choose **Receive message**. A dock winch at the sending station covers the gate letter. Mark the missing phrase. **Replay recording** starts at the meeting details, skips the greeting and keeps the same gap.
+After The Regional Network, open **Traffic desk** and accept **The First Useful Message**. Tune to Riverbend on a working path. At the next listening window, choose **Receive message**. A dock winch at the sending station covers the gate letter. Mark the missing phrase. **Replay recording** starts at the meeting details, skips the station call and keeps the same gap.
 
 **Request repeat** needs a path back to Nia. Try the wrong offset, then restore it. Check the missing letter, read back the note and pass it to Millcross on simplex. Rowan only responds after a successful relay and acknowledgment. This version of [encounter T03](break-squelch-technician-campaign-encounters.md#t03--the-first-useful-message) uses a meeting place for phonetic practice. The seed exchange remains available separately.
 
-The two PR attachments start with a Regional Network save and run offline in Chromium. Both use the game controls. In both recordings, the gate letter breaks up at about 0:15 and again on local replay around 0:22. At 0:25 Nia repeats just the meeting details. Both end with Rowan confirming the meeting point. The videos stay outside the game download.
+The two PR attachments start with a Regional Network save and run offline in Chromium. Both use the game controls. In both recordings, the gate letter breaks up at about 0:17 and again on local replay around 0:23. At 0:26 Nia repeats just the meeting details. Both end with Rowan confirming the meeting point. The videos stay outside the game download.
 
 ## What the receiver knows
 
@@ -30,7 +30,7 @@ The [curriculum links](technician-2026-2030.md#alpha-2-operating-evidence) use t
 
 ## Asset manifest
 
-[Local MP3 files](../src/scene/voice/) include 19 synthetic voice clips generated for the game with OpenAI Sound and one original synthesized motor effect. The 20 new files total 741,328 bytes. The project uses the same output terms as [Alpha 1](alpha-1.md#asset-manifest). See the [OpenAI terms of use](https://openai.com/policies/terms-of-use/) and [service terms](https://openai.com/policies/service-terms/). No third-party recordings, model files or online speech calls ship.
+[Local MP3 files](../src/scene/voice/) include 19 synthetic voice clips generated for the game with OpenAI Sound and one original synthesized motor effect. The 20 new files total 752,992 bytes. The project uses the same output terms as [Alpha 1](alpha-1.md#asset-manifest). See the [OpenAI terms of use](https://openai.com/policies/terms-of-use/) and [service terms](https://openai.com/policies/service-terms/). No third-party recordings, model files or online speech calls ship.
 
 | Speaker | Clips | Use |
 | --- | --- | --- |
@@ -39,11 +39,11 @@ The [curriculum links](technician-2026-2030.md#alpha-2-operating-evidence) use t
 | Ev Calder | `archiveLead`, `beyond` | Bellweather introduction and watch ending |
 | Imani Bell | `boxes` | Arrival in the records room |
 
-Rowan and Ev continue their Alpha 1 takes. Nia and Imani use separate catalog voices. Nia’s new lines come from one continuation of her original take. Nia asks a favor, then gives the meeting point in one breath. In `gate-faded`, fragments of her earlier vowels replace the entire gate letter. The voice loses level and high frequencies as the motor builds under “meet at gate” and recovers through “at noon.” The separate `winch` track layers a rising motor tone and filtered noise on the Radio channel. Both tracks share a start time and stop together. Turning down Radio cannot uncover the missing word. The clear version uses the same reading at 92% speed. [Caption timings](../src/scene/SignalStrip.vue) follow both takes even when muted. Other edits split phrases at pauses, match levels and retain Rowan's lower playback pitch. The MP3s are mono at 32 kHz. [The mixer](../src/scene/audio.ts) keeps radio effects separate from voice, interface and ambience. Stopping, replacing or leaving a recording releases its noise override. The original paintings provide the instrument backgrounds. Touch layouts pair numbered locations with labeled buttons.
+Rowan and Ev continue their Alpha 1 takes. Nia and Imani use separate catalog voices. Nia opens with "Northlight, this is Riverbend. Please relay to Rowan at Millcross." The opening combines two takes that continue her existing voice recording. The player has already accepted the relay, so she gives the meeting point next. In `gate-faded`, fragments of her earlier vowels replace the entire gate letter. The voice loses level and high frequencies as the motor builds under “meet at gate” and recovers through “at noon.” The separate `winch` track layers a rising motor tone and filtered noise on the Radio channel. Both tracks share a start time and stop together. Turning down Radio cannot uncover the missing word. The clear version uses the same reading at 92% speed. [Caption timings](../src/scene/SignalStrip.vue) follow both takes even when muted. Other edits split phrases at pauses, match levels and retain Rowan's lower playback pitch. The MP3s are mono at 32 kHz. [The mixer](../src/scene/audio.ts) keeps radio effects separate from voice, interface and ambience. Stopping, replacing or leaving a recording releases its noise override. The original paintings provide the instrument backgrounds. Touch layouts pair numbered locations with labeled buttons.
 
 ## Verification and limits
 
-On the production build, 89 unit tests and 51 Chromium scenarios passed. Type checking, workflow lint and whitespace checks passed. Vite reported 593.53 kB for the main script and 195.30 kB compressed. The [project scripts](../package.json) and [CI workflow](../.github/workflows/test.yaml) define the automated checks.
+On the production build, 89 unit tests and 51 Chromium scenarios passed. Type checking, workflow lint and whitespace checks passed. Vite reported 593.54 kB for the main script and 195.29 kB compressed. The [project scripts](../package.json) and [CI workflow](../.github/workflows/test.yaml) define the automated checks.
 
 The [unit tests](../tests/reception.test.ts) exercise retuning, partial exports, literal guesses, assisted access and an Alpha 1 copy. [Browser checks](../tests/voices.spec.ts) observe actual clip fetches and receiver gain, then exercise muted touch input and offline reload. [Watch tests](../tests/watch.spec.ts) cover the new correction and the signed log. [Archive tests](../tests/echoes.spec.ts) check rejected frames, the receive-only register and the recorded beacon.
 

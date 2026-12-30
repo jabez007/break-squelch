@@ -50,7 +50,7 @@ function wait(seconds:number,signal:AbortSignal) {
 
 // End times in seconds for each caption in a continuous take, also used on mute.
 const captionEnds:Record<string,number[]> = {
-  'gate-ask':[3.075],
+  'gate-ask':[4.04],
   'gate-faded':[.77,1.29,2.11],
   'gate-clear':[.84,1.4,2.29],
 }
