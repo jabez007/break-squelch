@@ -537,9 +537,9 @@ waiting update and rejects a stale copy of the page.
 
 OpenAI image generation produced the [paintings](src/art) of Northlight,
 Larch Depot, Alder Ridge and Bellweather for this game. Ev and Rowan's
-[First Contact recordings](src/scene/voice) use the stock Kokoro voices
-`af_kore` and `am_fenrir`. The [asset manifest](docs/alpha-1.md#asset-manifest)
-lists the model, scripts and sources. The build bundles
+[First Contact recordings](src/scene/voice) use synthetic voices generated
+with OpenAI Sound. The [asset manifest](docs/alpha-1.md#asset-manifest)
+lists the scripts and sources. The build bundles
 fonts and icons locally and includes third-party notices in `dist/licenses.txt`.
 
 ## Branches and deployment

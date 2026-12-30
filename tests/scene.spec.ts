@@ -111,6 +111,18 @@ test('receiver hiss returns after skipping and finishing a call, and follows mas
     await expect(playback).toBeVisible()
     await expect.poll(level).toBeGreaterThan(.02)
     if (skip) await button(page,'Skip playback').click()
+    else {
+      // Rowan holds the key through both phrases. Static belongs only at the start.
+      await expect(playback).toContainText("We're here",{timeout:5000})
+      const next = await playback.locator('[aria-live] p').evaluate(p => new Promise(resolve => {
+        const observer = new MutationObserver(() => {
+          observer.disconnect()
+          resolve(p.textContent)
+        })
+        observer.observe(p,{childList:true,subtree:true,characterData:true})
+      }))
+      expect(next).toContain("I'll listen again")
+    }
     await expect(playback).toHaveCount(0,{timeout:13000})
     await expect(hiss).toHaveAttribute('aria-pressed','true')
     await expect.poll(level).toBeCloseTo(.13/9,3)

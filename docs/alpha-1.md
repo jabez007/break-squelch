@@ -4,7 +4,7 @@
 
 [Before · 21 seconds, silent](https://github.com/user-attachments/assets/56b2c0e9-eba2-48ad-a802-f5967293df09) · [Alpha 1 · 70 seconds, with sound and captions](https://github.com/user-attachments/assets/5127bd8c-4ddc-40b1-b503-28e2a9f894be)
 
-[PR #8](https://github.com/jabez007/break-squelch/pull/8) hosts both recordings. They are outside the deployed site. Both use the production build in Chromium at 1280 × 800, with the network disabled after the first installation. Playwright operates the controls. The second recording includes the browser's game audio, captured separately and synchronized to the video.
+[PR #8](https://github.com/jabez007/break-squelch/pull/8) hosts both recordings. They are outside the deployed site. Both use the production build in Chromium at 1280 × 800, with the network disabled after the first installation. Playwright operates the controls. The second recording includes the browser's game audio, captured separately and synchronized to the video. It predates the revised First Contact voices and pauses.
 
 | Time in Alpha 1 | What to look for |
 | --- | --- |
@@ -40,11 +40,13 @@ The [mixer](../src/scene/audio.ts) waits for a [browser activation gesture](http
 | --- | --- |
 | [shack.png](../src/art/shack.png), [depot.png](../src/art/depot.png) | Original First Contact artwork, reused unchanged. |
 | [alder.webp](../src/art/alder.webp), [bellweather.webp](../src/art/bellweather.webp) | Original images generated for Break-Squelch using the shack as a style reference. WebP, 1942 × 809, 437,076 and 521,534 bytes. The paintings suggest the setting. The terrain model, meters and world clock supply operating data. |
-| [Voice files](../src/scene/voice/) · call, listen, answer, tea, read, route, seed | Rowan, stock voice `am_fenrir`. Source dialogue in [story.ts](../src/story.ts). |
-| [Voice files](../src/scene/voice/) · ev, evmap | Ev, stock voice `af_kore`. Source dialogue in [game.ts](../src/game.ts). |
+| [Voice files](../src/scene/voice/) · call, listen, answer, tea, read, route, seed | Rowan Hale over the receiver. Source dialogue in [story.ts](../src/story.ts). |
+| [Voice files](../src/scene/voice/) · ev, evmap | Ev Calder in the room. Source dialogue in [game.ts](../src/game.ts). |
 | [Procedural effects](../src/scene/audio.ts) | Original Web Audio noise, filtered ambience, clicks, receiver hiss and voice filtering. The playback meter samples the voice bus. Room, trail, wind and rain are illustrative sounds. The mixer does no RF decoding or acoustic modeling. |
 
-The nine MP3s total 353,676 bytes. They are generated alpha performances of project dialogue. The render used kokoro-js 1.2.1 with the [quantized ONNX model](https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX) and [stock voices](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md). The [publisher's model card](https://huggingface.co/hexgrad/Kokoro-82M) identifies the Apache 2.0 license and permissive training sources. Only rendered dialogue ships. No model weights, voice packs, external recordings, music or speech service ship with the site. Later dialogue, including Imani's, remains text. Review casting and pronunciation with listeners before final recording.
+The nine MP3s total 421,164 bytes. OpenAI Sound generated two synthetic performances of the game's dialogue using catalog voices. See the [OpenAI terms of use](https://openai.com/policies/terms-of-use/) and [service terms](https://openai.com/policies/service-terms/). Each character has one continuous take. The edits match levels and split the takes at natural pauses for [caption timing](../src/scene/cues.ts). The receiver opens once per transmission and keeps a low hiss between Rowan's phrases. Ev comes through without the radio filter.
+
+Only the edited clips ship. Playback needs no model, voice pack or speech service. Later dialogue, including Imani's, remains text. Review casting and pronunciation with listeners before final recording.
 
 [Vite](../vite.config.ts) includes the art and audio in the existing [offline cache](../src/offline-worker.js). Wait for **Offline ready** before disconnecting. The static Pages subpath is unchanged.
 

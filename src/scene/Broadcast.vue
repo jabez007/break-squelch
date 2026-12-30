@@ -35,10 +35,14 @@ async function play() {
   dialog.value?.showModal()
   for (const [key,text,duration] of recordings[props.cue]) {
     const local = key.startsWith('ev')
-    speaker.value = local ? 'Ev Calder · Northlight' : 'Rowan Hale · Millcross'
-    props.audio.playbackNoise.value = local ? 0 : .13
-    caption.value = local ? '…' : '[Static]'
-    await wait(key === 'tea' ? .75 : .38)
+    const nextSpeaker = local ? 'Ev Calder · Northlight' : 'Rowan Hale · Millcross'
+    // A caption boundary can fall in the middle of one continuous transmission.
+    if (speaker.value !== nextSpeaker) {
+      speaker.value = nextSpeaker
+      props.audio.playbackNoise.value = local ? 0 : .13
+      caption.value = local ? '…' : '[Static]'
+      await wait(.35)
+    }
     let length
     try {
       length = await props.audio.speak(clips['./voice/'+key+'.mp3'],local,stop.signal)
