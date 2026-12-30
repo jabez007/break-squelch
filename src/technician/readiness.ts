@@ -44,7 +44,7 @@ export function watchPractice(w:Watch) {
       return {
         group,support:e.support,
         note:(drill ? 'Drill' : 'Standing Watch')+' · '+localTime(e.minute)+' · '+e.note,
-        transfer:independent && (e.duty === 'copy' || (drill && e.duty === 'match')),
+        transfer:independent && (drill ? !s.repeated && e.duty === 'match' : e.duty === 'copy'),
         delayed:independent && drill && spaced,
       }
     }))

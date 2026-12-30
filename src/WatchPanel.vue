@@ -58,7 +58,7 @@ function radio(action:Action) {
         </div>
         <h1 ref="heading" tabindex="-1">Standing Watch</h1>
         <p v-if="duty && shift.scenario==='watch'">Ev left a note. “The pump crew needs a hand. You have the station. Nia has the first round, then the net is yours. Leave me the log.”</p>
-        <p v-else-if="duty">Practice only. The standby kit has a different fault. The original shift log stays filed.</p>
+        <p v-else-if="duty">Practice only. Check the standby kit before taking the net. The original shift log stays filed.</p>
         <div class="actions">
           <button @click="act('leave')">Back to station</button>
           <button @click="emit('checkpoint')">Technician checkpoint</button>
@@ -127,6 +127,7 @@ function radio(action:Action) {
         <p v-for="name in stations" :key="name">{{ name }} · {{ windowText(name) }}</p>
         <p>Use FM. Nia listens direct or via Alder. Rowan listens on simplex. Hold messages between windows. If a channel is busy, yield and listen again.</p>
         <p>Fictional exercise. Station names are tactical IDs here. US amateur operators generally send their assigned call sign at least every ten minutes and at the end of a communication.</p>
+        <p>Millcross uses 146.520 MHz in this exercise. In the US this is the national simplex calling frequency. Do not run a net on a national calling channel.</p>
         <p>Hints and the field manual mark the current task guided.</p>
       </section>
       <section class="mission">

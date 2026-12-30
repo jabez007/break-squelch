@@ -18,7 +18,7 @@ function begin(r:Region,scenario:Scenario,now:number):Shift {
   return {
     started:r.minute,beganAt:now,scenario,events:[],notice:'',draft:'',
     guided:false,missed:false,identified:false,
-    plan:{isolated:false,fuse:false,clear:false,access:false,amps:0,minutes:5},
+    plan:{isolated:null,fuse:null,clear:null,access:null,amps:0,minutes:5},
     line:{installed:false,near:false,far:false,repaired:false},
   }
 }
@@ -58,9 +58,7 @@ function measure(s:Shift,port:Port,r:Region,now:number) {
   }
   t[port] = true
   s.notice = 'SWR '+swr+':1 · '+reflected+' mW reflected.'
-  if (port === 'far' && ((swr === 1) !== (t.prediction === 'lower'))) {
-    reject(s,s.notice+' Compare your prediction with the section you bypassed.')
-  }
+  if (port === 'far') s.notice += ' Compare your prediction with the section you bypassed.'
 }
 
 function match(s:Shift,a:WatchAction,r:Region,now:number) {
@@ -171,7 +169,7 @@ export function standWatch(r:Region,a:WatchAction,now:number):Region {
     delete s.listened
   } else if (a === 'drill' && !nextDuty(s)) {
     watch.first ??= s.events
-    watch.current = {...begin(r,'drill',now),previousAt:s.events.at(-1)!.at}
+    watch.current = {...begin(r,'drill',now),previousAt:s.events.at(-1)!.at,repeated:s.scenario === 'drill'}
   } else perform(s,a,next,now)
   return refreshStation(r,next)
 }

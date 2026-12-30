@@ -41,6 +41,16 @@ test('the watch requires the filed chronology, a safe plan and an isolated, rete
   assert.equal(checked.watch!.current.events[1].support,'feedback')
 })
 
+test('a prediction before the far reading does not grade a diagnosis', () => {
+  const r = afterEchoes().region
+  for (const prediction of ['lower','same'] as const) {
+    const done = run(r,...ready.slice(0,5),{predict:prediction},...ready.slice(6))
+    const event = done.watch!.current.events[1]
+    assert.equal(event.support,'independent')
+    assert.ok(event.note.includes('Predicted '+prediction))
+  }
+})
+
 test('off watch, busy, muted, wrong ID and simplex-only windows never deliver a call', () => {
   const prepared = run(afterEchoes().region,...ready)
   const call = {call:'check'} as const
@@ -104,6 +114,12 @@ test('both shifts preserve evidence across every save and the drill cannot overw
     const raw = await encode({...g,region:r})
     assert.deepEqual((await decode(raw)).region,r)
   }
+  const repeat:WatchAction[] = ['drill',{plan:{...plan,amps:3,minutes:1}},'checkPower',{measure:'installed'},
+    {measure:'near'},{predict:'lower'},{measure:'far'},{repair:'antenna'},{measure:'installed'}]
+  const checked = repeat.reduce((s,a) => standWatch(s,a,start+2*day),r)
+  const sameFault = watchPractice(checked.watch!).filter(item => item.group === 'T7C').at(-1)!
+  assert.equal(sameFault.delayed,true)
+  assert.equal(sameFault.transfer,false)
   r.watch!.current.events.splice(8,1)
   await assert.rejects(encode({...g,region:r}))
 })

@@ -13,7 +13,7 @@ const entry = z.strictObject({
 export type Entry = z.infer<typeof entry>
 const journal = z.array(entry).max(steps.length)
 const run = z.strictObject({
-  scenario:z.enum(['watch','drill']), started:time, beganAt:time, previousAt:time.optional(),
+  scenario:z.enum(['watch','drill']), started:time, beganAt:time, previousAt:time.optional(), repeated:z.boolean().optional(),
   plan:planRecord, line:testRecord, events:journal,
   draft:z.string().max(80), notice:z.string().max(260),
   guided:z.boolean(), missed:z.boolean(), identified:z.boolean(),

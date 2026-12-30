@@ -1,8 +1,9 @@
 import { z } from 'zod'
 import { assignments, type Scenario } from './watchContent.ts'
 
+const decision = z.boolean().nullable()
 export const planRecord = z.strictObject({
-  isolated:z.boolean(), fuse:z.boolean(), clear:z.boolean(), access:z.boolean(),
+  isolated:decision, fuse:decision, clear:decision, access:decision,
   amps:z.literal([0,1,2,3]), minutes:z.literal([1,2,5]),
 })
 export type Plan = z.infer<typeof planRecord>

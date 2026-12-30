@@ -12,11 +12,19 @@ const plan = computed(() => props.shift.plan)
 const line = computed(() => props.shift.line)
 const labels = {installed:'Installed system',near:'Dummy load at bridge',far:'Dummy load beyond feeder'}
 const choices = {
-  isolated:'Disconnect and quarantine the swollen spare',
-  fuse:'Remove the bypass and fit the specified 5 A fuse',
-  clear:'Use the surveyed mast site clear of power lines',
-  access:'Close the public path inside the exclusion area',
-}
+  isolated:{title:'Spare battery',options:[
+    [false,'Keep the spare connected for backup'],[true,'Disconnect and quarantine the swollen spare'],
+  ]},
+  fuse:{title:'Fuse holder',options:[
+    [true,'Remove the bypass and fit the specified 5 A fuse'],[false,'Leave the bypass for the low-power test'],
+  ]},
+  clear:{title:'Mast site',options:[
+    [true,'Use the surveyed mast site clear of power lines'],[false,'Keep the proposed site and brace the mast'],
+  ]},
+  access:{title:'Public path',options:[
+    [false,'Leave the path open with a warning sign'],[true,'Close the public path inside the exclusion area'],
+  ]},
+} as const
 function change(plan:Partial<Plan>) {
   emit('act',{plan})
 }
@@ -35,9 +43,12 @@ function value(e:Event) {
         <span>12 V DC · {{ job.load }} W load · 5 A fuse specified</span>
         <span>Surveyed site · restrict access · maximum {{ job.limit }}% transmit time per 10 min</span>
       </div>
-      <label v-for="(label,key) in choices" :key="key">
-        <input type="checkbox" :checked="plan[key]" @change="change({[key]:!plan[key]})">{{ label }}
-      </label>
+      <fieldset v-for="(choice,key) in choices" :key="key">
+        <legend>{{ choice.title }}</legend>
+        <label v-for="[safe,label] in choice.options" :key="label">
+          <input type="radio" :name="key" :checked="plan[key]===safe" @change="change({[key]:safe})">{{ label }}
+        </label>
+      </fieldset>
       <div class="actions">
         <label>Expected current
           <select :value="plan.amps" @change="change({amps:value($event) as Plan['amps']})">
@@ -86,7 +97,8 @@ function value(e:Event) {
 <style scoped>
 .plate { display:grid; gap:6px; padding:16px; background:#0c1a20; color:var(--green); font:15px/1.5 var(--mono); border:1px solid #375563; border-radius:8px }
 label { display:flex; gap:10px; align-items:center; flex-wrap:wrap }
-input { accent-color:var(--gold); width:22px; height:22px; margin:0 }
+fieldset label { flex-wrap:nowrap; min-height:44px; cursor:pointer }
+input { flex:none; accent-color:var(--gold); width:22px; height:22px; margin:0 }
 fieldset { border:1px solid var(--line); min-width:0 }
 .row { flex-wrap:wrap }
 </style>
