@@ -1,21 +1,12 @@
 import assert from 'node:assert/strict'
-import { pendingReceipt } from './checkpoints.ts'
+import { pendingReceipt, complete, field, finish } from './checkpoints.ts'
 import { test } from 'node:test'
 import { decode, encode, maxBytes } from '../src/save.ts'
-import { dispatch, type Operation } from '../src/traffic.ts'
+import { dispatch } from '../src/traffic.ts'
 import { journey, type Step } from '../src/echoes.ts'
 import type { Region } from '../src/region.ts'
 
-const complete = (r:Region) => ([
-  {request:'seeds',op:'ack'},{request:'seeds',op:'write',text:'SEND FOUR KEEP TWO FOR MILL'},
-  {request:'seeds',op:'record'},{tune:{khz:146520,offset:0}},'wait',
-  {request:'seeds',op:'send'},{request:'seeds',op:'ack'},
-] as Operation[]).reduce(dispatch,r)
 const run = (r:Region,...steps:Step[]) => steps.reduce(journey,r)
-const field:Step[] = ['visit','ledger','kit','measure','battery','measure',{baud:1200},'decode']
-const finish:Step[] = ['file','copy',
-  {claim:'storm',links:['copy.e07','clue.e09']},{claim:'recovery',links:['clue.e08','clue.e06']},
-  'next',{khz:436510},'listen','next','next','next','next','next','next',{khz:436490},'listen','return']
 
 test('a player finishes traffic then recovers and compares records across interruptions',async () => {
   const g = pendingReceipt()

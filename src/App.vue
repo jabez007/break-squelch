@@ -7,6 +7,13 @@ import {
 import { newGame, play, objectives, mentor, type Command } from './game.ts'
 import { useProgress } from './progress.ts'
 import { useOffline } from './offline.ts'
+import { standWatch } from './watch.ts'
+import { consultReference } from './technician/readiness.ts'
+import type { Group } from './technician/references.ts'
+import OperatingPlan from './technician/OperatingPlan.vue'
+import Checkpoint from './technician/Checkpoint.vue'
+import { journey } from './echoes.ts'
+import PracticeExam from './technician/PracticeExam.vue'
 import SavePanel from './SavePanel.vue'
 import BasinMap from './BasinMap.vue'
 import BenchPanel from './BenchPanel.vue'
@@ -27,6 +34,7 @@ const { game, ready, status, warning, replace, replaceConfirmed } = useProgress(
 const { offline, install } = useOffline()
 const production = import.meta.env.PROD
 const dialog = ref<HTMLDialogElement>()
+const panelTitle = ref<HTMLElement>()
 const mission = ref<HTMLElement>()
 const panel = ref('')
 const account = computed(() => game.value.evidence.find(e => e.id === 'clue.e01'))
@@ -49,11 +57,27 @@ async function beginRegion() {
 function open(title: string) {
   if (title === 'Field manual') {
     const r = game.value.region
-    if (r) regional(dispatch(r,'manual'))
+    if (r?.watch?.open) regional(standWatch(r,'hint',Date.now()))
+    else if (r) regional(dispatch(r,'manual'))
     else act('manual')
   }
   panel.value = title
-  dialog.value?.showModal()
+  if (dialog.value?.open) void nextTick(() => panelTitle.value?.focus())
+  else dialog.value?.showModal()
+}
+function consult(group:Group) {
+  replace(consultReference(game.value,group,Date.now()))
+}
+async function practiceAt(place:'bench'|'radio'|'archive'|'watch') {
+  const r = game.value.region!
+  const station = standWatch(r,'leave',Date.now())
+  const next = place === 'watch' ? standWatch(station,'start',Date.now())
+    : place === 'archive' ? journey(station,'open')
+    : dispatch(station,place === 'bench' ? 'workbench' : 'radio')
+  dialog.value?.close()
+  regional(next)
+  await nextTick()
+  document.querySelector<HTMLElement>('main [tabindex="-1"]')?.focus()
 }
 async function act(command: Command) {
   const control = document.activeElement
@@ -93,7 +117,7 @@ async function restore(next = newGame()) {
     </div>
   </header>
   <p v-if="warning" role="alert" class="wrap feedback">{{ warning }}</p>
-  <RegionalPanel v-if="game.region" :region="game.region" @change="regional" @map="open('Basin map')">
+  <RegionalPanel v-if="game.region" :region="game.region" @change="regional" @map="open('Basin map')" @checkpoint="open('Technician checkpoint')">
     <section class="mission first-call">
       <div class="eyebrow">{{ localTime(game.minute) }}</div>
       <h2>First Contact</h2>
@@ -175,9 +199,9 @@ async function restore(next = newGame()) {
     <button v-if="offline.startsWith('Retry')" @click="install">{{ offline }}</button>
     <span v-else role="status">{{ offline }}</span>
   </footer>
-  <dialog ref="dialog" @close="panel = ''" aria-labelledby="panel-title">
+  <dialog ref="dialog" @close="!dialog?.open && (panel = '')" aria-labelledby="panel-title">
     <div class="row">
-      <h2 id="panel-title">{{ panel }}</h2>
+      <h2 id="panel-title" ref="panelTitle" tabindex="-1">{{ panel }}</h2>
       <button aria-label="Close" @click="dialog?.close()"><X /></button>
     </div>
     <template v-if="panel === 'Handwritten log'">
@@ -200,7 +224,12 @@ async function restore(next = newGame()) {
     </template>
     <BasinMap v-else-if="panel === 'Basin map'" :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
     <template v-else-if="panel === 'Field manual'">
-      <template v-if="game.region?.echo && game.region.echo.view !== 'closed'">
+      <template v-if="game.region?.watch?.open">
+        <h3>Standing Watch · guided</h3>
+        <p>{{ game.region.watch.current.notice }}</p>
+        <p>Yield to existing traffic. Listen again after a channel change. Nia and Rowan keep separate watches. Give priority traffic precedence and confirm delivery before releasing the channel.</p>
+      </template>
+      <template v-else-if="game.region?.echo && game.region.echo.view !== 'closed'">
         <h3>Field notebook</h3>
         <p>Inspect the ledger at Bellweather and Ev's storm log at Northlight. A copy and its original count as one source. D0 marks the first local disruption. The station clock records when you found each item.</p>
         <p>Use the receiver controls for a hint on a specific task. Taking a hint marks that task as guided. You can repeat either recording and revisit both sites.</p>
@@ -232,6 +261,12 @@ async function restore(next = newGame()) {
       <p>In the US, 146.520 MHz is the national 2 meter FM simplex calling frequency. The station names are fictional. This game never transmits.</p>
     </template>
     <template v-else-if="panel === 'Logbook'">
+      <template v-if="game.region?.watch">
+        <h3>Standing Watch · station log</h3>
+        <p v-for="e in game.region.watch.first ?? game.region.watch.current.events" :key="e.duty">
+          <span class="mono">{{ localTime(e.minute) }} {{ e.khz ? e.khz+' kHz' : '' }}</span><br>{{ e.note }}
+        </p>
+      </template>
       <template v-if="game.region">
         <InvestigationJournal v-if="game.region.echo" :echo="game.region.echo" />
         <TrafficLog v-if="game.region.completedAt" :region="game.region" />
@@ -264,13 +299,20 @@ async function restore(next = newGame()) {
         <br>{{ entry.note }}
       </p>
     </template>
+    <Checkpoint v-else-if="panel === 'Technician checkpoint'" :game="game" @consult="consult"
+      @plan="open('US operating plan')" @practice="practiceAt" @exam="open('Element 2')" />
+    <OperatingPlan v-else-if="panel === 'US operating plan'" :record="game.plans ?? {}"
+      @back="open('Technician checkpoint')" @change="replace({...game,plans:$event})" />
+    <PracticeExam v-else-if="panel === 'Element 2'" :exam="game.exam" @consult="consult" @change="replace({...game,exam:$event})" />
     <template v-else-if="panel === 'Settings'">
+      <button @click="open('Technician checkpoint')">Technician checkpoint</button>
+      <button @click="open('Element 2')">{{ game.exam ? 'Practice exam · resume or review' : 'Practice exam · optional' }}</button>
       <SavePanel :game="game" @restore="restore" />
       <p>Break-Squelch is a simulation. No radio signals leave your device.</p>
       <p v-if="production"><a href="./licenses.txt" target="_blank" rel="noopener">Third-party notices</a></p>
-      <button @click="panel = 'Restart mission?'"><RotateCcw /> Restart mission</button>
+      <button @click="open('Restart mission?')"><RotateCcw /> Restart mission</button>
     </template>
-    <template v-else>
+    <template v-else-if="panel === 'Restart mission?'">
       <p>This will replace all progress and start First Contact again.</p>
       <button @click="restore()">Restart from the beginning</button>
     </template>

@@ -4,6 +4,8 @@ import { Check, Map, MapPin, RadioTower, Truck, Wrench } from '@lucide/vue'
 import { online, type Region } from './region.ts'
 import { dispatch, stationStatus, type Operation } from './traffic.ts'
 import { frequencies, stations, type RequestId } from './trafficContent.ts'
+import WatchPanel from './WatchPanel.vue'
+import { standWatch } from './watch.ts'
 import EchoPanel from './EchoPanel.vue'
 import { exchangeTime } from './echoRecord.ts'
 import { journey, type Step } from './echoes.ts'
@@ -16,7 +18,7 @@ import ControllerPanel from './ControllerPanel.vue'
 import RegionalRadio from './RegionalRadio.vue'
 
 const props = defineProps<{ region:Region }>()
-const emit = defineEmits<{ change:[next:Region], map:[] }>()
+const emit = defineEmits<{ change:[next:Region], map:[], checkpoint:[] }>()
 const title = ref<HTMLElement>()
 const notes = ref<HTMLElement>()
 const desk = ref<InstanceType<typeof TrafficPanel>>()
@@ -38,6 +40,15 @@ function jump(element?:HTMLElement) {
   element?.focus()
   element?.scrollIntoView({block:'start'})
 }
+async function watchChange(r:Region) {
+  const moved = r.watch?.open !== props.region.watch?.open
+  emit('change',r)
+  if (!moved) return
+  await nextTick()
+  if (r.watch?.open) document.querySelector<HTMLElement>('.watch h1')?.focus()
+  else title.value?.focus()
+}
+
 async function investigate(step:Step) {
   emit('change',journey(props.region,step))
   await nextTick()
@@ -63,7 +74,8 @@ async function act(action:Operation) {
 </script>
 
 <template>
-  <EchoPanel v-if="region.echo && region.echo.view !== 'closed'" :echo="region.echo" :minute="region.minute" @act="investigate" />
+  <WatchPanel v-if="region.watch?.open" :region="region" @change="watchChange" @checkpoint="emit('checkpoint')" />
+  <EchoPanel v-else-if="region.echo && region.echo.view !== 'closed'" :echo="region.echo" :minute="region.minute" @act="investigate" />
   <main v-else class="wrap regional">
     <article>
       <section class="station-bar">
@@ -77,6 +89,10 @@ async function act(action:Operation) {
           <button v-if="region.completedAt && region.view === 'radio'" class="primary" @click="desk?.focus()">
             <RadioTower /> Traffic desk
           </button>
+          <button v-if="home && region.echo?.completedAt" class="primary" @click="watchChange(standWatch(region,'start',Date.now()))">
+            {{ region.watch ? 'Reopen Standing Watch' : 'Standing Watch' }}
+          </button>
+          <button v-if="home && region.echo?.completedAt" @click="emit('checkpoint')">Technician checkpoint</button>
           <button v-if="home && exchangeTime(region)" @click="investigate('open')">
             <Map /> {{ region.echo ? 'Reopen investigation' : 'Talk to Ev · Echoes of Yesterday' }}
           </button>
