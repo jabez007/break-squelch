@@ -92,6 +92,9 @@ function shopPractice(book:Toolkit):Observation[] {
       const s = t[variant]
       if (!s) continue
       const role = variant==='field' ? 'Field work' : 'Teaching'
+      const first = s.firstIndependent
+      if (first) rows.push({group,note:role+' · '+title+' · first independent attempt · '+localTime(first.minute),
+        support:'independent',transfer:first.transfer,delayed:first.delayed})
       rows.push({group,note:role+' · '+title+' · '+localTime(s.minute),
         support:s.support,transfer:s.transfer,delayed:s.delayed})
     }

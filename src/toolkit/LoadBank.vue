@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import { indicator, loadBank, probe, transient, type Layout, type Mode, type Socket } from './instruments.ts'
 
 const props = defineProps<{teach:boolean}>()
@@ -9,6 +9,7 @@ const layout = ref<Layout>(props.teach ? 'parallel' : 'series')
 const voltage = ref(6)
 const second = ref(200)
 const on = ref(true)
+const supply = ref<HTMLButtonElement>()
 const mode = ref<Mode>('V')
 const socket = ref<Socket>('R1')
 const traced = ref(false)
@@ -38,11 +39,13 @@ function reject(reason:string) {
   notice.value = reason
   emit('miss')
 }
-function replace(part:string) {
+async function replace(part:string) {
   if (!traced.value || part!==fault) return reject('The spare stays in its tray. Find the open with an isolated resistance measurement.')
   repaired.value = true
   reading.value = ''
   notice.value = part+' replaced. Restore power and measure the total current.'
+  await nextTick()
+  supply.value?.focus()
 }
 function file() {
   if (!retested.value) return reject('Retest the repaired circuit at the current link with the supply connected.')
@@ -57,7 +60,7 @@ function file() {
   <div class="paper">
     <p v-if="teach">Ben Calderon · “I tried the same pair in parallel branches. One branch still works. How do I find the bad part?”</p>
     <p v-else>Tomas Reed · “Quarry Exchange has a tray of parts marked tested. Nobody wrote down the readings. This series load bank went dead. Find the open before we spend a spare.”</p>
-    <p>Job drawing · 6 V DC, R1 100 Ω and R2 200 Ω in {{ teach?'parallel':'series' }}. Replace the open, retest total current and record total power.</p>
+    <p>Job drawing · 6 V DC, R1 100 Ω and R2 200 Ω in {{ teach?'parallel':'series' }}. Both resistors are rated for 1 W. Replace the open, retest total current and record total power.</p>
   </div>
   <div class="display">
     <svg viewBox="0 0 350 122" role="img" :aria-label="'Resistors in '+layout+' with a series current link and '+(on?'closed':'open')+' switch'">
@@ -84,7 +87,7 @@ function file() {
   </div>
   <p>Predict the current before testing. The fixture isolates each resistor for Ω and switches meter jacks automatically. Controls switch loads with power interrupted.</p>
   <div class="actions">
-    <button @click="on=!on">{{ on?'Disconnect':'Connect' }} supply</button>
+    <button ref="supply" @click="on=!on">{{ on?'Disconnect':'Connect' }} supply</button>
     <button class="primary" @click="measure">Measure</button>
     <template v-if="!repaired">
       <button v-for="p in ['R1','R2']" :key="p" :disabled="on" @click="replace(p)">Replace {{ p }}</button>
@@ -95,7 +98,7 @@ function file() {
   <p role="status" class="feedback">{{ notice }}</p>
   <details>
     <summary>Try a switching experiment</summary>
-    <p>Apply a 6 V step to a resistor in series with either a discharged 100 µF capacitor or an unenergized 100 mH coil. Predict which reading will rise more slowly if you double the resistance.</p>
+    <p>Apply a 6 V step to a resistor in series with either a discharged 100 µF capacitor or an unenergized 100 mH coil. If you double the resistance, which reading takes longer to reach 90% of its own final value?</p>
     <div class="controls">
       <label>Series resistance <select v-model="resistance"><option v-for="r in [100,200]" :key="r" :value="r">{{ r }} Ω</option></select></label>
       <label>Elapsed time <select v-model="ms"><option v-for="t in [0,1,5,10,20,100]" :key="t" :value="t">{{ t }} ms</option></select></label>

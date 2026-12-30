@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { supportLabels } from '../learning.ts'
 import { references } from './references.ts'
 import { defaults, occupied, planResult, plans, reason, tryPlan, type Case, type Planning } from './privileges.ts'
 
 const props = defineProps<{record:Planning}>()
-const emit = defineEmits<{change:[record:Planning],back:[]}>()
+const emit = defineEmits<{change:[record:Planning],back:[],references:[]}>()
 const id = ref<Case>('phone')
 const settings = ref({...props.record.phone?.attempt ?? defaults})
 const span = computed(() => occupied(settings.value))
 const support = computed(() => planResult(props.record,id.value))
 const message = ref('')
+watch(()=>props.record[id.value]?.guided,visible=>{
+  if (visible) emit('references')
+},{immediate:true})
 function select(key:Case) {
   id.value = key
   settings.value = {...props.record[key]?.attempt ?? defaults}

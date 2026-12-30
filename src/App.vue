@@ -7,7 +7,7 @@ import {
 import { newGame, play, objectives, mentor, type Command } from './game.ts'
 import { useProgress } from './progress.ts'
 import { useOffline } from './offline.ts'
-import { openJob, leaveShop, work } from './toolkit/book.ts'
+import { openJob, leaveShop, work, guideJob } from './toolkit/book.ts'
 import { standWatch } from './watch.ts'
 import { consultReference, guideWatch } from './technician/readiness.ts'
 import type { Group } from './technician/references.ts'
@@ -61,13 +61,17 @@ function open(title: string) {
     if (!r) act('manual')
     else if (r.watch?.open) regional(standWatch(r,'hint',Date.now()))
     else {
-      const next = r.toolkit?.active ? work(r,'hint',Date.now()) : dispatch(r,'manual')
-      regional(guideWatch(next))
+      const next = dispatch(r,'manual')
+      regional(guideWatch(work(next,'hint',Date.now())))
     }
   }
   panel.value = title
   if (dialog.value?.open) void nextTick(() => panelTitle.value?.focus())
   else dialog.value?.showModal()
+}
+function planReferences() {
+  const r = game.value.region
+  if (r?.toolkit) regional(guideJob(r,['T1B','T1F'],Date.now()))
 }
 function consult(group:Group) {
   replace(consultReference(game.value,group,Date.now()))
@@ -247,7 +251,7 @@ async function restore(next = newGame()) {
         <p>Use the receiver controls for a hint on a specific task. Taking a hint marks that task as guided. You can repeat either recording and revisit both sites.</p>
       </template>
       <template v-else-if="game.region">
-        <p class="feedback">The practice record counts this manual as guidance for unfinished regional tasks and accepted requests.</p>
+        <p class="feedback">The practice record counts this manual as guidance for unfinished regional tasks, accepted requests and any paused watch duty.</p>
         <template v-if="game.region.completedAt">
           <h3>Passing traffic</h3>
           <p>Copy the words in order and compare the word count. Check the addressee and listen before calling. Ask for a repeat if any words are unclear. Wait for the recipient to confirm the copy. If they send a reply, carry it back to the originator.</p>
@@ -314,7 +318,7 @@ async function restore(next = newGame()) {
     <Checkpoint v-else-if="panel === 'Technician checkpoint'" :game="game" @consult="consult"
       @plan="open('US operating plan')" @practice="practiceAt" @toolkit="toolkitAt" @exam="open('Element 2')" />
     <OperatingPlan v-else-if="panel === 'US operating plan'" :record="game.plans ?? {}"
-      @back="open('Technician checkpoint')" @change="replace({...game,plans:$event})" />
+      @back="open('Technician checkpoint')" @references="planReferences" @change="replace({...game,plans:$event})" />
     <PracticeExam v-else-if="panel === 'Element 2'" :exam="game.exam" @consult="consult" @change="replace({...game,exam:$event})" />
     <template v-else-if="panel === 'Settings'">
       <button @click="open('Technician checkpoint')">Technician checkpoint</button>

@@ -110,3 +110,39 @@ test('the full book is bounded, rejects invalid activity keys and leaves canonic
   await assert.rejects(encode({...g,region:{...r,toolkit:{...toolkit!,active:'other'}}}))
   await assert.rejects(encode({...g,region:{...r,watch:undefined}}))
 })
+
+test('quick repeats keep assistance until a fresh attempt starts a day later', () => {
+  for (const help of ['hint','miss'] as const) {
+    const support = help==='hint' ? 'guided' : 'feedback'
+    let r = fileResult(work(openJob(afterWatch().region,'meters',10),help,11),12)
+    r = fileResult(openJob(r,'meters',13),14)
+    r = fileResult(openJob(r,'meters',day+11),day+15)
+    assert.equal(r.toolkit!.log.meters.field!.support,support)
+    assert.ok(recommend(r.toolkit!,day+15).includes('meters'))
+    r = fileResult(openJob(r,'meters',day+16),day+17)
+    r = fileResult(openJob(r,'meters',2*day+17),2*day+18)
+    assert.equal(r.toolkit!.log.meters.field!.support,'independent')
+    assert.ok(r.toolkit!.log.meters.field!.delayed)
+  }
+})
+
+test('a later slip stays visible alongside the original independent transfer',async () => {
+  const g = afterWatch()
+  let r = g.region
+  for (const at of [1,2,day+2]) r = fileResult(openJob(r,'meters',at),at)
+  r = fileResult(work(openJob(r,'meters',2*day+3),'miss',2*day+4),2*day+5)
+  const restored = await decode(await encode({...g,region:r}))
+  const rows = observations(restored).filter(row=>row.note.includes('Teaching · Check probe placement'))
+  assert.ok(rows.some(row=>row.support==='independent' && row.transfer))
+  assert.ok(rows.some(row=>row.support==='feedback' && !row.transfer))
+  assert.ok(recommend(r.toolkit!,2*day+6).includes('meters'))
+})
+
+test('a group note guides the other unfinished jobs in its group only', () => {
+  let r = afterWatch().region
+  for (const id of ['service','meters','bank']) r = openJob(r,id,10)
+  const log = work(r,'hint',11).toolkit!.log
+  assert.equal(log.bank.help,'guided')
+  assert.equal(log.meters.help,'guided')
+  assert.equal(log.service.help,undefined)
+})

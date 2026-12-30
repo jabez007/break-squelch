@@ -5,7 +5,7 @@ import { online, type Region } from './region.ts'
 import { dispatch, stationStatus, type Operation } from './traffic.ts'
 import { frequencies, stations, type RequestId } from './trafficContent.ts'
 import Toolkit from './toolkit/Toolkit.vue'
-import { signed, openJob } from './toolkit/book.ts'
+import { signed, openShop } from './toolkit/book.ts'
 import WatchPanel from './WatchPanel.vue'
 import { standWatch } from './watch.ts'
 import EchoPanel from './EchoPanel.vue'
@@ -104,7 +104,7 @@ async function act(action:Operation) {
           <button v-if="home && region.echo?.completedAt" class="primary" @click="watchChange(standWatch(region,'start',Date.now()))">
             {{ region.watch ? 'Reopen Standing Watch' : 'Standing Watch' }}
           </button>
-          <button v-if="home && signed(region)" class="primary" @click="shopChange(openJob(region,'bank',Date.now()))"><Wrench /> Operator’s toolkit</button>
+          <button v-if="home && signed(region)" class="primary" @click="shopChange(openShop(region))"><Wrench /> Operator’s toolkit</button>
           <button v-if="home && region.echo?.completedAt" @click="emit('checkpoint')">Technician checkpoint</button>
           <button v-if="home && exchangeTime(region)" @click="investigate('open')">
             <Map /> {{ region.echo ? 'Reopen investigation' : 'Talk to Ev · Echoes of Yesterday' }}

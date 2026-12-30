@@ -1,4 +1,9 @@
-import { test, expect } from '@playwright/test'
+import { readFile } from 'node:fs/promises'
+import { decode } from '../src/save.ts'
+import { fileResult, openJob, leaveShop } from '../src/toolkit/book.ts'
+import { dispatch } from '../src/traffic.ts'
+import { cards } from '../src/toolkit/cards.ts'
+import { test, expect, type Page } from '@playwright/test'
 import { saveFile } from './checkpoints.ts'
 import { afterWatch } from './signed.ts'
 
@@ -20,6 +25,8 @@ test('Quarry repairs, analyzer, receiver and mentoring survive offline practice 
   await page.locator('input[type=file]').setInputFiles(await saveFile(afterWatch()))
   await click('Replace progress')
   await button('Operator’s toolkit').press('Enter')
+  await expect(page.getByRole('heading',{name:'Workshop desk'})).toBeFocused()
+  await button('Quarry · Restore the load bank').press('Enter')
   await expect(page.getByRole('heading',{name:/Restore the load bank/})).toBeFocused()
   await expect(page.getByText(/Tomas Reed/).first()).toBeVisible()
   await fits()
@@ -29,7 +36,9 @@ test('Quarry repairs, analyzer, receiver and mentoring survive offline practice 
   await expect(page.getByText(/Isolate the supply/)).toBeVisible()
   await click('Disconnect supply','Measure')
   await expect(page.getByText(/OL · open/)).toBeVisible()
-  await click('Replace R2','Connect supply')
+  await button('Replace R2').press('Enter')
+  await expect(button('Connect supply')).toBeFocused()
+  await click('Connect supply')
   await choose('Meter function','mA')
   await choose('Probe points','link')
   await click('Measure')
@@ -80,7 +89,6 @@ test('Quarry repairs, analyzer, receiver and mentoring survive offline practice 
 
 test('Teach the alternate repairs and assign the recorded digital traffic',async ({page})=>{
   const g = afterWatch()
-  const {openJob,fileResult} = await import('../src/toolkit/book.ts')
   for (const id of ['bank','sweep','filter']) g.region = fileResult(openJob(g.region,id,1),2)
   const click = async (...names:string[])=>{
     for (const name of names) await page.getByRole('button',{name,exact:true}).click()
@@ -124,4 +132,69 @@ test('Teach the alternate repairs and assign the recorded digital traffic',async
   await set('Identify an analog','NTSC')
   await click('Use APRS reports')
   await expect(page.getByText(/Filed · Independent/)).toBeVisible()
+})
+
+async function restore(page:Page,g:ReturnType<typeof afterWatch>) {
+  await page.goto('./')
+  await page.getByRole('button',{name:'Settings'}).click()
+  await page.locator('input[type=file]').setInputFiles(await saveFile(g))
+  await page.getByRole('button',{name:'Replace progress'}).click()
+}
+
+async function exported(page:Page) {
+  await page.getByRole('button',{name:'Settings'}).click()
+  const download = page.waitForEvent('download')
+  await page.getByRole('button',{name:'Export save'}).click()
+  const file = await (await download).path()
+  return (await decode(await readFile(file,'utf8'))).region!
+}
+
+test('the filed page withholds the teaching explanation until both contexts are done',async ({page})=>{
+  const g = afterWatch()
+  g.region = openJob(g.region,'service',1)
+  await restore(page,g)
+  const click = (name:string)=>page.getByRole('button',{name}).click()
+  await click('Offer a skills clinic')
+  await expect(page.getByRole('button',{name:'Help a trainee'})).toBeVisible()
+  const note = page.getByText(cards.service.why)
+  await expect(note).toHaveCount(0)
+  await click('Help a trainee')
+  await click('Keep daily orders off amateur bands')
+  await expect(note).toBeVisible()
+})
+
+test('browsing the toolkit leaves filed load bank work and its retrieval clock untouched',async ({page})=>{
+  const g = afterWatch()
+  for (const at of [1,2]) g.region = fileResult(openJob(g.region,'bank',at),at)
+  g.region = leaveShop(g.region)
+  await restore(page,g)
+  await page.getByRole('button',{name:'Operator’s toolkit'}).click()
+  await page.getByRole('button',{name:'Take request'}).click()
+  const r = await exported(page)
+  expect(r.toolkit!.log.bank).toEqual(g.region.toolkit!.log.bank)
+})
+
+test('the field manual guides accepted traffic and the open toolkit job together',async ({page})=>{
+  const g = afterWatch()
+  g.region = openJob(dispatch(g.region,{request:'landing',op:'accept'}),'meters',1)
+  await restore(page,g)
+  await page.getByRole('button',{name:'Field manual'}).click()
+  await page.getByRole('button',{name:'Close'}).click()
+  const r = await exported(page)
+  expect(r.traffic!.landing.guided).toBe(true)
+  expect(r.traffic!.seeds).toEqual(g.region.traffic!.seeds)
+  expect(r.toolkit!.log.meters.help).toBe('guided')
+})
+
+test('the plan hint guides both displayed reference groups and leaves unrelated jobs alone',async ({page})=>{
+  const g = afterWatch()
+  for (const id of ['allocation','legal-id','meters']) g.region = openJob(g.region,id,1)
+  await restore(page,g)
+  for (const name of ['Technician checkpoint','US operating plan','Plan hint','Close']) {
+    await page.getByRole('button',{name}).click()
+  }
+  const {log} = (await exported(page)).toolkit!
+  expect(log.allocation.help).toBe('guided')
+  expect(log['legal-id'].help).toBe('guided')
+  expect(log.meters.help).toBeUndefined()
 })

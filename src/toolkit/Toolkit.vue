@@ -52,8 +52,12 @@ function file() {
           <span class="eyebrow"><Wrench /> Northlight · Operator’s toolkit</span>
           <button @click="emit('change',leaveShop(region))">Back to station</button>
         </div>
-        <h1 ref="heading" tabindex="-1">{{ task.title }}</h1>
-        <template v-if="track.started!==undefined">
+        <h1 ref="heading" tabindex="-1">{{ task?.title ?? 'Workshop desk' }}</h1>
+        <div v-if="id==='shop'" class="paper">
+          <p>Tomas Reed · “Quarry Exchange has a load bank that went quiet. Can you find the open and write down a test that Ben can repeat?”</p>
+          <p>Choose a workshop loan or take a request on the club duty sheet. You can leave any job and come back to it.</p>
+        </div>
+        <template v-else-if="track.started!==undefined">
           <div class="row">
             <span class="mono">{{ teaching?'Teach a trainee':'Field work' }} · {{ task.group }}</span>
             <div class="actions">
@@ -80,7 +84,8 @@ function file() {
             <p v-else-if="id==='filter'">{{ teaching?'USB speech · adjacent carrier rejected':'FM data · complete passband and verified checksum' }}</p>
             <p v-else>{{ cards[id][teaching?'field':'teach'][1] }}</p>
           </div>
-          <p>{{ task.why }}</p>
+          <p v-if="track.teach">{{ task.why }}</p>
+          <p v-if="result.support!=='independent'" class="mono">To demonstrate this version independently, start it again at least 24 hours after filing.</p>
           <p v-if="!decision" class="mono">Each loan returns to its initial settings for the next operator. No parts leave the workshop.</p>
           <button class="primary" @click="take(id)">{{ teaching?'Help a trainee':'Repeat field work' }}</button>
         </template>
@@ -106,7 +111,7 @@ function file() {
         </label>
         <button @click="take(request)">Take request</button>
         <button @click="emit('checkpoint')">Technician checkpoint</button>
-        <p v-if="track.help">{{ references[task.group] }}</p>
+        <p v-if="track?.help==='guided'">{{ references[task.group] }}</p>
       </section>
     </aside>
   </main>

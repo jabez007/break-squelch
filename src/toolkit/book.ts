@@ -11,11 +11,14 @@ export const instruments = {
 } as const
 export const jobs:Record<string,{group:Group,title:string,why:string}> = {...instruments,...cards}
 const ids = Object.keys(jobs)
-const job = z.enum(ids)
+const screen = z.enum(['shop',...ids])
 const time = z.int().nonnegative()
-const result = z.strictObject({
-  at:time,minute:time,support:z.enum(['guided','feedback','independent']),
-  transfer:z.boolean(),delayed:z.boolean(),
+const demonstration = z.strictObject({
+  at:time,minute:time,transfer:z.boolean(),delayed:z.boolean(),
+})
+const result = demonstration.extend({
+  support:z.enum(['guided','feedback','independent']),
+  firstIndependent:demonstration.optional(),
 }).refine(s=>s.support==='independent' || !(s.transfer || s.delayed))
 const track = z.strictObject({
   next:z.enum(['field','teach']),field:result.optional(),teach:result.optional(),
@@ -23,7 +26,7 @@ const track = z.strictObject({
 }).refine(t=>t.next==='teach' ? !!t.field : t.field ? !!t.teach : !t.teach && t.started!==undefined)
   .refine(t=>t.started!==undefined || !t.help)
 export const toolkitRecord = z.strictObject({
-  active:job.optional(),log:z.record(z.string().refine(id=>ids.includes(id)),track),
+  active:screen.optional(),log:z.record(z.string().refine(id=>ids.includes(id)),track),
 })
 export type Toolkit = z.infer<typeof toolkitRecord>
 export type Track = z.infer<typeof track>
@@ -37,8 +40,10 @@ function available(r:Region) {
 export function validToolkit(r:Region) {
   const book = r.toolkit
   if (!book) return true
-  if (!signed(r) || (book.active && (!available(r) || !book.log[book.active]))) return false
-  return Object.values(book.log).every(t => [t.field,t.teach].every(s=>!s || s.minute<=r.minute))
+  if (!signed(r) || (book.active && !available(r))) return false
+  if (book.active && book.active!=='shop' && !book.log[book.active]) return false
+  return Object.values(book.log).every(t => [t.field,t.teach].every(s=>
+    !s || (s.minute<=r.minute && (!s.firstIndependent || s.firstIndependent.minute<=s.minute))))
 }
 
 export function latest(t:Track) {
@@ -63,6 +68,11 @@ export function leaveShop(r:Region):Region {
   return r.toolkit?.active ? {...r,toolkit:{log:r.toolkit.log}} : r
 }
 
+export function openShop(r:Region):Region {
+  if (!available(r)) return r
+  return {...r,toolkit:{active:'shop',log:r.toolkit?.log ?? {}}}
+}
+
 export function openJob(r:Region,id:string,at:number):Region {
   if (!available(r) || !ids.includes(id)) return r
   const t = r.toolkit?.log[id] ?? {next:'field'}
@@ -71,33 +81,57 @@ export function openJob(r:Region,id:string,at:number):Region {
 
 export function work(r:Region,action:'hint'|'miss',at:number):Region {
   const id = r.toolkit?.active
-  if (!id) return r
+  if (!id || id==='shop') return r
   const t = r.toolkit!.log[id]
-  if (t.started===undefined || t.help==='guided') return r
-  return update(r,id,{...t,started:Math.min(t.started,at),help:action==='hint' ? 'guided' : 'feedback'})
+  if (t.started===undefined) return r
+  if (action==='hint') return guideJob(r,jobs[id].group,at)
+  if (t.help==='guided') return r
+  return update(r,id,{...t,started:Math.min(t.started,at),help:'feedback'})
 }
 
-export function guideJob(r:Region,group:Group,at:number) {
+export function guideJob(r:Region,group:Group|Group[],at:number) {
   if (!r.toolkit) return r
+  const groups = typeof group==='string' ? [group] : group
   const log = {...r.toolkit.log}
   for (const [id,t] of Object.entries(log)) {
-    if (jobs[id].group===group && t.started!==undefined) {
+    if (groups.includes(jobs[id].group) && t.started!==undefined) {
       log[id] = {...t,started:Math.min(at,t.started),help:'guided'}
     }
   }
   return {...r,toolkit:{...r.toolkit,log}}
 }
 
-// Preserve one result per context. A retry cannot erase help by reopening the order.
+type Result = NonNullable<Track['field']>
+
+function firstIndependent(s?:Result) {
+  if (s?.firstIndependent) return s.firstIndependent
+  if (s?.support!=='independent') return
+  const {at,minute,transfer,delayed} = s
+  return {at,minute,transfer,delayed}
+}
+
+// Waiting with an open order cannot turn a quick retry into a fresh attempt.
+function retrySupport(t:Track,spaced:boolean) {
+  const last = t[t.next]
+  if (last && !spaced && last.support!=='independent') {
+    return last.support==='guided' || t.help==='guided' ? 'guided' : 'feedback'
+  }
+  return t.help ?? 'independent'
+}
+
 export function fileResult(r:Region,at:number):Region {
   const id = r.toolkit?.active
-  if (!id) return r
+  if (!id || id==='shop') return r
   const t = r.toolkit!.log[id]
   if (t.started===undefined) return r
   const previous = latest(t)
-  const transfer = !t.help && t.next==='teach' && !t.teach
-  const delayed = !t.help && !!previous && t.started>=previous.at+day
-  const result:Track['field'] = {support:t.help ?? 'independent',minute:r.minute,at,transfer,delayed}
+  const spaced = !!previous && t.started>=previous.at+day
+  const support = retrySupport(t,spaced)
+  const transfer = support==='independent' && t.next==='teach' && !t.teach
+  const delayed = support==='independent' && spaced
+  const result:Result = {support,minute:r.minute,at,transfer,delayed}
+  const first = firstIndependent(t[t.next])
+  if (first) result.firstIndependent = first
   const {field,teach} = t
   return update(r,id,t.next==='field' ? {field:result,teach,next:'teach'} : {field,teach:result,next:'field'})
 }
