@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { ready, resources, sheets } from '../src/toolkit/routing.ts'
 import { cards } from '../src/toolkit/cards.ts'
 import { groups } from '../src/technician/references.ts'
 import { openJob, fileResult, work, jobs, recommend, leaveShop } from '../src/toolkit/book.ts'
@@ -26,6 +27,27 @@ test('one original pair of decisions per matrix ID, with unique alternatives in 
       assert.notEqual(decision[1],decision[2])
     }
   }
+})
+
+test('duty sheets reject incomplete and transposed assignments in both contexts', () => {
+  for (const [key,sheet] of Object.entries(sheets)) {
+    assert.ok(cards[key])
+    for (const rows of [sheet.field,sheet.teach]) {
+      const correct = rows.map(row=>row[1])
+      assert.equal(new Set(resources(rows)).size,rows.length)
+      assert.ok(ready(rows,correct))
+      assert.ok(!ready(rows,correct.slice(1)))
+      assert.ok(!ready(rows,correct.reverse()))
+    }
+  }
+})
+
+test('a reference also marks a suspended order guided', () => {
+  const g = afterWatch()
+  const r = leaveShop(openJob(g.region,'digital',10))
+  const read = consultReference({...g,region:r},'T8D',11)
+  assert.equal(read.region?.toolkit?.active,undefined)
+  assert.equal(read.region?.toolkit?.log.digital.help,'guided')
 })
 
 test('opening is exposure, an incorrect choice or a hint survives leaving and restoring',async () => {

@@ -211,7 +211,7 @@ export const cards:Record<string,Card> = {
   },
   'public-service':{
     group:'T2C',title:'Triage net traffic',
-    why:'ARES volunteers follow net control and Part 97. An ordinary drill grants no waiver. Immediate safety needs with normal systems unavailable can justify essential emergency communication. Copy exactly and use phonetics.',
+    why:'ARES volunteers follow net control and Part 97. An ordinary drill grants no waiver. Immediate safety needs with normal systems unavailable can justify essential emergency communication. Follow net control, copy exactly and use phonetics. RACES requires civil defense registration.',
     field:['A practice net is interrupted by genuine distress.','Give distress priority','Complete routine check-ins first'],
     teach:['A place name is unclear in a relief message.','Request a phonetic fill','Substitute a likely name'],
   },
@@ -487,7 +487,7 @@ export const cards:Record<string,Card> = {
   },
   'satellite':{
     group:'T8B',title:'Coach a pass team',
-    why:'Low Earth orbit means short moving passes. Track from orbital data and location. Listen for beacon telemetry and spin fading. Match the published uplink mode and use minimum power. Downlink comes from space.',
+    why:'Low Earth orbit means short moving passes. Track from orbital data and location. Listen for beacon telemetry and spin fading. The uplink goes to the spacecraft. Doppler raises the approaching downlink. Match the published uplink mode and use minimum power. Downlink comes from space.',
     field:['A training pass shows a periodic fade despite correct Doppler.','Try changing polarization','Assume the orbit has stopped'],
     teach:['Your downlink is much stronger than the other users.','Reduce uplink power','Increase uplink power'],
   },
@@ -499,7 +499,7 @@ export const cards:Record<string,Card> = {
   },
   'digital':{
     group:'T8D',title:'Route data traffic',
-    why:'CW keys a carrier. PSK shifts phase. APRS shares positions via packets. Checks detect errors, retries request copies and forward correction adds redundancy. DMR carries voice, FT8 short timed exchanges, Broadband-Hamnet mesh data and NTSC analog video.',
+    why:'CW keys a carrier. PSK shifts phase. APRS shares positions via packets. Checks detect errors, retries request copies and forward correction adds redundancy. DMR carries voice, FT8 short timed exchanges, Broadband-Hamnet mesh data and NTSC analog video. ARQ requests retransmission. WSJT-X supports FT8 weak-signal contacts.',
     field:['A tracker needs to share positions.','Use APRS reports','Send a DMR voice call only'],
     teach:['A one-way link must recover some bit errors without retries.','Add forward error correction','Use a checksum alone'],
   },
@@ -559,7 +559,7 @@ export const cards:Record<string,Card> = {
   },
   'exposure':{
     group:'T0C',title:'Review a site card',
-    why:'Nonionizing RF can heat tissue. Evaluate frequency, power, gain, time and public access against applicable limits. No single wattage is safe everywhere.',
+    why:'Nonionizing RF can heat tissue. Evaluate frequency, power, gain, time and public access against applicable limits. Use uncontrolled limits for the general public. Duty is transmit time divided by the interval. No single wattage is safe everywhere.',
     field:['A digital mode doubles transmit time at equal on-air power.','Reevaluate average exposure','Keep the voice estimate'],
     teach:['A public path now crosses the exclusion area.','Stop until access and compliance are addressed','Post the old power reading'],
   },

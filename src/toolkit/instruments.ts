@@ -36,6 +36,11 @@ export function transient(part:'capacitor'|'coil',ohms:number,ms:number) {
   return Number((limit*(1-Math.exp(-ms/1000/tau))).toFixed(2))
 }
 
+// Protected 4 V trainer. Approximate the LED drop as 2 V and the NPN gain as 100.
+export function indicator(forward:boolean,baseMA:number,ohms:number) {
+  return forward ? Math.min(100*baseMA,2000/ohms) : 0
+}
+
 export type Aerial = 'whip'|'dipole'
 const ratio = (magnitude:number) => (1+magnitude)/(1-magnitude)
 

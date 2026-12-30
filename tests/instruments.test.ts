@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { loadBank, probe, transient, sweep, receive } from '../src/toolkit/instruments.ts'
+import { indicator, loadBank, probe, transient, sweep, receive } from '../src/toolkit/instruments.ts'
 
 test('a broken series element takes the supply drop, an open parallel leg leaves the other running', () => {
   const series = loadBank(6,200,'series','R2')
@@ -20,6 +20,14 @@ test('RC charging voltage and RL current reach about 63 percent in one time cons
   assert.equal(transient('capacitor',100,10),3.79)
   assert.equal(transient('coil',100,1),37.93)
   assert.ok(transient('capacitor',200,10)<3.79)
+})
+
+test('the LED driver needs forward polarity and base drive and cannot exceed load current', () => {
+  assert.equal(indicator(false,1,200),0)
+  assert.equal(indicator(true,0,200),0)
+  assert.equal(indicator(true,0.05,200),5)
+  assert.equal(indicator(true,1,200),10)
+  assert.equal(indicator(true,1,400),5)
 })
 
 test('the sweep separates a reactive load, cable masking and polarization loss', () => {

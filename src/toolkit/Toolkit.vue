@@ -4,6 +4,7 @@ import { Wrench, Radio, Antenna } from '@lucide/vue'
 import type { Region } from '../region.ts'
 import { supportLabels } from '../learning.ts'
 import { references } from '../technician/references.ts'
+import Decision from './Decision.vue'
 import { cards } from './cards.ts'
 import { jobs, openJob, leaveShop, fileResult, work, latest } from './book.ts'
 import LoadBank from './LoadBank.vue'
@@ -19,10 +20,6 @@ const track = computed(()=>book.value.log[id.value])
 const result = computed(()=>latest(track.value))
 const teaching = computed(()=>track.value.next==='teach')
 const decision = computed(()=>cards[id.value]?.[track.value.next])
-const choices = computed(()=>{
-  const [,a,b] = decision.value
-  return (a.length+id.value.length)%2 ? [b,a] : [a,b]
-})
 const heading = ref<HTMLElement>()
 const request = ref('service')
 const reset = ref(0)
@@ -68,14 +65,7 @@ function file() {
             {{ track.help==='guided' ? 'Guided practice.' : 'Check the method and try again. This attempt uses feedback.' }}
             {{ task.why }}
           </p>
-          <template v-if="decision">
-            <p class="mono">US training · NCVEC 2026 to 2030 · Part 97 applies. Basin emergency arrangements give no US operating privileges.</p>
-            <div class="paper">
-              <p>{{ teaching?'Ben needs a recommendation for his next shift.':'The club needs a decision for the duty sheet.' }}</p>
-              <p>{{ decision[0] }}</p>
-            </div>
-            <button v-for="choice in choices" :key="choice" @click="choice===decision[1] ? file() : miss()">{{ choice }}</button>
-          </template>
+          <Decision v-if="decision" :key="id+track.next" :id="id" :variant="track.next" @file="file" @miss="miss" />
           <component :is="instruments[id as keyof typeof instruments]" v-else :key="id+reset+track.next"
             :teach="teaching" @miss="miss" @file="file" />
         </template>

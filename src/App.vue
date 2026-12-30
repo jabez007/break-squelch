@@ -70,10 +70,11 @@ function open(title: string) {
 function consult(group:Group) {
   replace(consultReference(game.value,group,Date.now()))
 }
-async function toolkitAt(id:string) {
+async function toolkitAt(id:string,guided:boolean) {
   const station = standWatch(game.value.region!,'leave',Date.now())
   dialog.value?.close()
-  regional(openJob(station,id,Date.now()))
+  const job = openJob(station,id,Date.now())
+  regional(guided ? work(job,'hint',Date.now()) : job)
   await nextTick()
   document.querySelector<HTMLElement>('.shop h1')?.focus()
 }

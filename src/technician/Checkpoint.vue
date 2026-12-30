@@ -9,7 +9,7 @@ import { groups, references, type Group } from './references.ts'
 import { edition } from './exam.ts'
 
 const props = defineProps<{game:Game}>()
-const emit = defineEmits<{exam:[],toolkit:[id:string],consult:[group:Group],plan:[],practice:[place:'watch'|'bench'|'archive'|'radio']}>()
+const emit = defineEmits<{exam:[],toolkit:[id:string,guided:boolean],consult:[group:Group],plan:[],practice:[place:'watch'|'bench'|'archive'|'radio']}>()
 const log = computed(() => observations(props.game))
 const r = computed(() => props.game.region)
 const review = computed(() => r.value?.watch && dueAt(r.value.watch))
@@ -52,10 +52,10 @@ function choose(group:Group) {
   <p v-if="review" class="live">{{ Date.now() >= review ? 'A spaced drill is available.' : 'Try a spaced drill after '+new Date(review).toLocaleString()+'.' }} Take as long as you need.</p>
   <template v-if="unlocked">
     <h3>Toolkit practice</h3>
-    <p>{{ practice.length }} activities still need an independent example in both settings or are ready for another try after 24 hours. Reading a matching group while working marks that task guided.</p>
+    <p>{{ practice.length }} activities still need an independent example in both settings or are ready for another try after 24 hours. Opening a group marks unfinished tasks in that group guided, including tasks started here.</p>
     <p>Select a topic below to find a specific request. The bench and duty sheet stay open after the watch.</p>
     <div class="actions">
-      <button v-for="id in practice.slice(0,3)" :key="id" @click="emit('toolkit',id)">Try · {{ jobs[id].title }}</button>
+      <button v-for="id in practice.slice(0,3)" :key="id" @click="emit('toolkit',id,selected===jobs[id].group)">Try · {{ jobs[id].title }}</button>
     </div>
   </template>
   <h3>Evidence and field references</h3>
@@ -71,7 +71,7 @@ function choose(group:Group) {
     <template v-if="selected===g">
       <p>{{ references[g] }}</p>
       <div v-if="unlocked" class="actions">
-        <button v-for="id in practice.filter(id=>jobs[id].group===g)" :key="id" @click="emit('toolkit',id)">Practice · {{ jobs[id].title }}</button>
+        <button v-for="id in practice.filter(id=>jobs[id].group===g)" :key="id" @click="emit('toolkit',id,true)">Practice · {{ jobs[id].title }}</button>
       </div>
       <p v-for="(item,i) in log.filter(item => item.group===g)" :key="i">
         <strong class="live">{{ item.support ? supportLabels[item.support] : 'Exposure' }}{{ item.transfer ? ' · Transfer' : '' }}{{ item.delayed ? ' · Delayed retrieval' : '' }}</strong><br>

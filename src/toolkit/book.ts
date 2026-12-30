@@ -46,11 +46,13 @@ export function latest(t:Track) {
 }
 
 export function recommend(book:Toolkit,now:number) {
-  return ids.filter(id=>{
+  const pending = ids.filter(id=>{
     const t = book.log[id]
     return !t || t.started!==undefined || t.field?.support!=='independent'
       || t.teach?.support!=='independent' || now>=latest(t)!.at+day
   })
+  // Surface unfinished work and due repeats before untouched topics.
+  return pending.sort((a,b)=>Number(!!book.log[b])-Number(!!book.log[a]))
 }
 
 function update(r:Region,id:string,t:Track):Region {
@@ -76,8 +78,14 @@ export function work(r:Region,action:'hint'|'miss',at:number):Region {
 }
 
 export function guideJob(r:Region,group:Group,at:number) {
-  const id = r.toolkit?.active
-  return id && jobs[id].group===group ? work(r,'hint',at) : r
+  if (!r.toolkit) return r
+  const log = {...r.toolkit.log}
+  for (const [id,t] of Object.entries(log)) {
+    if (jobs[id].group===group && t.started!==undefined) {
+      log[id] = {...t,started:Math.min(at,t.started),help:'guided'}
+    }
+  }
+  return {...r,toolkit:{...r.toolkit,log}}
 }
 
 // Preserve one result per context. A retry cannot erase help by reopening the order.

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { loadBank, probe, transient, type Layout, type Mode, type Socket } from './instruments.ts'
+import { indicator, loadBank, probe, transient, type Layout, type Mode, type Socket } from './instruments.ts'
 
 const props = defineProps<{teach:boolean}>()
 const emit = defineEmits<{miss:[],file:[]}>()
@@ -20,6 +20,9 @@ const notice = ref('')
 const bank = computed(()=>loadBank(voltage.value,second.value,layout.value,repaired.value ? undefined : fault))
 const resistance = ref(100)
 const ms = ref(1)
+const forward = ref(false)
+const drive = ref(0.05)
+const limiter = ref(200)
 watch([layout,voltage,second,on],()=>{
   retested.value = false
   reading.value = ''
@@ -99,5 +102,16 @@ function file() {
     </div>
     <output>Capacitor {{ transient('capacitor',resistance,ms) }} V · Coil {{ transient('coil',resistance,ms) }} mA</output>
     <p>The capacitor voltage takes longer to rise as R × C increases. The coil current approaches a lower limit sooner as L ÷ R falls.</p>
+  </details>
+  <details>
+    <summary>Test the indicator driver</summary>
+    <p>Protected 4 V source, limiter, LED and NPN transistor in series. Can you get 10 mA through the LED? Reverse it and compare. Then change the control current.</p>
+    <div class="controls">
+      <label>LED cathode <select v-model="forward"><option :value="false">Toward positive</option><option :value="true">Toward transistor</option></select></label>
+      <label>Base current <select v-model="drive"><option v-for="n in [0,0.05,0.1,1]" :key="n" :value="n">{{ n }} mA</option></select></label>
+      <label>Limiter <select v-model="limiter"><option v-for="r in [200,400]" :key="r" :value="r">{{ r }} Ω</option></select></label>
+    </div>
+    <output>LED current · {{ indicator(forward,drive,limiter) }} mA</output>
+    <p>The transistor controls up to 100 times its base current. A forward LED drops about 2 V in this model. The resistor limits the remaining current.</p>
   </details>
 </template>
