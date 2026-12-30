@@ -38,6 +38,7 @@ const { game, ready, status, warning, replace, replaceConfirmed } = useProgress(
 const { offline, install } = useOffline()
 const production = import.meta.env.PROD
 const dialog = ref<HTMLDialogElement>()
+const stationPanel = ref<InstanceType<typeof RegionalPanel>>()
 const panelTitle = ref<HTMLElement>()
 const mission = ref<HTMLElement>()
 const place = computed(() => location(game.value))
@@ -134,6 +135,7 @@ async function practiceAt(place:'bench'|'radio'|'archive'|'watch') {
     : place === 'archive' ? journey(station,'open')
     : dispatch(station,place === 'bench' ? 'workbench' : 'radio')
   dialog.value?.close()
+  if (place === 'bench' || place === 'radio') stationPanel.value?.showInstrument()
   regional(next)
   await nextTick()
   document.querySelector<HTMLElement>('main [tabindex="-1"]')?.focus()
@@ -189,7 +191,7 @@ async function restore(next = newGame()) {
   <p v-if="unavailable" class="wrap feedback" role="status">Sound unavailable. All dialogue is captioned.</p>
   <Broadcast v-if="cue" :cue="cue" :audio="audio" @done="cue=undefined" />
   <p v-if="warning" role="alert" class="wrap feedback">{{ warning }}</p>
-  <RegionalPanel v-if="game.region" :region="game.region" @change="regional" @map="open('Basin map')" @checkpoint="open('Technician checkpoint')">
+  <RegionalPanel v-if="game.region" ref="stationPanel" v-slot="{room:atScene}" :region="game.region" @change="regional" @open="open" @checkpoint="open('Technician checkpoint')">
     <section class="mission first-call">
       <div class="eyebrow">{{ localTime(game.minute) }}</div>
       <h2>First Contact</h2>
@@ -199,7 +201,7 @@ async function restore(next = newGame()) {
         <button @click="revisitCall">Ask Rowan about the Silence</button>
       </template>
       <div v-if="game.region.site === 'Northlight'" class="actions">
-        <button @click="open('Handwritten log')"><Notebook /> Ev's log</button>
+        <button v-if="!atScene" @click="open('Handwritten log')"><Notebook /> Ev's log</button>
         <button @click="open('Wall clock')"><Clock /> Wall clock</button>
       </div>
     </section>
@@ -301,6 +303,9 @@ async function restore(next = newGame()) {
     <p v-else-if="panel === 'Transceiver'">{{ powered ? 'Receiver online. ' + mentor(game) : 'The dial is dark. Check the power supply on the workbench.' }}</p>
     <template v-else-if="panel === 'Basin map'">
       <BasinMap :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
+      <button v-if="game.region" @click="dialog?.close(); stationPanel?.depart()">
+        {{ game.region.site === 'Ridge' ? 'Return to Northlight' : 'Depart for Alder Ridge' }} · 30 min
+      </button>
       <button v-if="game.step === 5 && !game.away" @click="dialog?.close(); act(game.packed ? 'travel' : 'pack')">{{ game.packed ? 'Depart for Larch Depot' : 'Pack for the trail' }}</button>
     </template>
     <template v-else-if="panel === 'Field manual'">

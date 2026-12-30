@@ -25,7 +25,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
     </div>
     <p v-else role="status">Illustration unavailable. {{ scene.alt }}</p>
     <div class="ident">
-      <div><strong>{{ scene.name }}</strong><slot><span class="mono">{{ localTime(minute) }}</span></slot></div>
+      <div><slot name="name"><strong>{{ scene.name }}</strong></slot><slot><span class="mono">{{ localTime(minute) }}</span></slot></div>
       <button v-if="!failed" @click="list=!list">
         <Scan v-if="list" /><List v-else /> {{ list ? 'Show hotspots' : 'List actions' }}
       </button>

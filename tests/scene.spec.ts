@@ -60,7 +60,9 @@ test('offline audio replays a logged contact without adding testimony or changin
 })
 
 test('missing art and bad settings still leave the text actions playable',async ({page}) => {
-  await page.addInitScript(() => localStorage.setItem('break-squelch.sound','{'))
+  await page.addInitScript(() => {
+    if (!localStorage.getItem('break-squelch.sound')) localStorage.setItem('break-squelch.sound','{')
+  })
   await page.route('**/shack-*.png',route => route.abort())
   await page.goto('./')
   await expect(page.getByText(/Illustration unavailable/)).toBeVisible()
