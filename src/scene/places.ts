@@ -27,7 +27,7 @@ export const places = {
     name:'Larch Depot', art:depot, alt:'A trail leads through the pines to Larch Depot and a tool case.',
     points:[
       point('tester','Tool case',Wrench,89,58), point('mic','Spare microphone',Cable,79,79),
-      point('exit','Trail to Northlight',Footprints,51,72),
+      point('exit','Trail to Northlight · 25 min',Footprints,51,72),
     ],
   },
   Ridge: {

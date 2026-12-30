@@ -111,15 +111,23 @@ async function beginRegion() {
   await nextTick()
   document.querySelector<HTMLElement>('.regional h2')?.focus()
 }
+async function startAudio(muted:boolean) {
+  audio.choose(muted)
+  await nextTick()
+  const target = document.querySelector<HTMLElement>('.world .target') ?? document.querySelector<HTMLElement>('main button:not(:disabled)')
+  target?.focus()
+}
 function open(title: string) {
   if (title === 'Field manual') {
     const r = game.value.region
     if (!r) act('manual')
     else if (r.watch?.open) regional(standWatch(r,'hint',Date.now()))
-    else {
+    else if (r.completedAt) {
       const next = dispatch(r,'manual')
       regional(guideWatch(work(next,'hint',Date.now())))
     }
+  } else if (title === 'Repeater help' && game.value.region) {
+    regional(dispatch(game.value.region,'manual'))
   }
   panel.value = title
   if (dialog.value?.open) void nextTick(() => panelTitle.value?.focus())
@@ -199,8 +207,8 @@ async function restore(next = newGame()) {
     </div>
   </header>
   <div v-if="choosing" class="sound-choice actions">
-    <button @click="audio.choose(false)"><Volume2 /> Play with sound</button>
-    <button @click="audio.choose(true)"><VolumeX /> Play muted</button>
+    <button @click="startAudio(false)"><Volume2 /> Play with sound</button>
+    <button @click="startAudio(true)"><VolumeX /> Play muted</button>
   </div>
   <p v-if="unavailable" class="wrap feedback" role="status">Sound unavailable. All dialogue is captioned.</p>
   <div v-if="trail" :key="trail" class="trail mono" aria-hidden="true" @animationend="trail=''">{{ trail }}</div>
@@ -224,6 +232,7 @@ async function restore(next = newGame()) {
   <main v-else class="wrap" :class="{ exploring:room }">
     <article ref="mission">
       <WorldScene v-if="room" :key="place" :place="place" :minute="game.minute" :highlight="focusPoint"
+        :exit-label="!game.away && game.step===5 && game.packed ? 'Trailhead to Larch Depot · 25 min' : undefined"
         :hidden="game.away ? (game.microphone ? ['mic','tester'] : game.testing || !circuit(game.field).amps ? ['mic'] : ['tester']) : []"
         :live="powered && !game.away" @use="interact">
         <button v-if="!game.away" aria-label="Wall clock" @click="open('Wall clock')"><Clock /> {{ localTime(game.minute) }}</button>
@@ -324,7 +333,12 @@ async function restore(next = newGame()) {
       </button>
       <button v-if="game.step === 5 && !game.away" @click="dialog?.close(); act(game.packed ? 'travel' : 'pack')">{{ game.packed ? 'Depart for Larch Depot' : 'Pack for the trail' }}</button>
     </template>
-    <template v-else-if="panel === 'Field manual'">
+    <template v-else-if="panel === 'Field manual' && game.region && !game.region.completedAt">
+      <p>Use the basin map to plan a trip. The station directory lists channels and listening windows. Your logbook keeps previous measurements.</p>
+      <p>Opening repeater help counts as guidance for unfinished relay repairs and access attempts.</p>
+      <button @click="open('Repeater help')">Open repeater help</button>
+    </template>
+    <template v-else-if="panel === 'Field manual' || panel === 'Repeater help'">
       <template v-if="game.region?.watch?.open">
         <h3>Standing Watch · guided</h3>
         <p>{{ game.region.watch.current.notice }}</p>
@@ -336,7 +350,7 @@ async function restore(next = newGame()) {
         <p>Use the receiver controls for a hint on a specific task. Taking a hint marks that task as guided. You can repeat either recording and revisit both sites.</p>
       </template>
       <template v-else-if="game.region">
-        <p class="feedback">The practice record counts this manual as guidance for unfinished regional tasks, accepted requests and any paused watch duty.</p>
+        <p v-if="game.region.completedAt" class="feedback">The practice record counts this manual as guidance for unfinished regional tasks, accepted requests and any paused watch duty.</p>
         <template v-if="game.region.completedAt">
           <h3>Passing traffic</h3>
           <p>Copy the words in order and compare the word count. Check the addressee and listen before calling. Ask for a repeat if any words are unclear. Wait for the recipient to confirm the copy. If they send a reply, carry it back to the originator.</p>

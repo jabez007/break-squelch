@@ -4,10 +4,13 @@ import { List, Scan } from '@lucide/vue'
 import { localTime } from '../schedule.ts'
 import { places, type Place, type Target } from './places.ts'
 
-const props = defineProps<{ place:Place, minute:number, highlight?:Target, hidden?:Target[], live?:boolean }>()
+const props = defineProps<{ place:Place, minute:number, highlight?:Target, hidden?:Target[], live?:boolean, exitLabel?:string }>()
 const emit = defineEmits<{ use:[id:Target] }>()
 const scene = computed(() => places[props.place])
-const objects = computed(() => scene.value.points.filter(p => !props.hidden?.includes(p.id)))
+const objects = computed(() => scene.value.points
+  .filter(p => !props.hidden?.includes(p.id))
+  .map(p => p.id === 'exit' && props.exitLabel ? {...p,label:props.exitLabel} : p))
+const suggested = computed(() => objects.value.find(p => p.id === props.highlight))
 const list = ref(false)
 const failed = ref(false)
 const paused = ref(document.hidden)
@@ -25,7 +28,9 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
     </div>
     <p v-else role="status">Illustration unavailable. {{ scene.alt }}</p>
     <div class="ident">
-      <div><slot name="name"><strong>{{ scene.name }}</strong></slot><slot><span class="mono">{{ localTime(minute) }}</span></slot></div>
+      <div><slot name="name"><strong>{{ scene.name }}</strong></slot><slot><span class="mono">{{ localTime(minute) }}</span></slot>
+        <span v-if="suggested && !list && !failed" class="suggested" aria-hidden="true"><component :is="suggested.icon" />{{ suggested.label }}</span>
+      </div>
       <button v-if="!failed" @click="list=!list">
         <Scan v-if="list" /><List v-else /> {{ list ? 'Show hotspots' : 'List actions' }}
       </button>
@@ -40,6 +45,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
 </template>
 
 <style scoped>
+.suggested { display:none }
 .world { position:relative; isolation:isolate; background:#0a151c; --light-x:46%; --light-y:63% }
 .painting { position:relative; overflow:hidden }
 .painting img { display:block; width:100%; height:auto }
@@ -80,6 +86,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
 @keyframes drift { from { translate:-22% } to { translate:20% } }
 @keyframes rain { to { background-position:-32px 0 } }
 @media(max-width:700px){
+  .suggested { display:flex; gap:6px; align-items:center; color:var(--gold); font-size:15px; margin-top:5px }
   .pins button { width:clamp(28px,8vw,44px); height:clamp(28px,8vw,44px); min-height:0 }
   .pins button svg { width:16px }
   .painting + .ident { position:static; align-items:center }

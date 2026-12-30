@@ -73,6 +73,7 @@ async function act(step:Step) {
   <main class="wrap field" :class="{exploring:tab==='site'}">
     <article>
       <WorldScene v-if="tab==='site'" :key="echo.view" :place="away ? 'Bellweather' : 'Northlight'" :minute="minute"
+        :exit-label="away ? 'Hall to Northlight · 45 min' : 'Trailhead to Bellweather · 45 min'"
         :hidden="concealed" :highlight="away ? echo.kit ? 'packet' : 'kit' : 'log'" :live="!away || echo.kit" @use="explore">
         <template #name>
           <h1 ref="heading" tabindex="-1">Echoes of Yesterday</h1>

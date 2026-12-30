@@ -162,7 +162,9 @@ for (const width of [1280,390]) {
   test('regional results keep focus and stay in view at width ' + width,async ({page}) => {
     await page.setViewportSize({width,height:width === 1280 ? 800 : 844})
     await fromExport(page)
-    await choose(page,'Use transceiver','Show all controls','Stronger signal')
+    await choose(page,'Use transceiver','Show all controls')
+    await expect(page.getByLabel('TX offset')).toBeFocused()
+    await choose(page,'Stronger signal')
     const trial = page.getByText(/Mast trial · Predicted/)
     await expect(trial).toBeFocused()
     await expect(trial).toBeInViewport({ratio:1})
@@ -207,7 +209,9 @@ test('the accessible path caption follows the selected simplex or repeater route
 
 test('regional controls follow the operator across the trip without changing the rig',async ({page}) => {
   await fromExport(page)
-  await choose(page,'Use transceiver')
+  await expect(page.getByRole('button',{name:'Trailhead to Alder Ridge · 30 min'})).toBeVisible()
+  await choose(page,'Read handbook','Close','Use transceiver')
+  await expect(page.locator('.monitor')).toContainText('Make a call')
   await expect(page.getByLabel('TX offset')).toHaveCount(0)
   await expect(page.getByLabel('Access tone')).toHaveCount(0)
   await expect(page.getByLabel('Antenna')).toHaveCount(0)
@@ -227,4 +231,14 @@ test('regional controls follow the operator across the trip without changing the
   await expect(page.getByLabel('Access tone')).toHaveValue('0')
   await choose(page,'Look around','Downhill trail')
   await expect(page.getByRole('region',{name:'Explore Northlight Shack'})).toBeVisible()
+})
+
+test('only opening repeater help in the regional handbook guides the repair',async ({page}) => {
+  await fromExport(page)
+  await choose(page,'Read handbook')
+  await expect(page.getByRole('dialog')).not.toContainText('Working through Alder')
+  await choose(page,'Open repeater help')
+  await expect(page.getByRole('dialog')).toContainText('Working through Alder')
+  await choose(page,'Close','Use transceiver')
+  await expect(page.getByText(/Listen on the output/)).toBeVisible()
 })

@@ -151,6 +151,7 @@ async function act(action:Operation) {
   <main v-else class="wrap regional" :class="{exploring:room}">
     <article>
       <WorldScene v-if="room" :key="region.site" :place="home ? 'Northlight' : 'Ridge'" :minute="region.minute"
+        :exit-label="home ? 'Trailhead to Alder Ridge · 30 min' : 'Downhill trail to Northlight · 30 min'"
         :highlight="highlight" :live="home || online(region)" @use="inspect">
         <template #name><h2 ref="title" tabindex="-1">{{ home ? 'Northlight Shack' : 'Alder Ridge' }}</h2></template>
       </WorldScene>

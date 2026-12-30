@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, shallowRef, watchEffect } from 'vue'
+import { computed, nextTick, ref, shallowRef, watchEffect } from 'vue'
 import { Radio, Clock, Mic, Lightbulb } from '@lucide/vue'
 import { assess, band, channels, initialRig, repeater, nextWatch, type Rig } from './network.ts'
 import { online, type Action, type Region } from './region.ts'
@@ -22,6 +22,14 @@ watchEffect(() => {
   else if (r.last || r.prediction || r.site === 'Ridge' || r.rig.placement !== initialRig.placement ||
       r.rig.antenna !== initialRig.antenna || r.rig.watts !== initialRig.watts) revealed.value = Math.max(revealed.value,1)
 })
+const offset = ref<HTMLSelectElement>()
+const tone = ref<HTMLSelectElement>()
+async function showControls() {
+  const firstNew = revealed.value < 2 ? offset : tone
+  revealed.value = 3
+  await nextTick()
+  firstNew.value?.focus()
+}
 const signal = computed(() => assess(rig.value, props.region.site, props.region.minute, online(props.region)))
 // Traffic receipts also update the last call, sometimes in the same simulated minute.
 const conversation = shallowRef<Region['last']>(null)
@@ -69,16 +77,17 @@ function value(event: Event) {
     </div>
     <div class="controls">
       <label>Mode<select :value="rig.mode" @change="tune({mode:value($event) as Rig['mode']})"><option>FM</option><option>AM</option></select></label>
-      <label v-if="revealed >= 2">TX offset<select :value="rig.offset" @change="tune({offset:Number(value($event)) as Rig['offset']})">
+      <label v-if="revealed >= 2">TX offset<select ref="offset" :value="rig.offset" @change="tune({offset:Number(value($event)) as Rig['offset']})">
         <option value="0">Simplex</option><option value="-600">−600 kHz</option><option value="600">+600 kHz</option>
       </select></label>
-      <label v-if="revealed >= 3">Access tone<select :value="rig.tone" @change="tune({tone:Number(value($event)) as Rig['tone']})">
+      <label v-if="revealed >= 3">Access tone<select ref="tone" :value="rig.tone" @change="tune({tone:Number(value($event)) as Rig['tone']})">
         <option value="0">Off</option><option value="88.5">88.5 Hz</option><option value="100">100 Hz</option>
       </select></label>
       <label>Squelch · {{ rig.squelch }}<input type="range" min="0" max="10" :value="rig.squelch" @input="tune({squelch:Number(value($event))})"></label>
     </div>
     <div v-if="!onWatch" class="row monitor">
-      <p aria-live="polite" :class="{live:signal.heard}">{{ signal.heard ? signal.station + ' · “Listening for calls. Over.”' : explain(signal) }}</p>
+      <p v-if="!revealed && signal.reason==='weak-rx'" aria-live="polite">The signal is weak. Make a call to check whether the station can hear you.</p>
+      <p v-else aria-live="polite" :class="{live:signal.heard}">{{ signal.heard ? signal.station + ' · “Listening for calls. Over.”' : explain(signal) }}</p>
       <button class="primary" @click="makeCall"><Mic /> Make call</button>
     </div>
     <p v-if="!onWatch && region.last" class="response" :class="{live:region.last.reading.reason==='contact'}" role="status">
@@ -88,7 +97,7 @@ function value(event: Event) {
     <p v-for="reply in replies" :key="reply" class="response">{{ reply }}</p>
     <div v-if="revealed < 3" class="row">
       <span class="mono">{{ revealed === 0 ? 'Try the direct channel or inspect the rig.' : revealed === 1 ? 'Select Alder output to set an offset.' : 'Set an offset to expose tone controls.' }}</span>
-      <button @click="revealed=3">Show all controls</button>
+      <button @click="showControls">Show all controls</button>
     </div>
     <slot />
     <details v-if="revealed">
