@@ -22,18 +22,19 @@ const text = computed(() => {
 })
 
 const sound = ref(false)
+const silent = computed(() => props.audio.mix.muted || !props.audio.mix.Radio || props.audio.unavailable.value)
 watch([sound,signal],() => {
-  props.audio.noise.value = sound.value && !signal.value.muted ? .13 / signal.value.level : 0
+  props.audio.receiverNoise.value = sound.value && !signal.value.muted ? .13 / signal.value.level : 0
 })
-onUnmounted(() => { props.audio.noise.value = 0 })
+onUnmounted(() => { props.audio.receiverNoise.value = 0 })
 </script>
 
 <template>
   <section class="instrument">
     <div class="row">
       <h2 tabindex="-1"><Radio /> VHF transceiver</h2>
-      <button @click="sound=!sound" :aria-pressed="sound">
-        <Volume2 v-if="sound" /><VolumeX v-else /> Hiss
+      <button @click="sound=!sound" :disabled="silent" :aria-pressed="sound && !silent">
+        <Volume2 v-if="sound && !silent" /><VolumeX v-else /> Hiss
       </button>
     </div>
     <div class="row schedule">

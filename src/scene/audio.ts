@@ -98,9 +98,11 @@ export function useAudio(place:Ref<Place>) {
   const mix = reactive(saved ?? {...defaults})
   const choosing = ref(!saved)
   const unavailable = ref(false)
-  const noise = ref(0)
+  const receiverNoise = ref(0)
+  // Zero silences the receiver for local speech. Undefined hands it back to the dial.
+  const playbackNoise = ref<number>()
   let output:ReturnType<typeof mixer> | undefined
-  function sync() { output?.apply(mix,place.value,noise.value) }
+  function sync() { output?.apply(mix,place.value,playbackNoise.value ?? receiverNoise.value) }
   function activate() {
     if (unavailable.value || (!output && mix.muted)) return
     try {
@@ -127,7 +129,7 @@ export function useAudio(place:Ref<Place>) {
   }
   document.addEventListener('click',gesture,true)
   document.addEventListener('visibilitychange',visibility)
-  watch([place,noise],sync)
+  watch([place,receiverNoise,playbackNoise],sync)
   watch([mix,choosing],() => {
     sync()
     try { localStorage.setItem(key,JSON.stringify(mix)) } catch { /* Session only. */ }
@@ -137,7 +139,7 @@ export function useAudio(place:Ref<Place>) {
     document.removeEventListener('visibilitychange',visibility)
     void output?.ctx.close()
   })
-  return { mix, choosing, choose, unavailable, noise,
+  return { mix, choosing, choose, unavailable, receiverNoise, playbackNoise,
     level:() => output?.level() ?? 0,
     speak:(url:string,local:boolean,signal:AbortSignal) => output?.speak(url,local,signal),
   }

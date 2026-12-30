@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
-import { firstContact, saveFile } from './checkpoints.ts'
+import { firstContact, fix, saveFile } from './checkpoints.ts'
+import { newGame, play } from '../src/game.ts'
 
 function button(page:Page,name:string) {
   return page.getByRole('button',{name,exact:true})
@@ -72,4 +73,55 @@ test('missing art and bad settings still leave the text actions playable',async 
   await expect(button(page,'Play muted')).toHaveCount(0)
   await button(page,'Use workbench').click()
   await expect(page.getByText('DC voltmeter')).toBeVisible()
+})
+
+test('receiver hiss returns after skipping and finishing a call, and follows master mute',async ({page}) => {
+  // Observe the live gain feeding the receiver bandpass without replacing the audio graph.
+  await page.addInitScript(() => {
+    const connect = AudioNode.prototype.connect
+    AudioNode.prototype.connect = new Proxy(connect,{
+      apply(target,node,args) {
+        const filter = args[0]
+        if (node instanceof GainNode && filter instanceof BiquadFilterNode && filter.type === 'bandpass') {
+          Object.defineProperty(window,'receiverLevel',{get:() => node.gain.value})
+        }
+        return Reflect.apply(target,node,args)
+      },
+    })
+  })
+  await page.goto('./')
+  await button(page,'Play with sound').click()
+  await button(page,'Settings').click()
+  await page.locator('input[type=file]').setInputFiles(await saveFile(fix.reduce(play,newGame())))
+  await page.getByRole('button',{name:'Replace progress'}).click()
+  await page.getByLabel('Tune frequency').fill('146520')
+  const level = () => page.evaluate(() => Reflect.get(window,'receiverLevel') as number)
+  const hiss = button(page,'Hiss')
+  await hiss.click()
+  await expect.poll(level).toBeCloseTo(.13/9,3)
+  for (const skip of [true,false]) {
+    await button(page,'Listen').click()
+    const playback = page.getByRole('dialog',{name:'First Contact playback'})
+    await expect(playback).toBeVisible()
+    await expect.poll(level).toBeGreaterThan(.02)
+    if (skip) await button(page,'Skip playback').click()
+    await expect(playback).toHaveCount(0,{timeout:13000})
+    await expect(hiss).toHaveAttribute('aria-pressed','true')
+    await expect.poll(level).toBeCloseTo(.13/9,3)
+  }
+  await button(page,'Mute sound').click()
+  await expect(hiss).toBeDisabled()
+  await expect(hiss).toHaveAttribute('aria-pressed','false')
+  await button(page,'Enable sound').click()
+  await expect(hiss).toHaveAttribute('aria-pressed','true')
+})
+
+test('starting muted disables receiver hiss until sound is enabled',async ({page}) => {
+  await page.goto('./')
+  await button(page,'Play muted').click()
+  for (const name of ['Inspect the circuit','Supply','After fuse','Open fuse','Power on','Fit spare','Power off','Continue']) {
+    await page.getByRole('button',{name}).click()
+  }
+  await expect(button(page,'Hiss')).toBeDisabled()
+  await expect(button(page,'Hiss')).toHaveAttribute('aria-pressed','false')
 })

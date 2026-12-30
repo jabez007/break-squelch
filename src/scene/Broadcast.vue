@@ -36,7 +36,7 @@ async function play() {
   for (const [key,text,duration] of recordings[props.cue]) {
     const local = key.startsWith('ev')
     speaker.value = local ? 'Ev Calder · Northlight' : 'Rowan Hale · Millcross'
-    props.audio.noise.value = local ? 0 : .13
+    props.audio.playbackNoise.value = local ? 0 : .13
     caption.value = local ? '…' : '[Static]'
     await wait(key === 'tea' ? .75 : .38)
     let length
@@ -44,7 +44,7 @@ async function play() {
       length = await props.audio.speak(clips['./voice/'+key+'.mp3'],local,stop.signal)
     } catch { missing.value = true }
     if (stop.signal.aborted) return
-    props.audio.noise.value = local ? 0 : .022
+    props.audio.playbackNoise.value = local ? 0 : .022
     caption.value = text
     await wait(length ?? duration)
   }
@@ -59,17 +59,19 @@ onMounted(play)
 onUnmounted(() => {
   stop.abort()
   cancelAnimationFrame(frame)
-  props.audio.noise.value = 0
+  props.audio.playbackNoise.value = undefined
 })
 </script>
 
 <template>
   <dialog ref="dialog" aria-label="First Contact playback" @cancel.prevent="finish">
-    <div class="row">
-      <span class="mono live">{{ speaker }}</span>
-      <span class="meter" aria-hidden="true"><i v-for="i in 11" :key="i" :class="{lit:i<=level}" /></span>
+    <div aria-live="polite" aria-atomic="true">
+      <div class="row">
+        <span class="mono live">{{ speaker }}</span>
+        <span class="meter" aria-hidden="true"><i v-for="i in 11" :key="i" :class="{lit:i<=level}" /></span>
+      </div>
+      <p>{{ caption }}</p>
     </div>
-    <p aria-live="polite" aria-atomic="true">{{ caption }}</p>
     <small v-if="missing">Voice unavailable · captions only</small>
     <div class="actions">
       <button autofocus @click="finish">Skip playback</button>
