@@ -56,8 +56,18 @@ export function recommend(book:Toolkit,now:number) {
     return !t || t.started!==undefined || t.field?.support!=='independent'
       || t.teach?.support!=='independent' || now>=latest(t)!.at+day
   })
-  // Surface unfinished work and due repeats before untouched topics.
-  return pending.sort((a,b)=>Number(!!book.log[b])-Number(!!book.log[a]))
+  // Resume open work first, then rotate the oldest completed attempts.
+  const review = pending.filter(id=>book.log[id])
+  const fresh = pending.filter(id=>!book.log[id])
+  function priority(id:string) {
+    const track = book.log[id]
+    return track.started!==undefined ? -1 : latest(track)!.at
+  }
+  review.sort((a,b)=>priority(a)-priority(b))
+  // Leave room in the checkpoint's first three for an untried activity.
+  const first = fresh.shift()
+  if (first) review.splice(2,0,first)
+  return review.concat(fresh)
 }
 
 function update(r:Region,id:string,t:Track):Region {

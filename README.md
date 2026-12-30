@@ -456,7 +456,9 @@ with an optional toolkit record. The import limit is 64 KiB. A test with
 all 95 activities filed twice in both contexts and a pending retry per
 activity produced 52,642 bytes. The book keeps the latest result and
 first independent demonstration for each version, including transfer
-evidence. The checkpoint recommends practice using the latest result.
+evidence. The checkpoint lists open tasks first, then the oldest eligible
+repeats. It reserves one of the first three suggestions for a new activity
+while any remain.
 A record includes station minutes, device timestamps and any help
 received on the current attempt.
 An incorrect submission marks a retry feedback-assisted. The filed

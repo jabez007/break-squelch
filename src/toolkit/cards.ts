@@ -1,4 +1,4 @@
-import { beaconDefinition, type Group } from '../technician/references.ts'
+import { beaconDefinition, controlOperator, telecommand, type Group } from '../technician/references.ts'
 
 type Decision = readonly [brief:string,recommendation:string,mistake:string]
 export interface Card {
@@ -109,7 +109,7 @@ export const cards:Record<string,Card> = {
   },
   'permitted-transmissions':{
     group:'T1D',title:'Screen outgoing traffic',
-    why:'Ordinary paid traffic, broadcasting and messages concealed for secrecy are prohibited. Open digital encoding is different from hiding meaning.',
+    why:'Decline ordinary paid dispatches. Open digital encoding is allowed. '+telecommand,
     field:['A shop offers a fee for daily dispatches.','Refer it to a business service','Take payment after the net'],
     teach:['A learner proposes a published packet format.','Allow an open technical exchange','Reject all digital encoding'],
   },
@@ -133,7 +133,7 @@ export const cards:Record<string,Card> = {
   },
   'control-mode':{
     group:'T1E',title:'Check remote staffing',
-    why:'Remote control uses a control link and an operator. Only specifically authorized operations may use automatic control.',
+    why:'Remote control uses a link to a staffed control point. '+controlOperator,
     field:['An operator keys via an internet console.','Log remote control','Log automatic control'],
     teach:['A repeater responds without a person at the controls.','Check automatic control requirements','Log as local manual operation'],
   },
@@ -145,7 +145,7 @@ export const cards:Record<string,Card> = {
   },
   'repeaters':{
     group:'T1F',title:'Check the relay log',
-    why:'A repeater simultaneously retransmits another station on a different channel. The originating operator remains responsible for the originating transmission.',
+    why:'A repeater simultaneously retransmits another station on a different channel. The originating operator remains responsible for the originating transmission. '+controlOperator,
     field:['A caller claims a repeater ID covers everyone.','Ask for the caller’s own ID','Accept only the repeater ID'],
     teach:['A trainee wants to rebroadcast unrelated programming.','Keep it off the repeater','Assume automatic control permits it'],
   },
