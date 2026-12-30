@@ -1,5 +1,6 @@
+import { journey, type Step } from '../src/echoes.ts'
 import { newGame, play, type Command, type Game } from '../src/game.ts'
-import { startRegion } from '../src/region.ts'
+import { startRegion, type Region } from '../src/region.ts'
 import { dispatch, type Operation } from '../src/traffic.ts'
 import { encode } from '../src/save.ts'
 
@@ -36,4 +37,20 @@ export function pendingReceipt() {
 
 export async function saveFile(game:Game) {
   return {name:'break-squelch.json',mimeType:'application/json',buffer:Buffer.from(await encode(game))}
+}
+
+export const complete = (r:Region) => ([
+  {request:'seeds',op:'ack'},{request:'seeds',op:'write',text:'SEND FOUR KEEP TWO FOR MILL'},
+  {request:'seeds',op:'record'},{tune:{khz:146520,offset:0}},'wait',
+  {request:'seeds',op:'send'},{request:'seeds',op:'ack'},
+] as Operation[]).reduce(dispatch,r)
+export const field:Step[] = ['visit','ledger','kit','measure','battery','measure',{baud:1200},'decode']
+export const finish:Step[] = ['file','copy',
+  {claim:'storm',links:['copy.e07','clue.e09']},{claim:'recovery',links:['clue.e08','clue.e06']},
+  'next',{khz:436510},'listen','next','next','next','next','next','next',{khz:436490},'listen','return']
+
+export function afterEchoes() {
+  const g = pendingReceipt()
+  const route:Step[] = ['open','log',...field,...finish]
+  return {...g,region:route.reduce(journey,complete(g.region!))}
 }
