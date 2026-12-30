@@ -13,7 +13,7 @@ export function demonstrations(id:RequestId, message:Message) {
   if (copy) {
     if (message.rx?.recovery?.kind === 'repeat') observations.push({group:'T2C',support:copy.support,
       note:'Requested a repeat from the origin and verified the readback.'})
-    if (id === 'gate') observations.push({group:'T2A',support:copy.support,note:'Read back a phonetic gate identifier.'})
+    if (id === 'gate') observations.push({group:'T1A',support:copy.support,note:'Read back a phonetic gate identifier.'})
     observations.push({group:'T2C',support:copy.support,note:message.rx ? 'Read back the checked details.' : 'Recorded the complete text in order.'})
   }
   if (sent) observations.push({group:sent.via ? 'T2B' : 'T2A',support:sent.support,

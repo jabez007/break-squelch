@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
 import { recordings, type Cue } from './cues.ts'
-import type { Mixer } from './audio.ts'
-
-const clips = import.meta.glob<string>('./voice/*.mp3',{ eager:true, import:'default' })
+import { clips, type Mixer } from './audio.ts'
 const props = defineProps<{ cue:Cue, audio:Mixer }>()
 const emit = defineEmits<{ done:[] }>()
 const dialog = ref<HTMLDialogElement>()

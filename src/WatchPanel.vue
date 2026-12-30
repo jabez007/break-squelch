@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { Clock, Headphones, NotebookPen } from '@lucide/vue'
+import Readback from './Readback.vue'
+import SignalStrip from './scene/SignalStrip.vue'
 import RegionalRadio from './RegionalRadio.vue'
 import WatchBench from './WatchBench.vue'
 import { type Action, type Region } from './region.ts'
@@ -62,15 +64,22 @@ function radio(action:Action) {
         <div class="actions">
           <button @click="act('leave')">Back to station</button>
           <button @click="emit('checkpoint')">Technician checkpoint</button>
-          <button v-if="duty && !call" @click="act('hint')">Task hint</button>
+          <button v-if="duty && !call && duty!=='copy'" @click="act('hint')">Task hint · guided</button>
         </div>
       </div>
       <WatchBench v-if="duty==='power' || duty==='match'" :shift="shift" @act="act" />
-      <RegionalRadio v-else-if="call" :region="region" @act="radio">
+      <RegionalRadio v-else-if="call || duty==='copy'" :region="region" @act="radio">
         <template #net>
           <section class="net">
-            <h2 ref="task" tabindex="-1"><Headphones />{{ operators[roster[call].peer].name }} · {{ destination(call) }}</h2>
-            <p>{{ prompts[call] }}</p>
+            <h2 v-if="call" ref="task" tabindex="-1"><Headphones />{{ operators[roster[call].peer].name }} · {{ destination(call) }}</h2>
+            <h2 v-else ref="task" tabindex="-1">Riverbend to Millcross · Priority</h2>
+            <p v-if="call">{{ prompts[call] }}</p>
+            <SignalStrip v-if="call==='check' && shift.notice.includes('Nia at net control')" speaker="Nia Serrano"
+              :phrases="[{text:'Nia at net control. Exercise net open. Stations with traffic, check in.',clip:'net'}]" autoplay />
+            <Readback v-if="duty==='copy'" priority speaker="Nia Serrano" :script="shift.scenario" :rx="shift.rx" :draft="shift.draft"
+              @write="act({draft:$event})" @clarify="act('clarify')" @reveal="act('reveal')" @record="act('copy')" />
+            <SignalStrip v-if="call==='open'" speaker="Nia Serrano"
+              :phrases="[{text:'Northlight, copy complete. Thanks for checking that.',clip:'niaAck'}]" autoplay />
             <p class="mono">Northlight · {{ localTime(region.minute) }}</p>
             <p v-if="call==='relay' || call==='receipt'" class="mono">{{ shift.draft }}</p>
             <p v-if="call==='routine'" class="mono">{{ job.routine }}</p>
@@ -87,25 +96,17 @@ function radio(action:Action) {
             <div class="actions">
               <button v-if="call==='check' || call==='open'" @click="act({call:'check'})">{{ roster.check.label }}</button>
               <button v-if="call==='check' || call==='open'" @click="act({call:'open'})">{{ roster.open.label }}</button>
-              <template v-else-if="['hold','relay','ack','release'].includes(call)">
+              <template v-else-if="call && ['hold','relay','ack','release'].includes(call)">
                 <button v-for="c in (['release','hold','relay','ack'] as const)" :key="c" @click="act({call:c})">{{ roster[c].label }}</button>
               </template>
-              <button v-else @click="act({call})">{{ roster[call].label }}</button>
+              <button v-else-if="call" @click="act({call})">{{ roster[call].label }}</button>
               <button v-if="control && call!=='close'" @click="act({call:'close'})">{{ roster.close.label }}</button>
-              <button @click="act('hint')">Task hint</button>
+              <button @click="act('hint')">Task hint · guided</button>
             </div>
-            <p class="feedback" role="status">{{ shift.notice }}</p>
+            <p v-if="!shift.notice.includes('Nia at net control') && !(duty==='copy' && shift.notice===shift.events.at(-1)?.note)" class="feedback" role="status">{{ shift.notice }}</p>
           </section>
         </template>
       </RegionalRadio>
-      <div v-else-if="duty==='copy'" class="instrument">
-        <h2>Riverbend to Millcross · Priority</h2>
-        <p class="plate mono">{{ job.priority }}</p>
-        <label>Priority copy
-          <input maxlength="80" :value="shift.draft" @input="act({draft:($event.target as HTMLInputElement).value})">
-        </label>
-        <button @click="act('copy')">Record priority</button>
-      </div>
       <div v-else-if="duty==='file'" class="instrument">
         <h2>Sign the operating log</h2>
         <p>Both reports are in the log. Select the time Millcross confirmed the priority copy.</p>
@@ -115,11 +116,13 @@ function radio(action:Action) {
       <div v-else class="instrument">
         <h2 class="live">{{ shift.scenario==='watch' ? 'Watch complete' : 'Drill complete' }}</h2>
         <p v-if="shift.scenario==='watch'">Ev runs a finger down the log. “{{ signed ? 'You took both shifts on your own.' : 'You kept both stations in the loop.' }} I used to stay up for that last receipt. Tonight I can sleep.”</p>
-        <p v-if="shift.scenario==='watch'">She opens the map past its usual fold. “I wonder who keeps watch beyond Ashwater Basin.”</p>
+        <p v-if="shift.scenario==='watch'">She opens the map past its usual fold.</p>
+        <SignalStrip v-if="shift.scenario==='watch'" kind="room" speaker="Ev Calder"
+          :phrases="[{text:'I wonder who keeps watch beyond Ashwater Basin.',clip:'beyond'}]" autoplay />
         <p>Repeat with a standby kit now, or come back after a day for a spaced check. There is no deadline.</p>
         <button @click="act('drill')">Start another drill</button>
       </div>
-      <p v-if="!call" class="feedback" role="status">{{ shift.notice }}</p>
+      <p v-if="!call && duty!=='copy'" class="feedback" role="status">{{ shift.notice }}</p>
     </article>
     <aside>
       <section class="status">

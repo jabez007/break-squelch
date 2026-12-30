@@ -4,9 +4,13 @@ import { ArrowUp, ClipboardList, Headphones, Lightbulb } from '@lucide/vue'
 import { online, type Region } from './region.ts'
 import { assess } from './network.ts'
 import { explain } from './radioReport.ts'
+import { places } from './scene/places.ts'
+import { mhz } from './radio.ts'
 import { localTime } from './schedule.ts'
 import { board, nextRound, phase, type Operation } from './traffic.ts'
-import { operators, requestIds, requests, stationOf, type RequestId } from './trafficContent.ts'
+import Readback from './Readback.vue'
+import SignalStrip from './scene/SignalStrip.vue'
+import { meetingReceipt, scriptFor, operators, requestIds, requests, stationOf, type RequestId } from './trafficContent.ts'
 
 const props = defineProps<{region:Region}>()
 const emit = defineEmits<{act:[action:Operation],controls:[]}>()
@@ -22,7 +26,14 @@ const heading = ref<HTMLElement>()
 const choices = ref<HTMLButtonElement[]>([])
 const status = ref<HTMLElement>()
 const phaseHeading = ref<HTMLElement>()
-const field = ref<HTMLInputElement>()
+const field = ref<HTMLInputElement | InstanceType<typeof Readback>>()
+const script = computed(() => scriptFor(selected.value,ticket.value.round,ticket.value.messages.length===2))
+const intro = {clip:'offer',text:'We have seed for Riverbend. Can you bring back their count?'}
+const receipt = computed(() => {
+  const words = [{clip:'rowanAck',text:'Northlight, copy complete.'}]
+  if (selected.value === 'gate') words.push({clip:'thanks',text:meetingReceipt})
+  return words
+})
 const monitor = ref('')
 // An imported checkpoint can predate discovery of the selected request.
 watch(tickets, next => {
@@ -47,16 +58,23 @@ async function listen() {
   choices.value.find(button => button.value === 'landing')?.focus()
 }
 
-async function act(op:'hint'|'accept'|'receive'|'record'|'send'|'ack'|'repeat') {
+async function act(op:'hint'|'accept'|'receive'|'record'|'send'|'ack'|'repeat'|'reveal'|'clarify') {
   const before = stage.value
   emit('act',{request:selected.value,op})
   await nextTick()
-  if (before !== stage.value && field.value) field.value.focus()
+  if ((before !== stage.value || op === 'clarify' || op === 'reveal') && field.value) {
+    if (before === stage.value && !current.value?.rx?.recovery) status.value?.focus()
+    else field.value.focus()
+  }
   else if (op === 'accept' || op === 'repeat') phaseHeading.value?.focus()
+  else if (stage.value==='complete') {
+    status.value?.focus({preventScroll:true})
+    phaseHeading.value?.scrollIntoView({block:'center'})
+  }
   else status.value?.focus()
 }
-function write(event:Event) {
-  emit('act',{request:selected.value,op:'write',text:(event.target as HTMLInputElement).value})
+function write(text:string) {
+  emit('act',{request:selected.value,op:'write',text})
 }
 </script>
 
@@ -74,15 +92,15 @@ function write(event:Event) {
       <button v-if="!tickets.landing.found" @click="listen"><Headphones /> Listen for traffic</button>
     </div>
     <template v-if="!tickets.landing.found">
-      <p class="muted">Listen on either Riverbend channel for a second request, or ask during a call.</p>
+      <p class="muted">Listen on either Riverbend channel for landing traffic, or ask during a call.</p>
       <p v-if="monitor" role="status">{{ monitor }}</p>
     </template>
     <div class="sheet">
-      <div class="row mono">
-        <span>{{ rule.title }} · Round {{ ticket.round }}</span>
-        <span>Source · {{ ticket.found }}</span>
-      </div>
-      <h3 ref="phaseHeading" tabindex="-1">{{ headingText }}</h3>
+      <header :style="{backgroundImage:'linear-gradient(90deg,#08151df7,#08151d26 85%), url('+places[region.site].art+')'}">
+        <span class="mono">{{ rule.title }}<template v-if="selected!=='gate'"> · Round {{ ticket.round }}</template></span>
+        <h3 ref="phaseHeading" tabindex="-1">{{ headingText }}</h3>
+        <span class="mono">{{ region.site }} · {{ mhz(region.rig.khz) }} {{ region.rig.mode }} · {{ localTime(region.minute) }}</span>
+      </header>
       <p v-if="stage === 'available'">{{ rule.offer }}</p>
       <p v-else-if="stage === 'accepted'">
         {{ operators[rule.from].name }} at {{ target }} has traffic for {{ stationOf(rule.to) }}.
@@ -90,25 +108,29 @@ function write(event:Event) {
       </p>
       <template v-if="current">
         <p class="address">{{ operators[current.origin].name }} · {{ stationOf(current.origin) }} → {{ operators[current.recipient].name }} · {{ target }}</p>
-        <p class="mono">{{ localTime(current.received.minute) }} · {{ current.content.split(' ').length }} words</p>
-        <blockquote>{{ current.content }}</blockquote>
+        <span class="mono">Received · {{ mhz(current.received.khz) }} MHz · {{ localTime(current.received.minute) }}</span>
+        <Readback v-if="stage==='received'" ref="field" :key="script" :script="script" :draft="ticket.draft" :rx="current.rx"
+          :intro="script==='seeds' ? intro : undefined" :speaker="operators[current.origin].name"
+          @write="write" @clarify="act('clarify')" @reveal="act('reveal')" @record="act('record')" />
+        <SignalStrip v-else-if="stage==='complete'" speaker="Rowan Hale" :phrases="receipt" autoplay />
+        <blockquote v-else>{{ current.content }}</blockquote>
         <p v-if="stage === 'recorded' || stage === 'sent'">“{{ call }} {{ stage === 'sent' ? current.copy?.text : ticket.draft }}. Over.”</p>
       </template>
-      <form v-if="stage === 'received' || stage === 'recorded'" @submit.prevent="act(stage === 'received' ? 'record' : 'send')">
-        <label for="message-copy">{{ stage === 'received' ? 'Copy message' : 'Outgoing text' }}</label>
+      <form v-if="stage === 'recorded'" @submit.prevent="act('send')">
+        <label for="message-copy">Outgoing text</label>
         <input id="message-copy" ref="field" type="text" autocomplete="off" :spellcheck="false"
-          maxlength="90" :value="ticket.draft" @input="write" aria-describedby="traffic-result">
-        <button class="primary">{{ stage === 'received' ? 'Record copy' : 'Call and relay' }}</button>
+          maxlength="90" :value="ticket.draft" @input="write(($event.target as HTMLInputElement).value)" aria-describedby="traffic-result">
+        <button class="primary">Call and relay</button>
       </form>
       <button v-if="stage === 'available'" class="primary" @click="act('accept')">Accept request</button>
       <button v-if="stage === 'accepted'" class="primary" @click="act('receive')">{{ rule.directOnly ? 'Check in direct' : 'Receive message' }}</button>
       <button v-if="stage === 'sent'" class="primary" @click="act('ack')">Request acknowledgment</button>
       <div id="traffic-result" ref="status" tabindex="-1" aria-live="polite" v-show="ticket.notice || ticket.guided">
         <span v-if="ticket.notice" class="sr">{{ headingText }}</span>
-        <p v-if="ticket.notice" :class="stage === 'complete' ? 'live' : 'feedback'">{{ ticket.notice }}</p>
+        <p v-if="ticket.notice" :class="stage === 'complete' ? 'live' : 'feedback'">{{ stage==='complete' && selected==='gate' ? 'Meeting point confirmed by Millcross.' : ticket.notice }}</p>
         <p v-if="ticket.guided && stage !== 'complete'">{{ rule.hint }}</p>
       </div>
-      <button v-if="ticket.accepted && !ticket.guided && stage !== 'complete'" class="quiet" @click="act('hint')"><Lightbulb /> Show traffic hint</button>
+      <button v-if="ticket.accepted && !ticket.guided && stage !== 'complete'" class="quiet" @click="act('hint')"><Lightbulb /> Show traffic hint · guided</button>
       <template v-if="due">
         <button v-if="region.minute >= due" @click="act('repeat')">Take next request</button>
         <p v-else class="mono">More traffic from {{ stationOf(rule.from) }} · {{ localTime(due) }}</p>
@@ -122,7 +144,9 @@ function write(event:Event) {
 .desk,.sheet,form { display:grid; gap:12px; min-width:0; overflow-wrap:anywhere }
 .desk { border-block:1px solid #48616b; padding-block:18px }
 h2 svg,.address { color:var(--green) }
-h3 { font-size:24px }
+header { background-size:cover; background-position:center 57%; padding:15px; text-shadow:0 2px 3px #000; border-radius:5px }
+header .mono { color:#ffe0a9; background:#091922a6; padding:2px }
+h3 { font-size:28px; margin:4px 0 }
 .requests { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr)); gap:10px }
 .requests button { flex-wrap:wrap; gap:5px 10px }
 .sheet { padding:clamp(14px,2vw,22px); background:#101e28; border:1px solid #39515d; border-left:4px solid var(--gold); border-radius:6px }

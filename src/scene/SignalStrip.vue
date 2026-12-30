@@ -1,0 +1,110 @@
+<script setup lang="ts">
+import { computed, inject, onUnmounted, ref, watch } from 'vue'
+import { RotateCcw, Square } from '@lucide/vue'
+import type { Phrase, Reception } from '../reception.ts'
+import { clips, mixerKey } from './audio.ts'
+
+const props = defineProps<{
+  speaker:string, phrases:Phrase[], original?:Phrase[], rx?:Reception,
+  kind?:'room'|'archive'|'radio', autoplay?:boolean
+}>()
+const audio = inject(mixerKey)!
+const position = ref(-1)
+const first = ref(false)
+const unavailable = ref(false)
+const playing = computed(() => position.value !== -1)
+const phrases = computed(() => first.value && props.original ? props.original : props.phrases)
+const recovery = computed(() => !first.value && props.rx?.recovery)
+const level = computed(() => recovery.value && recovery.value.kind === 'repeat' ? recovery.value.level : props.rx?.level)
+const label = computed(() => {
+  if (props.kind === 'archive') return 'Recording · receive only'
+  if (props.kind === 'room') return 'In person'
+  if (recovery.value) return recovery.value.kind === 'guide' ? 'Guided copy' : 'Repeat'
+  return 'Reception'
+})
+let session:AbortController|undefined
+
+// AudioContext suspends in the background. Do not advance captions during that pause.
+function wait(seconds:number,signal:AbortSignal) {
+  return new Promise<void>(resolve => {
+    let last = performance.now()
+    const reset = () => { last = performance.now() }
+    function tick(now:number) {
+      if (!document.hidden) seconds -= (now-last)/1000
+      last = now
+      if (seconds > 0) frame = requestAnimationFrame(tick)
+      else resolve()
+    }
+    document.addEventListener('visibilitychange',reset,{signal})
+    let frame = requestAnimationFrame(tick)
+    signal.addEventListener('abort',() => { cancelAnimationFrame(frame); resolve() },{once:true})
+  })
+}
+
+async function play(original=false) {
+  session = audio.beginPlayback()
+  const active = session
+  const {signal} = active
+  signal.addEventListener('abort',() => { position.value = -1 },{once:true})
+  position.value = -2
+  first.value = original
+  unavailable.value = false
+  const local = props.kind === 'room' || props.rx?.recovery?.kind === 'guide' && !original
+  for (const [index,part] of phrases.value.entries()) {
+    if (signal.aborted) return
+    const noise = level.value ? .15/level.value : .022
+    audio.playbackNoise.value = local ? 0 : part.obscured ? .24 : noise
+    let duration
+    if (part.clip && !part.obscured && !audio.mix.muted) {
+      try { duration = await audio.speak(clips['./voice/'+part.clip+'.mp3'],local,signal) }
+      catch { if (!signal.aborted) unavailable.value = true }
+    }
+    if (signal.aborted) return
+    position.value = index
+    await wait(duration ?? Math.max(1.05,part.text.length/14),signal)
+  }
+  active.abort()
+}
+
+// Edits to the draft and retuning the live rig must not restart a recorded signal.
+watch(() => JSON.stringify([props.speaker,props.phrases,props.rx]),() => {
+  session?.abort()
+  first.value = false
+  if (props.autoplay) void play()
+},{immediate:true})
+onUnmounted(() => session?.abort())
+</script>
+
+<template>
+  <section class="signal" :aria-label="speaker">
+    <div class="row mono">
+      <strong><i :class="{lit:playing}" /> {{ speaker }}</strong>
+      <span><span v-if="level" class="bars" aria-hidden="true"><i v-for="n in 9" :key="n" :class="{on:n<=level}" /></span>{{ label }}<template v-if="level"> · {{ level }}/9</template></span>
+    </div>
+    <p aria-live="polite" aria-atomic="true"><template v-for="(part,i) in phrases" :key="i"><span
+      :class="{gap:part.obscured,active:position===i}">{{ part.text }}</span>{{ i+1 < phrases.length ? ' ' : '' }}</template></p>
+    <div class="actions">
+      <button type="button" @click="playing ? session?.abort() : play()">
+        <Square v-if="playing" /><RotateCcw v-else />{{ playing ? 'Stop playback' : original ? 'Replay '+(rx?.recovery?.kind==='guide' ? 'guided copy' : 'repeat') : 'Replay recording' }}
+      </button>
+      <button v-if="original" type="button" @click="play(true)">Replay original</button>
+      <small v-if="unavailable">Voice unavailable · captions only</small>
+      <small v-else-if="!phrases.some(p => p.clip)">Text record</small>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.signal { background:linear-gradient(120deg,#102827,#07161b); color:#c2f1d4; border:1px solid #456961; border-radius:6px; padding:14px; box-shadow:inset 0 2px 9px #0006; display:grid; gap:10px; min-width:0 }
+strong { color:var(--green) }
+i { display:inline-block; height:8px; width:8px; background:#536864; border-radius:50% }
+.bars { display:inline-flex; gap:3px; margin-right:10px }
+.bars i { border-radius:0; width:5px; height:11px; background:#34524b }
+.bars i.on { background:#80edaf }
+.lit { background:#96ffba; box-shadow:0 0 8px #8bffc9 }
+p { font:500 clamp(16px,1.6vw,20px)/1.65 var(--mono); overflow-wrap:anywhere; white-space:pre-wrap }
+.active { color:#07161b; background:#b2f6d2; box-shadow:0 0 0 2px #b2f6d2 }
+.gap { color:var(--gold); border-bottom:1px dashed }
+.gap.active { background:var(--gold); color:#07161b; box-shadow:none }
+button { font-size:15px; min-height:44px; padding:6px 12px }
+</style>

@@ -15,6 +15,7 @@ async function openDesk(page:Page) {
   await expect(page.getByRole('button',{name:'Traffic desk'})).toBeVisible()
   await choose(page,'Traffic desk')
   await expect(page.getByRole('heading',{name:'Messages That Matter'})).toBeFocused()
+  await choose(page,'Seed exchange')
 }
 
 async function simplex(page:Page) {
@@ -54,8 +55,11 @@ test('offline exchange recovers a bad copy, a missed watch and a pending receipt
   await page.locator('input[type=file]').setInputFiles(path)
   await expect(page.getByRole('dialog')).toContainText('Messages That Matter')
   await choose(page,'Replace progress','Request acknowledgment')
+  await expect(desk).toContainText('SEND FOUR [unclear] FOR MILL')
+  await expect(desk).not.toContainText('KEEP TWO')
+  await choose(page,'Request repeat')
   await expect(desk).toContainText('SEND FOUR KEEP TWO FOR MILL')
-  await expect(copy).toBeFocused()
+  await expect(page.getByRole('group',{name:'Build your readback'})).toBeFocused()
   await copy.fill('SEND FOUR KEEP TWO FOR MILL')
   await choose(page,'Record copy','Millcross','Next watch','Call and relay')
   await expect(desk).not.toContainText('split the seed')
@@ -115,7 +119,7 @@ test('importing from the workbench selects an available request when the desk re
   await choose(page,'Close','Listen for traffic','Landing watch','Workbench','Settings')
   await page.locator('input[type=file]').setInputFiles(path)
   await choose(page,'Replace progress')
-  await expect(page.getByRole('button',{name:/Seed exchange/})).toHaveAttribute('aria-pressed','true')
+  await expect(page.getByRole('button',{name:/The First Useful Message/})).toHaveAttribute('aria-pressed','true')
   await choose(page,'Accept request')
   await expect(page.getByRole('button',{name:'Receive message'})).toBeVisible()
 })

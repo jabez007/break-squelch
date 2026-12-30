@@ -1,4 +1,4 @@
-import { onUnmounted, reactive, ref, watch, type Ref } from 'vue'
+import { onUnmounted, reactive, ref, watch, type InjectionKey, type Ref } from 'vue'
 import type { Place } from './places.ts'
 
 const key = 'break-squelch.sound'
@@ -93,6 +93,9 @@ function mixer() {
   return {ctx, apply, click, speak, level}
 }
 
+export const mixerKey:InjectionKey<Mixer> = Symbol('station audio')
+export const clips = import.meta.glob<string>('./voice/*.mp3',{ eager:true, import:'default' })
+
 export function useAudio(place:Ref<Place>) {
   const saved = preferences()
   const mix = reactive(saved ?? {...defaults})
@@ -101,6 +104,16 @@ export function useAudio(place:Ref<Place>) {
   const receiverNoise = ref(0)
   // Zero silences the receiver for local speech. Undefined hands it back to the dial.
   const playbackNoise = ref<number>()
+  let playing:AbortController|undefined
+  function beginPlayback() {
+    playing?.abort()
+    const session = playing = new AbortController()
+    session.signal.addEventListener('abort',() => {
+      playbackNoise.value = undefined
+      playing = undefined
+    },{once:true})
+    return session
+  }
   let output:ReturnType<typeof mixer> | undefined
   function sync() { output?.apply(mix,place.value,playbackNoise.value ?? receiverNoise.value) }
   function activate() {
@@ -137,9 +150,10 @@ export function useAudio(place:Ref<Place>) {
   onUnmounted(() => {
     document.removeEventListener('click',gesture,true)
     document.removeEventListener('visibilitychange',visibility)
+    playing?.abort()
     void output?.ctx.close()
   })
-  return { mix, choosing, choose, unavailable, receiverNoise, playbackNoise,
+  return { beginPlayback, stopPlayback:() => playing?.abort(), mix, choosing, choose, unavailable, receiverNoise, playbackNoise,
     level:() => output?.level() ?? 0,
     speak:(url:string,local:boolean,signal:AbortSignal) => output?.speak(url,local,signal),
   }
