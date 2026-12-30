@@ -104,3 +104,17 @@ test('a phone operator takes a concurrent direct request to the ridge and return
   await choose(page,'Close','Return to Northlight','Workbench','Radio','Seed exchange')
   await expect(page.getByRole('button',{name:'Receive message'})).toBeVisible()
 })
+
+test('importing from the workbench selects an available request when the desk remounts',async ({page}) => {
+  await openDesk(page,3)
+  await choose(page,'Settings')
+  const download = page.waitForEvent('download')
+  await choose(page,'Export save')
+  const path = await (await download).path()
+  await choose(page,'Close','Listen for traffic','Landing watch','Workbench','Settings')
+  await page.locator('input[type=file]').setInputFiles(path)
+  await choose(page,'Replace progress')
+  await expect(page.getByRole('button',{name:/Seed exchange/})).toHaveAttribute('aria-pressed','true')
+  await choose(page,'Accept request')
+  await expect(page.getByRole('button',{name:'Receive message'})).toBeVisible()
+})
