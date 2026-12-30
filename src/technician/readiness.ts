@@ -1,3 +1,4 @@
+import { guideJob, jobs, type Toolkit } from '../toolkit/book.ts'
 import type { Game } from '../game.ts'
 import { practice, type Support } from '../learning.ts'
 import { regionalPractice, type Region } from '../region.ts'
@@ -12,7 +13,8 @@ import type { Group } from './references.ts'
 export function consultReference(game:Game,group:Group,at:number) {
   let next = game
   if (['T1B','T1E','T1F'].includes(group)) next = {...game,plans:guidePlans(game.plans ?? {},at)}
-  const r = game.region
+  const r = game.region && guideJob(game.region,group,at)
+  if (r && r!==game.region) next = {...next,region:r}
   const w = r?.watch
   if (r && w && nextDuty(w.current)) {
     const watch = {...w,current:{...w.current,guided:true}}
@@ -80,6 +82,22 @@ function operatingPlans(plans:Planning):Observation[] {
   return rows
 }
 
+function shopPractice(book:Toolkit):Observation[] {
+  const rows:Observation[] = []
+  for (const [id,t] of Object.entries(book.log)) {
+    const {group,title} = jobs[id]
+    if (t.started!==undefined) rows.push({group,note:title+' · in progress'})
+    for (const variant of ['field','teach'] as const) {
+      const s = t[variant]
+      if (!s) continue
+      const role = variant==='field' ? 'Field work' : 'Teaching'
+      rows.push({group,note:role+' · '+title+' · '+localTime(s.minute),
+        support:s.support,transfer:s.transfer,delayed:s.delayed})
+    }
+  }
+  return rows
+}
+
 export function observations(g:Game):Observation[] {
   const log:Observation[] = practice(g).map(o => ({group:o.group,note:o.note,support:o.success?.support}))
   if (g.plans) log.push(...operatingPlans(g.plans))
@@ -92,5 +110,6 @@ export function observations(g:Game):Observation[] {
     for (const m of [...t.first ?? [],...t.messages]) log.push(...demonstrations(id,m))
   }
   if (r.watch) log.push(...watchPractice(r.watch))
+  if (r.toolkit) log.push(...shopPractice(r.toolkit))
   return log
 }

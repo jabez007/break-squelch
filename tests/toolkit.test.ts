@@ -1,0 +1,79 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { cards } from '../src/toolkit/cards.ts'
+import { groups } from '../src/technician/references.ts'
+import { openJob, fileResult, work, jobs, recommend, leaveShop } from '../src/toolkit/book.ts'
+import { consultReference, observations } from '../src/technician/readiness.ts'
+import { day } from '../src/watchRecord.ts'
+import { encode, decode, maxBytes } from '../src/save.ts'
+import { afterEchoes } from './checkpoints.ts'
+import { afterWatch } from './signed.ts'
+
+test('one original pair of decisions per matrix ID, with unique alternatives in every group', () => {
+  const matrix = readFileSync('docs/technician-2026-2030.md','utf8')
+  const ids = [...matrix.matchAll(/^\| `tech\.([\w-]+)`/gm)].map(m=>m[1])
+  assert.equal(ids.length,92)
+  assert.deepEqual(Object.keys(cards),ids)
+  assert.deepEqual([...new Set(ids.map(id=>cards[id].group))],groups)
+  for (const id of ids) {
+    const {title,why,field,teach,group} = cards[id]
+    const heading = matrix.slice(0,matrix.indexOf('`tech.'+id+'`')).split('### ').at(-1)!
+    assert.ok(heading.startsWith(group))
+    assert.ok(title && why && field[0]!==teach[0])
+    for (const decision of [field,teach]) {
+      assert.ok(decision.every(Boolean))
+      assert.notEqual(decision[1],decision[2])
+    }
+  }
+})
+
+test('opening is exposure, an incorrect choice or a hint survives leaving and restoring',async () => {
+  const early = afterEchoes().region
+  assert.equal(openJob(early,'bank',1),early)
+  const game = afterWatch()
+  let r = openJob(game.region,'meters',10)
+  assert.equal(observations({...game,region:r}).at(-1)?.support,undefined)
+  r = work(r,'miss',12)
+  r = (await decode(await encode({...game,region:leaveShop(r)}))).region!
+  r = fileResult(openJob(r,'meters',13),14)
+  assert.equal(r.toolkit!.log.meters!.field!.support,'feedback')
+  assert.equal(fileResult(r,15),r)
+  r = openJob(r,'meters',16)
+  r = consultReference({...game,region:r},'T7D',17).region!
+  r = fileResult(r,18)
+  assert.equal(r.toolkit!.log.meters!.teach!.support,'guided')
+  assert.ok(!r.toolkit!.log.meters!.teach!.transfer)
+  assert.ok(recommend(r.toolkit!,day+20).includes('meters'))
+})
+
+test('new context and spaced practice are distinct and waiting mid-task is not retention', () => {
+  let r = afterWatch().region
+  r = fileResult(openJob(r,'bank',1),2)
+  r = fileResult(openJob(r,'bank',3),day+4)
+  const teach = r.toolkit!.log.bank!.teach!
+  assert.ok(teach.transfer && !teach.delayed)
+  r = fileResult(openJob(r,'bank',2*day+5),2*day+6)
+  const field = r.toolkit!.log.bank!.field!
+  assert.ok(field.delayed && !field.transfer)
+  assert.ok(!recommend(r.toolkit!,2*day+7).includes('bank'))
+  assert.ok(recommend(r.toolkit!,3*day+7).includes('bank'))
+})
+
+test('the full book is bounded, rejects invalid activity keys and leaves canonical records alone',async () => {
+  const g = afterWatch()
+  let r = g.region
+  for (let round=1;round<=4;round++) {
+    for (const id of Object.keys(jobs)) {
+      const now = 1800000000000+round*day
+      r = fileResult(openJob(r,id,now),now)
+    }
+  }
+  const raw = await encode({...g,region:r})
+  assert.ok(Buffer.byteLength(raw)<maxBytes)
+  const {toolkit,...base} = (await decode(raw)).region!
+  assert.deepEqual(base,g.region)
+  assert.deepEqual(toolkit,r.toolkit)
+  await assert.rejects(encode({...g,region:{...r,toolkit:{...toolkit!,active:'other'}}}))
+  await assert.rejects(encode({...g,region:{...r,watch:undefined}}))
+})

@@ -1,3 +1,4 @@
+import type { Toolkit } from './toolkit/book.ts'
 import type { Watch } from './watchRecord.ts'
 import type { Echo } from './echoRecord.ts'
 import type { Traffic } from './trafficRecord.ts'
@@ -36,6 +37,7 @@ export interface Region {
   traffic?: Traffic
   echo?: Echo
   watch?: Watch
+  toolkit?: Toolkit
 }
 
 export type Action = Equipment | 'travel' | 'radio' | 'workbench' | 'call' | 'wait' | 'manual'
