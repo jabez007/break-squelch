@@ -15,6 +15,7 @@ export function useProgress() {
 
   function protect(message: string) {
     mode = 'protected'
+    status.value = 'Read only'
     warning.value = message
   }
 
@@ -39,7 +40,10 @@ export function useProgress() {
         if (raw !== previous) warning.value = 'Damaged save. Restored the previous checkpoint.'
         return
       } catch (error) {
-        if (error instanceof NewerSaveError) throw error
+        if (error instanceof NewerSaveError) {
+          protect(error.message)
+          return
+        }
       }
     }
     if (mode === 'protected') return
@@ -55,11 +59,9 @@ export function useProgress() {
       previous = await tx.store.get('current')
       backup = await tx.store.get('backup')
       await readCheckpoint()
-      status.value = previous ? 'Saved locally' : 'Autosave on'
-    } catch (error) {
-      protect(error instanceof NewerSaveError
-        ? 'A newer version of Break-Squelch saved this mission. Update the game to resume. Your save is untouched.'
-        : 'Cannot load local storage. Export progress before leaving.')
+      if (mode !== 'protected') status.value = previous ? 'Saved locally' : 'Autosave on'
+    } catch {
+      protect('Cannot load local storage. Export progress before leaving.')
     } finally {
       ready.value = true
     }

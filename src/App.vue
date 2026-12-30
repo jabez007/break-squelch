@@ -12,10 +12,11 @@ import BasinMap from './BasinMap.vue'
 import BenchPanel from './BenchPanel.vue'
 import RadioPanel from './RadioPanel.vue'
 import RegionalPanel from './RegionalPanel.vue'
+import InvestigationJournal from './InvestigationJournal.vue'
 import TrafficLog from './TrafficLog.vue'
 import { dispatch } from './traffic.ts'
 import { regionalPractice, startRegion, type Region } from './region.ts'
-import { practice } from './learning.ts'
+import { practice, supportLabels } from './learning.ts'
 import { circuit } from './bench.ts'
 import { headings, routeRequest } from './story.ts'
 import { localTime, windowText } from './schedule.ts'
@@ -199,7 +200,12 @@ async function restore(next = newGame()) {
     </template>
     <BasinMap v-else-if="panel === 'Basin map'" :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
     <template v-else-if="panel === 'Field manual'">
-      <template v-if="game.region">
+      <template v-if="game.region?.echo && game.region.echo.view !== 'closed'">
+        <h3>Field notebook</h3>
+        <p>Inspect the ledger at Bellweather and Ev's storm log at Northlight. A copy and its original count as one source. D0 marks the first local disruption. The station clock records when you found each item.</p>
+        <p>Use the receiver controls for a hint on a specific task. Taking a hint marks that task as guided. You can repeat either recording and revisit both sites.</p>
+      </template>
+      <template v-else-if="game.region">
         <p class="feedback">The practice record counts this manual as guidance for unfinished regional tasks and accepted requests.</p>
         <template v-if="game.region.completedAt">
           <h3>Passing traffic</h3>
@@ -227,12 +233,13 @@ async function restore(next = newGame()) {
     </template>
     <template v-else-if="panel === 'Logbook'">
       <template v-if="game.region">
+        <InvestigationJournal v-if="game.region.echo" :echo="game.region.echo" />
         <TrafficLog v-if="game.region.completedAt" :region="game.region" />
         <h3>Regional practice record</h3>
         <p v-if="!regionalPractice(game.region).length">No regional observations yet.</p>
         <p v-for="item in regionalPractice(game.region)" :key="item.group">
           <span class="mono live">{{ item.group }}</span>
-          <strong v-if="item.support"> · {{ {independent:'Independent',guided:'Guided',feedback:'Feedback-assisted'}[item.support] }}</strong>
+          <strong v-if="item.support"> · {{ supportLabels[item.support] }}</strong>
           <br>{{ item.note }}
         </p>
       </template>
@@ -249,7 +256,7 @@ async function restore(next = newGame()) {
       <p v-for="entry in record" :key="entry.group">
         <span class="mono live">{{ entry.group }}</span>
         <strong v-if="entry.success">
-          · {{ entry.success.support === 'guided' ? 'Guided' : 'Independent' }}
+          · {{ supportLabels[entry.success.support] }}
           <template v-if="entry.success.firstAttempt !== undefined">
             · {{ entry.success.firstAttempt ? 'First try' : 'After feedback' }}
           </template>

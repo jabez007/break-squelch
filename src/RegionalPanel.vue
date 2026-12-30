@@ -4,6 +4,9 @@ import { Check, Map, MapPin, RadioTower, Truck, Wrench } from '@lucide/vue'
 import { online, type Region } from './region.ts'
 import { dispatch, stationStatus, type Operation } from './traffic.ts'
 import { frequencies, stations, type RequestId } from './trafficContent.ts'
+import EchoPanel from './EchoPanel.vue'
+import { exchangeTime } from './echoRecord.ts'
+import { journey, type Step } from './echoes.ts'
 import TrafficPanel from './TrafficPanel.vue'
 import { localTime, simplexWindowText, windowText } from './schedule.ts'
 import { repeater } from './network.ts'
@@ -35,6 +38,12 @@ function jump(element?:HTMLElement) {
   element?.focus()
   element?.scrollIntoView({block:'start'})
 }
+async function investigate(step:Step) {
+  emit('change',journey(props.region,step))
+  await nextTick()
+  if (step === 'open') document.querySelector<HTMLElement>('.field h1')?.focus()
+  if (step === 'close' || step === 'return') title.value?.focus()
+}
 async function act(action:Operation) {
   const focused = document.activeElement
   const next = dispatch(props.region,action)
@@ -54,7 +63,8 @@ async function act(action:Operation) {
 </script>
 
 <template>
-  <main class="wrap regional">
+  <EchoPanel v-if="region.echo && region.echo.view !== 'closed'" :echo="region.echo" :minute="region.minute" @act="investigate" />
+  <main v-else class="wrap regional">
     <article>
       <section class="station-bar">
         <div class="row">
@@ -67,8 +77,12 @@ async function act(action:Operation) {
           <button v-if="region.completedAt && region.view === 'radio'" class="primary" @click="desk?.focus()">
             <RadioTower /> Traffic desk
           </button>
+          <button v-if="home && exchangeTime(region)" @click="investigate('open')">
+            <Map /> {{ region.echo ? 'Reopen investigation' : 'Talk to Ev · Echoes of Yesterday' }}
+          </button>
           <button @click="act('travel')"><Truck /> {{ home ? 'Ride to Alder Ridge' : 'Return to Northlight' }} · 30 min</button>
         </div>
+        <p v-if="home && region.echo?.completedAt" class="live">Chronology filed. The receiver kit and training pass are available in the investigation.</p>
         <div class="compact row">
           <span>{{ current }}</span>
           <button class="quiet" @click="jump(notes)">Route &amp; plate</button>
@@ -92,7 +106,9 @@ async function act(action:Operation) {
       <section class="mission">
         <div class="eyebrow" aria-live="polite">{{ region.completedAt ? 'Free exploration' : 'Active mission' }}</div>
         <h1>The Regional Network</h1>
-        <p v-if="region.completedAt" class="live">Link confirmed. Open the traffic desk to help Rowan coordinate a seed exchange. You can still use the radio and workbench.</p>
+        <p v-if="region.echo?.completedAt" class="live">The Bellweather records are in your logbook.<span v-if="!home"> Return to Northlight to use the recovered instruments.</span></p>
+        <p v-else-if="exchangeTime(region)" class="live">{{ home ? 'Ev has a lead on the Bellweather records. Open the investigation at the station.' : 'Return to Northlight to check in with Ev.' }}</p>
+        <p v-else-if="region.completedAt" class="live">Link confirmed. Open the traffic desk to help Rowan coordinate a seed exchange. You can still use the radio and workbench.</p>
         <p v-else-if="region.relay">Riverbend heard you through Alder. Bring the station back to Northlight.</p>
         <p v-else-if="region.direct">Direct contact logged. Can the relay carry the same traffic at lower power?</p>
         <p v-else>Rowan asks, “Can you reach Riverbend? Try their direct channel and check the route through Alder.”</p>

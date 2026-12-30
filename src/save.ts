@@ -1,3 +1,4 @@
+import { echoRecord, validEcho } from './echoRecord.ts'
 import { z } from 'zod'
 import type { Game } from './game.ts'
 import { band, millcross, riverbend, repeater } from './network.ts'
@@ -8,9 +9,7 @@ import { ids } from './story.ts'
 import { arrival } from './schedule.ts'
 import { high, low } from './radio.ts'
 
-export const maxBytes = 16384
-const version = 4
-export class NewerSaveError extends Error {}
+export const maxBytes = 32768
 const flag = z.boolean()
 const feedback = z.string().max(200)
 function bench(fault: 'Lead' | 'Fuse', supply: number) {
@@ -76,7 +75,7 @@ const reading = z.strictObject({
 })
 const attempt = z.strictObject({
   rig, minute, site, online:flag, support:z.enum(['guided','feedback','independent']),
-  reading:reading.optional(),
+  reading,
 })
 const controller = z.strictObject({
   on:flag, diagnosed:flag, fixed:flag, guided:flag, missed:flag, measured:z.array(flag).length(4), message:feedback,
@@ -93,39 +92,30 @@ function validRegion(r: Region) {
 }
 
 // Validate the recorded channel and exchange without replaying propagation or station watches.
-const trial = attempt.refine(a => a.rig.khz === riverbend && (!a.reading ||
-  (a.reading.station === 'Riverbend' && !a.reading.via && a.reading.reason !== 'quiet')))
-const contact = attempt.refine(a => a.rig.mode === 'FM' && (!a.reading ||
-  (a.reading.station === 'Riverbend' && a.reading.reason === 'contact')))
+const trial = attempt.refine(a => a.rig.khz === riverbend &&
+  a.reading.station === 'Riverbend' && !a.reading.via && a.reading.reason !== 'quiet')
+const contact = attempt.refine(a => a.rig.mode === 'FM' &&
+  a.reading.station === 'Riverbend' && a.reading.reason === 'contact')
 
 const region = z.strictObject({
   minute, site, view:z.enum(['radio','repair','lab']), rig, controller, lab:bench('Fuse',12),
   guided:flag, missed:flag, completedAt:minute.nullable(),
   prediction:z.strictObject({choice:z.enum(['stronger','weaker']),before:z.number(),after:z.number()}).nullable(),
   trial:trial.nullable(),
-  direct:contact.refine(a => a.rig.khz === riverbend && a.rig.offset === 0 && !a.reading?.via).nullable(),
+  direct:contact.refine(a => a.rig.khz === riverbend && a.rig.offset === 0 && !a.reading.via).nullable(),
   relay:contact.refine(a => a.online && a.rig.khz === repeater.output && a.rig.khz + a.rig.offset === repeater.input
-    && a.rig.tone === repeater.tone && a.reading?.via !== false).nullable(),
+    && a.rig.tone === repeater.tone && a.reading.via).nullable(),
   last:attempt.nullable(),
-  heardAt:minute.optional(), traffic:trafficRecord.optional(),
-}).refine(validRegion).refine(r => !r.heardAt || r.heardAt <= r.minute)
+  heardAt:minute.optional(), traffic:trafficRecord.optional(),echo:echoRecord.optional(),
+}).refine(validRegion).refine(validEcho).refine(r => !r.heardAt || r.heardAt <= r.minute)
   .refine(r => !r.traffic || (!!r.completedAt && requestIds.every(id =>
     validTicket(id,r.traffic![id],r.completedAt!,r.minute))))
 
 const schema = firstContact.safeExtend({region:region.optional()})
   .refine(g => !g.region || (g.step === 7 && g.region.minute >= g.minute))
-const previous = schema.refine(({region:r}) => !r ||
-  (!r.traffic && !r.heardAt && r.last?.reading?.reason !== 'simplex-only'))
-
-// Keep the original checksum order. A v1 game has no regional state until the player continues.
-const header = { mission:z.literal('first-contact'), checksum:z.string() }
-const saveFile = z.discriminatedUnion('version', [
-  z.strictObject({...header, version:z.literal(1), game:firstContact}),
-  z.strictObject({...header, version:z.literal(2), game:previous.refine(({region:r}) =>
-    !r || [r.trial,r.direct,r.relay,r.last].every(a => !a?.reading))}),
-  z.strictObject({...header, version:z.literal(3), game:previous}),
-  z.strictObject({...header, version:z.literal(version), game:schema}),
-])
+const version = 1
+export class NewerSaveError extends Error {}
+const saveFile = z.strictObject({version:z.literal(version), game:schema, checksum:z.string()})
 
 async function checksum(game: Game) {
   const bytes = new TextEncoder().encode(JSON.stringify(game))
@@ -135,16 +125,16 @@ async function checksum(game: Game) {
 
 export async function encode(snapshot: Game) {
   const game = schema.parse(snapshot)
-  return JSON.stringify({ mission: 'first-contact', version, game, checksum: await checksum(game) })
+  return JSON.stringify({ version, game, checksum: await checksum(game) })
 }
 
 export async function decode(raw: string): Promise<Game> {
   if (typeof raw !== 'string') throw Error('Invalid save')
   const data = JSON.parse(raw)
-  if (data?.mission === 'first-contact' && Number.isInteger(data.version) && data.version > version) {
-    throw new NewerSaveError('Update Break-Squelch to open this save')
+  if (Number.isInteger(data?.version) && data.version > version) {
+    throw new NewerSaveError('This save requires a newer version of Break-Squelch. Update the game to resume.')
   }
-  if (raw.length > maxBytes) throw Error('Invalid save size')
+  if (raw.length > maxBytes) throw Error('Invalid save')
   const save = saveFile.parse(data)
   if (save.checksum !== await checksum(save.game)) throw Error('Invalid checksum')
   return save.game

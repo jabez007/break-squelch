@@ -1,4 +1,6 @@
+import { encode } from '../src/save.ts'
 import { test, expect, type Page } from '@playwright/test'
+import { firstContact, saveFile } from './checkpoints.ts'
 
 async function choose(page:Page, ...names:string[]) {
   for (const name of names) await page.getByRole('button',{ name }).click()
@@ -9,7 +11,7 @@ async function fromExport(page:Page) {
   await expect(page.getByText('Offline ready')).toBeVisible()
   await page.context().setOffline(true)
   await choose(page,'Settings')
-  await page.locator('input[type=file]').setInputFiles('tests/fixtures/first-contact-v1.json')
+  await page.locator('input[type=file]').setInputFiles(await saveFile(firstContact()))
   await choose(page,'Replace progress','The Regional Network')
   await expect(page.getByRole('heading',{name:'Northlight Shack'})).toBeFocused()
 }
@@ -76,7 +78,7 @@ test('from the first fuse to free exploration without a network connection',asyn
   await expect(page.getByText('OFFER SIX SEED BAGS AT LANDING',{exact:true})).toBeVisible()
 })
 
-test('a v1 export starts a guided field repair and independent access on a phone',async ({page}) => {
+test('a First Contact export starts a guided field repair and independent access on a phone',async ({page}) => {
   await page.setViewportSize({width:390,height:844})
   await fromExport(page)
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(390)
@@ -103,8 +105,7 @@ test('a v1 export starts a guided field repair and independent access on a phone
 })
 
 test('an existing local checkpoint resumes offline and exports a reusable regional save', async ({page}) => {
-  const {readFile} = await import('node:fs/promises')
-  const raw = await readFile('tests/fixtures/first-contact-v1.json','utf8')
+  const raw = await encode(firstContact())
   await page.goto('./')
   await expect(page.getByText('Offline ready')).toBeVisible()
   await page.context().setOffline(true)

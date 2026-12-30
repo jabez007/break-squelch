@@ -13,7 +13,6 @@ const props = defineProps<{ region:Region }>()
 const emit = defineEmits<{ act:[action:Action] }>()
 const rig = computed(() => props.region.rig)
 const signal = computed(() => assess(rig.value, props.region.site, props.region.minute, online(props.region)))
-const last = computed(() => props.region.last?.reading)
 // Traffic receipts also update the last call, sometimes in the same simulated minute.
 const conversation = shallowRef<Region['last']>(null)
 const replies = computed(() => conversation.value === props.region.last ? followUps(props.region) : [])
@@ -72,9 +71,9 @@ function value(event: Event) {
       <p aria-live="polite" :class="{live:signal.heard}">{{ signal.heard ? signal.station + ' · “Listening for calls. Over.”' : explain(signal) }}</p>
       <button class="primary" @click="makeCall"><Mic /> Make call</button>
     </div>
-    <p v-if="region.last" class="response" :class="{live:last?.reason==='contact'}" role="status">
+    <p v-if="region.last" class="response" :class="{live:region.last.reading.reason==='contact'}" role="status">
       <span class="mono">Last call · {{ clockTime(region.last.minute) }} · {{ mhz(region.last.rig.khz) }} MHz</span>
-      {{ last ? explain(last) : 'No receiver report was saved for this call.' }}
+      {{ explain(region.last.reading) }}
     </p>
     <p v-for="reply in replies" :key="reply" class="response">{{ reply }}</p>
     <slot />

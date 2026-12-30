@@ -27,7 +27,7 @@ const monitor = ref('')
 // An imported checkpoint can predate discovery of the selected request.
 watch(tickets, next => {
   if (!next[selected.value].found) selected.value = 'seeds'
-})
+},{immediate:true})
 watch([() => props.region.rig,() => props.region.minute], () => { monitor.value = '' })
 const labels = {
   available:'Available', accepted:'Ready to receive', received:'Received', recorded:'Copy verified',

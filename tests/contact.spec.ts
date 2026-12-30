@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { firstContact, saveFile } from './checkpoints.ts'
 import { newGame } from '../src/game.ts'
 import { encode } from '../src/save.ts'
 
@@ -119,7 +120,9 @@ test('save preview, invalid import, clean restore and a stale tab', async ({page
   await choose(fresh, 'Settings')
   const input = fresh.locator('input[type=file]')
   await input.setInputFiles({name:'bad.json', mimeType:'application/json',buffer:Buffer.from('{}')})
-  await expect(fresh.getByRole('alert')).toContainText('unchanged')
+  await expect(fresh.getByRole('alert')).toContainText('Invalid or incompatible')
+  await input.setInputFiles({name:'future.json', mimeType:'application/json',buffer:Buffer.from('{"version":99}')})
+  await expect(fresh.getByRole('alert')).toContainText('newer version')
   await input.setInputFiles(path)
   await expect(fresh.getByText(/Replace progress with/)).toContainText('Find a transmission')
   await expect(fresh.locator('article')).toContainText('Inspect the circuit')
@@ -158,7 +161,7 @@ for (const earlier of ['valid', 'damaged']) {
     const first = earlier === 'valid' ? raw : raw.replace('146400', '146405')
     await input.setInputFiles({name:'first.json', mimeType:'application/json', buffer:Buffer.from(first)})
     await gate.evaluate(g => g.ready)
-    await input.setInputFiles('tests/fixtures/first-contact-v1.json')
+    await input.setInputFiles(await saveFile(firstContact()))
     const preview = page.getByText(/Replace progress with/)
     await expect(preview).toContainText('Mission complete')
     await gate.evaluate(g => g.release())
@@ -243,9 +246,9 @@ test('a newer save stays intact even with a usable backup', async ({page}) => {
   await page.goto('./')
   await repair(page)
   await expect(page.getByText('Saved locally')).toBeVisible()
-  await writeCurrent(page, JSON.stringify({mission:'first-contact', version:99}))
+  await writeCurrent(page, JSON.stringify({version:99}))
   await expect(page.getByRole('alert')).toContainText('newer version')
-  await choose(page, 'Inspect the circuit', 'Settings', 'Restart mission', 'Restart from the beginning')
+  await choose(page,'Inspect the circuit','Settings','Restart mission','Restart from the beginning')
   await page.reload()
   await expect(page.getByRole('alert')).toContainText('newer version')
 })

@@ -14,6 +14,10 @@ Carry a seed offer to Riverbend and bring its reply back to Millcross.
 The landing crew also needs a direct radio check.
 The local dialogue and terrain are provisional.
 
+In **Echoes of Yesterday**, Milestone 3B, visit Imani Bell at Bellweather
+Station. Recover a duty register and compare it with local accounts of the
+first days of the Silence.
+
 The story opens at Northlight Shack eleven months into the Silence. The
 [game design document](docs/break-squelch-game-design-document.md)
 proposes a larger campaign. The chapter plan, technology choices, and
@@ -21,7 +25,8 @@ expedition format remain open.
 
 **Full campaign spoilers.** [The True History of the Silence](docs/break-squelch-silence-history.md)
 establishes what happened. The [draft world and narrative bible](docs/break-squelch-world-and-narrative-bible.md)
-proposes how players will discover it.
+proposes how players will discover it. The [settlements and factions draft](docs/break-squelch-settlements-and-factions.md)
+describes the communities in the basin.
 
 ## Play locally
 
@@ -107,6 +112,30 @@ small, the log retains the first exchange and the current round for each
 request. The simulated clock advances on travel and watch changes.
 Typing, reading and switching panels take no simulated time.
 
+### Investigate Bellweather
+
+1. Finish **Seed exchange** and return to Northlight. Choose **Talk to Ev**
+   in the station controls. The original receipt still counts during practice.
+2. Read Ev's storm log. Ride to Bellweather and inspect the repair ledger.
+   Take the receiver kit to unlock the **Packet bench** and **Satellite trainer**.
+3. Measure the starting noise and compare it with a quieter setup.
+   Match the decoder to the cartridge and recover the duty desk packet.
+   Inspect the dispatch folder at Bellweather and classify its fragment.
+   The emergency traffic is fictional, non-amateur and receive-only.
+4. In the **Investigation journal**, select a claim and two records.
+   Compare their origins. A duplicate can replace a lost copy but gives
+   no independent confirmation. Keep the conclusions local.
+5. Copy the training beacon on approach and departure. Advance the
+   recording one minute at a time. Restart it if the satellite sets.
+   The recording controls never change the regional station clock.
+6. Return to Northlight. The **Logbook** keeps the records, their limits
+   and the sources behind each conclusion. Choose **Reopen investigation**
+   to reuse the kit or troubleshoot a different noise source in **Northlight check**.
+
+Each ride takes 45 simulated minutes. You can leave early and revisit
+either site. A missed watch repeats. The journal distinguishes the time
+you filed a record from the date on the original.
+
 ### Keep a backup
 
 The game saves in IndexedDB and keeps one previous checkpoint. If you
@@ -115,17 +144,14 @@ Wait for **Saved locally** before leaving. In **Settings**, choose **Export save
 before clearing site data or changing devices. To load a file, choose **Import save**, review
 the mission step, and confirm replacement.
 
-The [save reader](src/save.ts) verifies the checksum of each export or local
-checkpoint. It accepts versions 1 through 4, including unfinished missions.
-Version 4 adds the traffic desk to completed regional games on first use.
-New exports preserve drafts, station evidence, pending replies and receipts.
-Version 2 contacts have no stored signal readings. Version 3 and later
-retain the readings taken at the time. Loading a log does not replay calls
-against today's terrain or listening windows.
+The [save reader](src/save.ts) accepts one format. Each export and local
+checkpoint contains a format number, the game state and a checksum. If a
+cached build finds a newer format, it leaves the save untouched. Update
+the game to resume. The log keeps the signal readings recorded during play.
 
-If both checkpoints are unreadable, use **Restart mission** or **Import save**
-in Settings to replace the damaged progress. If a newer version wrote the
-save, update the game to resume. This version leaves the save untouched.
+Saves from earlier development builds cannot load. If neither local
+checkpoint opens, use **Restart mission** in Settings or import a save
+from the current build.
 
 If another tab saves first, this tab stops saving. Export any progress you
 want to keep before reloading. The same advice applies when the browser
@@ -235,6 +261,49 @@ The story does not establish permission to handle real supply traffic.
 and [third-party traffic rules](https://www.law.cornell.edu/cfr/text/47/97.115)
 apply to real US amateur operation.
 
+### Bellweather simulation and practice
+
+The [receiver model](src/echoRadio.ts) uses fictional levels and thresholds.
+The [ARRL interference guide](https://www.arrl.org/files/file/RFI/Thompson%20Noise.pdf)
+describes switching supplies as possible noise sources. The simulation
+adds coupled interference and receiver noise as powers. It rounds the
+signal-to-noise ratio to whole decibels. Attenuation reduces both the wanted
+signal and external noise. The receiver's own noise floor stays fixed.
+
+The [AMSAT packet example](https://www.amsat.org/wordpress/wp-content/uploads/2014/01/AMSAT_Journal_ISS_Packet.pdf)
+informs the 1200 baud setting. Below 6 dB the model loses sync. With the
+correct rate at 6 to 11 dB, one bit changes. At 12 dB or above the bytes
+arrive intact. The decoder compares byte sums modulo 256. This detects the
+modeled error but can miss other errors. Real [AX.25 framing, section 3.7](https://files.tapr.org/tech_docs/AX25/AX25.2.2.pdf)
+uses a 16-bit frame check. The exercise models packets only. It omits modem
+waveforms, digital signal processing and error correction.
+
+The fictional pre-storm pass uses nine one-minute samples. Elevation and
+range rate are simplified independently for tuning practice, so the two
+series do not describe a single calculated orbit. The beacon is visible
+above zero degrees. The model estimates
+the frequency shift as `−frequency × range rate / speed of light`, then
+rounds to the nearest kHz. It accepts tuning within 2 kHz. The direction
+and scale follow [AMSAT's UHF tuning guidance](https://www.amsat.org/wordpress/wp-content/uploads/2014/01/Work_FM_Sats-20131010.pdf).
+The trainer makes no claim about present satellite availability.
+
+The [practice record](src/echoPractice.ts) uses the
+[2026 to 2030 Technician pool](https://ncvec.org/index.php/2026-2030-technician-question-pool).
+An observation records a reading or attempt. A hint marks the relevant
+task **Guided**. Corrective feedback before success gives **Feedback-assisted**
+credit. Otherwise the first successful demonstration is **Independent**.
+Repetition preserves that result. The optional dock check has its own record.
+
+| Group | Practice in this slice | Still to cover or validate |
+| --- | --- | --- |
+| T7B | Compare noise before and after a change, then troubleshoot a different source at home | Other interference mechanisms and delayed transfer after a longer interval |
+| T8D | Match packet rate and reject a corrupt frame | Other digital modes, networking and error correction |
+| T8B | Track a receive window and compensate for Doppler in both directions | Uplink operation, tracking data and operating procedures |
+| T7C, T2C, T0 | Earlier work includes traffic handling and simulated power isolation | SWR, directed nets and broader safety scenarios |
+
+Milestone 3C retains the full coverage audit and capstone. A completed
+investigation gives no overall mastery rating.
+
 ## Verify the slices
 
 ```sh
@@ -248,12 +317,16 @@ The [mission tests](tests/contact.spec.ts) run against the production build
 in Chromium. They cover keyboard navigation, an offline contact, interrupted
 repairs, portable saves, concurrent tabs, and recovery when storage fails.
 The [regional browser tests](tests/region.spec.ts) play both missions offline,
-import an [original export](tests/fixtures/first-contact-v1.json), recover a
+import a First Contact save, recover a
 partly completed repair and revisit the radio and lab. The [link tests](tests/network.test.ts)
 and [expedition tests](tests/region.test.ts) exercise the model without Vue.
 The [traffic tests](tests/traffic.test.ts) check partial deliveries, alternate
-paths, duplicate receipts and migration. The [offline exchanges](tests/traffic.spec.ts)
+paths and duplicate receipts. The [offline exchanges](tests/traffic.spec.ts)
 cover an exported pending receipt and a portable station with a saved draft.
+The [Bellweather playthrough](tests/echoes.spec.ts) resumes an interrupted
+exchange offline, exports mid-pass and finishes on a phone-sized
+screen. The [journey tests](tests/echoes.test.ts) verify every checkpoint
+along that route, including the source links behind each conclusion.
 The [update tests](tests/offline.spec.ts) check that the browser announces a
 waiting update and rejects a stale copy of the page.
 

@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { pendingReceipt, regional } from './checkpoints.ts'
 import { test } from 'node:test'
 import { decode, encode } from '../src/save.ts'
 import { startRegion, type Region } from '../src/region.ts'
 import { requestIds } from '../src/trafficContent.ts'
 import { board, dispatch, phase, stationStatus, type Operation } from '../src/traffic.ts'
 
-const game = async () => decode(await readFile('tests/fixtures/regional-v3.json','utf8'))
 const run = (r:Region,...ops:Operation[]) => ops.reduce(dispatch,r)
 const mill = {tune:{khz:146520,offset:0}} as const
 const relay = {tune:{khz:146940,offset:-600,tone:100}} as const
@@ -27,7 +26,7 @@ test('station evidence distinguishes hearing from a two-way contact and survives
 })
 
 test('a relay needs an exact copy, live recipient, receipt and acknowledged return',async () => {
-  const g = await game()
+  const g = regional()
   let r = run(g.region!,seed('accept'),seed('receive'))
   assert.equal(phase(r.traffic!.seeds),'accepted')
   r = run(r,mill,'wait',seed('receive'),seed('record'),copy('OFFER TWO'),seed('record'))
@@ -59,7 +58,7 @@ test('a relay needs an exact copy, live recipient, receipt and acknowledged retu
 })
 
 test('a one-way announcement reveals work but cannot pass the direct radio check',async () => {
-  const g = await game()
+  const g = regional()
   const task = (op:'accept'|'receive'|'record'|'send'|'ack') => ({request:'landing' as const,op})
   const heard = run(g.region!,direct,{tune:{watts:0.25}},'monitor')
   assert.equal(heard.traffic!.landing.found,'radio')
@@ -81,7 +80,7 @@ test('a one-way announcement reveals work but cannot pass the direct radio check
 })
 
 test('a later watch offers a fresh exchange and preserves the first receipt',async () => {
-  const g = await game()
+  const g = regional()
   const received = run(g.region!,seed('accept'),mill,'wait',seed('receive'))
   const recorded = run(received,copy(offer),seed('record'))
   const sent = run(recorded,relay,'wait',seed('send'))
@@ -97,9 +96,7 @@ test('a later watch offers a fresh exchange and preserves the first receipt',asy
   assert.deepEqual(second.traffic!.seeds.first,done.traffic!.seeds.messages)
   for (const region of [received,recorded,sent,returning,done,second]) {
     const raw = await encode({...g,region})
-    assert.equal(JSON.parse(raw).version,4)
     assert.deepEqual((await decode(raw)).region,region)
-    await assert.rejects(decode(raw.replace('"version":4','"version":3')))
   }
   const bad = structuredClone(done)
   delete bad.traffic!.seeds.messages[0].ack
@@ -108,7 +105,7 @@ test('a later watch offers a fresh exchange and preserves the first receipt',asy
 })
 
 test('manual guidance and a retry affect only unfinished evidence',async () => {
-  const g = await game()
+  const g = regional()
   const guided = run(g.region!,seed('accept'),'manual',mill,'wait',seed('receive'),copy(offer),seed('record'))
   assert.equal(guided.traffic!.seeds.messages[0].copy?.support,'guided')
   const independent = run(g.region!,seed('accept'),mill,'wait',seed('receive'),copy(offer),seed('record'),'manual',relay,'wait',seed('send'))
@@ -116,24 +113,22 @@ test('manual guidance and a retry affect only unfinished evidence',async () => {
   assert.equal(independent.traffic!.seeds.messages[0].sent?.support,'guided')
 })
 
-test('a version 4 export can resume between relay and acknowledgment', async () => {
-  const raw = await readFile('tests/fixtures/traffic-v4.json','utf8')
-  const g = await decode(raw)
-  assert.deepEqual(JSON.parse(await encode(g)),JSON.parse(raw))
+test('an export can resume between relay and acknowledgment', async () => {
+  const g = await decode(await encode(pendingReceipt()))
   assert.equal(phase(g.region!.traffic!.seeds),'sent')
   assert.equal(phase(dispatch(g.region!,seed('ack')).traffic!.seeds),'received')
 })
 
 test('the direct check updates the existing station and map records',async () => {
-  const g = await game()
+  const g = regional()
   const r = run({...g.region!,direct:null},'monitor',{request:'landing',op:'accept'},direct,{request:'landing',op:'receive'})
-  assert.equal(r.direct?.reading?.reason,'contact')
-  assert.equal(r.last?.reading?.via,false)
+  assert.equal(r.direct?.reading.reason,'contact')
+  assert.equal(r.last?.reading.via,false)
   assert.equal(r.last?.minute,r.traffic!.landing.messages[0].received.minute)
 })
 
 test('a receipt cannot come from the wrong channel and an import cannot hide the seed request',async () => {
-  const g = await decode(await readFile('tests/fixtures/traffic-v4.json','utf8'))
+  const g = pendingReceipt()
   const r = dispatch(g.region!,seed('ack'))
   const wrong = structuredClone(r)
   wrong.traffic!.seeds.messages[0].ack!.khz = 146520
@@ -145,7 +140,7 @@ test('a receipt cannot come from the wrong channel and an import cannot hide the
 })
 
 test('radio refusals expire on a station change without losing copy or transmission status',async () => {
-  const g = await game()
+  const g = regional()
   const wrongStation = run(g.region!,seed('accept'),seed('receive'))
   assert.match(wrongStation.traffic!.seeds.notice,/station memory/)
   const tuned = run(wrongStation,mill)
@@ -165,7 +160,7 @@ test('radio refusals expire on a station change without losing copy or transmiss
 })
 
 test('an unpowered relay does not cost independent credit after recovery',async () => {
-  const g = await game()
+  const g = regional()
   const r = run(g.region!,seed('accept'),mill,'wait',seed('receive'),copy(offer),seed('record'),
     'travel','power','radio',relay,'wait',seed('send'))
   assert.match(r.traffic!.seeds.notice,/No carrier/)
@@ -177,7 +172,7 @@ test('an unpowered relay does not cost independent credit after recovery',async 
 })
 
 test('concurrent traffic checkpoints round-trip through the first exchange and practice',async t => {
-  const g = await game()
+  const g = regional()
   // Fold equivalent watches, attempts and wording. Keep the leg, draft quality and first receipt.
   function key(r:Region) {
     const tickets = board(r)
