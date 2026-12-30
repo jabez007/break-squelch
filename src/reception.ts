@@ -34,7 +34,7 @@ export const receptionRecord = z.strictObject({
 export type Reception = z.infer<typeof receptionRecord>
 
 // A brief overlap at the sender clips the original gate letter even on a clear path.
-// Otherwise only the bottom two readable steps lose a phrase. A slow, isolated
+// Otherwise only the bottom two readable steps lose a phrase. An isolated
 // repeat has enough redundancy anywhere above the existing FM threshold.
 export function missing(id:SignalId,rx?:Reception) {
   return !!rx && !rx.recovery && (id === 'gate' || rx.level <= 4)
@@ -66,7 +66,7 @@ export function project(id:SignalId,rx?:Reception,original=false):Phrase[] {
     if (lost && i === script.gap) return {text:'[unclear]',obscured:true}
     const choices = [text,script.alternatives[i]]
     if ((i+id.length)%2) choices.reverse()
-    // The gate call flows across all three phrases. The damaged take contains no gate letter.
+    // The gate call flows across all three phrases. The damaged take omits the identifying consonants.
     if (id==='gate' && i===0) return {text,choices,clip:lost ? 'gate-faded' : 'gate-clear'}
     return {text,choices,clip:script.voiced ? id+'-'+i : undefined}
   })

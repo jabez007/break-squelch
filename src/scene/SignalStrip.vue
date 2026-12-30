@@ -50,14 +50,14 @@ function wait(seconds:number,signal:AbortSignal) {
 
 // The opening and the saved message share one take. Cue times are absolute
 // seconds so a local replay can seek both tracks and the captions together.
-const messageStart = 4.12
-const messageEnds = [4.79,5.31,6.07]
+const messageStart = 3.81
+const messageEnds = [4.35,4.785,5.55]
 const call = { voice:clips['./voice/gate-faded.mp3'], effect:clips['./voice/winch.mp3'] }
 interface Cue { voice:string, effect?:string, offset:number, ends?:number[] }
 const cues:Record<string,Cue> = {
   'gate-ask':{...call,offset:0,ends:[messageStart,...messageEnds]},
   'gate-faded':{...call,offset:messageStart,ends:messageEnds},
-  'gate-clear':{voice:clips['./voice/gate-clear.mp3'],offset:0,ends:[.78,1.38,2.23]},
+  'gate-clear':{voice:clips['./voice/gate-clear.mp3'],offset:0,ends:[.54,.975,1.74]},
 }
 
 function cueFor(part:Phrase):Cue|undefined {
