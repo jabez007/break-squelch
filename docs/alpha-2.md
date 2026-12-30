@@ -30,7 +30,7 @@ The [curriculum links](technician-2026-2030.md#alpha-2-operating-evidence) use t
 
 ## Asset manifest
 
-[Local MP3 files](../src/scene/voice/) include 18 synthetic voice clips generated for the game with OpenAI Sound and one original synthesized motor effect. The 19 new files total 798,740 bytes. The project uses the same output terms as [Alpha 1](alpha-1.md#asset-manifest). See the [OpenAI terms of use](https://openai.com/policies/terms-of-use/) and [service terms](https://openai.com/policies/service-terms/). No third-party recordings, model files or online speech calls ship.
+[Local MP3 files](../src/scene/voice/) include 18 synthetic voice clips generated for the game with OpenAI Sound and one original synthesized motor effect. The 19 new files total 786,212 bytes. The project uses the same output terms as [Alpha 1](alpha-1.md#asset-manifest). See the [OpenAI terms of use](https://openai.com/policies/terms-of-use/) and [service terms](https://openai.com/policies/service-terms/). No third-party recordings, model files or online speech calls ship.
 
 | Speaker | Clips | Use |
 | --- | --- | --- |
@@ -41,7 +41,7 @@ The [curriculum links](technician-2026-2030.md#alpha-2-operating-evidence) use t
 
 Rowan and Ev continue their Alpha 1 takes. Nia and Imani use separate catalog voices. Nia opens with "Northlight, this is Riverbend. Please relay to Rowan at Millcross." Nia gives the relay request and meeting details in one take. We eased the pace of each phrase without changing her pitch. She pauses briefly after "Northlight" and moves straight from "Millcross" into the meeting details. In `gate-faded`, only two short, filtered fragments of the actual gate word survive. The separate `winch` track starts quietly during “Please relay to Rowan at Millcross,” peaks over the gate letter and fades through “at noon.” Nia’s voice loses level and high frequencies as the winch builds. Turning down Radio cannot uncover the missing word.
 
-The [mixer](../src/scene/audio.ts) starts both tracks together. Local replay starts 4.27 seconds into both tracks, just before “Meet at gate.” The clear repeat plays the original meeting details without the winch. [Caption timings](../src/scene/SignalStrip.vue) follow the recorded phrases even when muted. Other edits split phrases at pauses, match levels and retain Rowan's lower playback pitch. The MP3s are mono at 32 kHz. [The mixer](../src/scene/audio.ts) keeps radio effects separate from voice, interface and ambience. Stopping, replacing or leaving a recording releases its noise override. The original paintings provide the instrument backgrounds. Touch layouts pair numbered locations with labeled buttons.
+The [mixer](../src/scene/audio.ts) starts both tracks together. Local replay starts 4.27 seconds into both tracks, just before “Meet at gate.” The clear repeat plays the original meeting details without the winch. [Caption timings](../src/scene/SignalStrip.vue) follow the recorded phrases even when muted. We shortened the pause after "Good" in Rowan’s `thanks` clip and adjusted its pace and pitch against his First Contact recordings. His shared acknowledgment and First Contact clips are unchanged. The MP3s are mono at 32 kHz. [The mixer](../src/scene/audio.ts) keeps radio effects separate from voice, interface and ambience. Stopping, replacing or leaving a recording releases its noise override. The original paintings provide the instrument backgrounds. Touch layouts pair numbered locations with labeled buttons.
 
 ## Verification and limits
 
