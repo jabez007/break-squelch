@@ -17,6 +17,8 @@ function preferences() {
   } catch { /* Storage can be blocked. Keep the session playable. */ }
 }
 
+interface PlaybackOptions { effect?:string, offset?:number }
+
 function mixer() {
   const ctx = new AudioContext()
   const bus = (name:Channel) => {
@@ -83,23 +85,23 @@ function mixer() {
     if (!response.ok) throw Error('Voice unavailable')
     return ctx.decodeAudioData(await response.arrayBuffer())
   }
-  function start(data:AudioBuffer,target:AudioNode,signal:AbortSignal,at:number) {
+  function start(data:AudioBuffer,target:AudioNode,signal:AbortSignal,at:number,offset:number) {
     const source = ctx.createBufferSource()
     source.buffer = data
     source.connect(target)
-    source.start(at)
+    source.start(at,offset)
     signal.addEventListener('abort',() => source.stop(),{once:true})
   }
-  async function speak(url:string,local:boolean,signal:AbortSignal,effect?:string) {
+  async function speak(url:string,local:boolean,signal:AbortSignal,{effect,offset=0}:PlaybackOptions={}) {
     // The voice already omits lost words, even if the radio track is muted or unavailable.
     const [voice,radio] = await Promise.all([
       decode(url,signal), effect ? decode(effect,signal).catch(() => undefined) : undefined,
     ])
     if (signal.aborted || ctx.state !== 'running') return
     const at = ctx.currentTime
-    start(voice,local ? buses.Voice : speaker,signal,at)
-    if (radio) start(radio,buses.Radio,signal,at)
-    return voice.duration
+    start(voice,local ? buses.Voice : speaker,signal,at,offset)
+    if (radio) start(radio,buses.Radio,signal,at,offset)
+    return voice.duration-offset
   }
   return {ctx, apply, click, speak, level}
 }
@@ -166,7 +168,7 @@ export function useAudio(place:Ref<Place>) {
   })
   return { beginPlayback, stopPlayback:() => playing?.abort(), mix, choosing, choose, unavailable, receiverNoise, playbackNoise,
     level:() => output?.level() ?? 0,
-    speak:(url:string,local:boolean,signal:AbortSignal,effect?:string) => output?.speak(url,local,signal,effect),
+    speak:(url:string,local:boolean,signal:AbortSignal,options?:PlaybackOptions) => output?.speak(url,local,signal,options),
   }
 }
 export type Mixer = ReturnType<typeof useAudio>

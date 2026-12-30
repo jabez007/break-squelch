@@ -48,14 +48,22 @@ function wait(seconds:number,signal:AbortSignal) {
   })
 }
 
-// End times in seconds for each caption in a continuous take, also used on mute.
-const captionEnds:Record<string,number[]> = {
-  'gate-ask':[4.04],
-  'gate-faded':[.77,1.29,2.11],
-  'gate-clear':[.84,1.4,2.29],
+// The opening and the saved message share one take. Cue times are absolute
+// seconds so a local replay can seek both tracks and the captions together.
+const messageStart = 4.12
+const messageEnds = [4.79,5.31,6.07]
+const call = { voice:clips['./voice/gate-faded.mp3'], effect:clips['./voice/winch.mp3'] }
+interface Cue { voice:string, effect?:string, offset:number, ends?:number[] }
+const cues:Record<string,Cue> = {
+  'gate-ask':{...call,offset:0,ends:[messageStart,...messageEnds]},
+  'gate-faded':{...call,offset:messageStart,ends:messageEnds},
+  'gate-clear':{voice:clips['./voice/gate-clear.mp3'],offset:0,ends:[.78,1.38,2.23]},
 }
 
-const effects:Record<string,string> = { 'gate-faded':clips['./voice/winch.mp3'] }
+function cueFor(part:Phrase):Cue|undefined {
+  if (!part.clip || part.obscured) return
+  return cues[part.clip] ?? {voice:clips['./voice/'+part.clip+'.mp3'],offset:0}
+}
 
 async function play(source:Playback='replay') {
   session = audio.beginPlayback()
@@ -72,13 +80,14 @@ async function play(source:Playback='replay') {
     if (signal.aborted) return
     const noise = level.value ? .15/level.value : .022
     audio.playbackNoise.value = local ? 0 : part.obscured ? .24 : noise
+    const cue = cueFor(part)
     let duration
-    if (part.clip && !part.obscured && !audio.mix.muted) {
-      try { duration = await audio.speak(clips['./voice/'+part.clip+'.mp3'],local,signal,effects[part.clip]) }
+    if (cue && !audio.mix.muted) {
+      try { duration = await audio.speak(cue.voice,local,signal,cue) }
       catch { if (!signal.aborted) unavailable.value = true }
     }
-    const ends = part.clip && captionEnds[part.clip] || [duration ?? Math.max(1.05,part.text.length/14)]
-    let previous = 0
+    const ends = cue?.ends ?? [duration ?? Math.max(1.05,part.text.length/14)]
+    let previous = cue?.offset ?? 0
     for (const end of ends) {
       if (signal.aborted) return
       position.value = index++
