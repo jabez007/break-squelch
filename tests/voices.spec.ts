@@ -68,7 +68,7 @@ test('offline audio omits the lost phrase and restores the live receiver on stop
   await expect(page.getByRole('button',{name:'Replay recording'})).toBeVisible()
   const offsets = await starts()
   expect(offsets).toHaveLength(4)
-  expect(offsets[2]).toBeCloseTo(3.81,2)
+  expect(offsets[2]).toBeCloseTo(4.27,2)
   expect(offsets[3]).toBe(offsets[2])
   await expect.poll(level).toBeCloseTo(prior,2)
   await press('Request repeat')
