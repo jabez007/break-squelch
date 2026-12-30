@@ -24,11 +24,11 @@ test('from the first fuse to free exploration without a network connection',asyn
   await choose(page,'Inspect the circuit','Supply','After fuse','Open fuse','Power on','Fit spare','Power off','Continue')
   const dial = page.getByRole('slider',{name:'Tune frequency'})
   await dial.fill('146520')
-  await choose(page,'Listen','Log transmission','Pack meter','Ride to Larch','Inspect the tester',
+  await choose(page,'Listen','Skip playback','Log transmission','Skip playback','Pack meter','Ride to Larch','Inspect the tester',
     'After fuse','Load input','Broken lead','Power on','Fit spare','Power off','Continue',
     'Take microphone','Return to shack','Connect microphone','Skip to next window')
   await dial.fill('146520')
-  await choose(page,'Listen','Millcross, this is Northlight','Loud and clear','The Regional Network','Make call')
+  await choose(page,'Listen','Skip playback','Millcross, this is Northlight','Skip playback','Loud and clear','Skip playback','The Regional Network','Make call')
   await expect(page.getByRole('status').filter({hasText:'Last call'})).toContainText('Below the receiver threshold')
   await choose(page,'Stronger signal')
   await page.getByRole('combobox',{name:'Antenna'}).selectOption('beam')

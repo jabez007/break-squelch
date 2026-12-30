@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import {
-  RadioTower, BookOpen, NotebookPen, Settings, ArrowRight,
+  Volume2, VolumeX, RadioTower, BookOpen, NotebookPen, Settings, ArrowRight,
   MessageCircle, Radio, Check, Zap, Mic, Crosshair, X, RotateCcw, AudioLines, Clock, Notebook,
 } from '@lucide/vue'
 import { newGame, play, objectives, mentor, type Command } from './game.ts'
@@ -28,6 +28,9 @@ import { practice, supportLabels } from './learning.ts'
 import { circuit } from './bench.ts'
 import { headings, routeRequest } from './story.ts'
 import { localTime, windowText } from './schedule.ts'
+import { channels, useAudio } from './scene/audio.ts'
+import Broadcast from './scene/Broadcast.vue'
+import { cueAfter, type Cue } from './scene/cues.ts'
 import WorldScene from './scene/WorldScene.vue'
 import { location, type Target } from './scene/places.ts'
 
@@ -38,6 +41,13 @@ const dialog = ref<HTMLDialogElement>()
 const panelTitle = ref<HTMLElement>()
 const mission = ref<HTMLElement>()
 const place = computed(() => location(game.value))
+const audio = useAudio(place)
+const { mix, choosing, unavailable } = audio
+const cue = ref<Cue>()
+function replay(clip:Cue) {
+  dialog.value?.close()
+  cue.value = clip
+}
 const inRoom = ref(false)
 const room = computed(() => inRoom.value || ([0,5,7].includes(game.value.step) && !game.value.testing))
 const focusPoint = computed<Target>(() => {
@@ -132,7 +142,11 @@ async function act(command: Command) {
   const control = document.activeElement
   const heading = mission.value?.querySelector('h2')
   if (command !== 'manual') inRoom.value = false
-  replace(play(game.value, command))
+  const next = play(game.value, command)
+  const clip = next !== game.value && cueAfter(next,command)
+  replace(next)
+  // Give the next operating control focus before the modal borrows it.
+  if (clip) void nextTick().then(() => nextTick(() => { cue.value = clip }))
   if (!mission.value?.contains(control)) return
   await nextTick()
   // Keep focus on persistent controls such as the dial and meter probes.
@@ -163,10 +177,17 @@ async function restore(next = newGame()) {
       <nav>
         <button aria-label="Logbook" @click="open('Logbook')"><NotebookPen /><span>Logbook</span></button>
         <button aria-label="Field manual" @click="open('Field manual')"><BookOpen /><span>Field manual</span></button>
+        <button :aria-label="mix.muted ? 'Enable sound' : 'Mute sound'" @click="audio.choose(!mix.muted)"><VolumeX v-if="mix.muted" /><Volume2 v-else /></button>
         <button aria-label="Settings" @click="open('Settings')"><Settings /></button>
       </nav>
     </div>
   </header>
+  <div v-if="choosing" class="sound-choice actions">
+    <button @click="audio.choose(false)"><Volume2 /> Play with sound</button>
+    <button @click="audio.choose(true)"><VolumeX /> Play muted</button>
+  </div>
+  <p v-if="unavailable" class="wrap feedback" role="status">Sound unavailable. All dialogue is captioned.</p>
+  <Broadcast v-if="cue" :cue="cue" :audio="audio" @done="cue=undefined" />
   <p v-if="warning" role="alert" class="wrap feedback">{{ warning }}</p>
   <RegionalPanel v-if="game.region" :region="game.region" @change="regional" @map="open('Basin map')" @checkpoint="open('Technician checkpoint')">
     <section class="mission first-call">
@@ -191,7 +212,7 @@ async function restore(next = newGame()) {
         <button v-if="!game.away" aria-label="Wall clock" @click="open('Wall clock')"><Clock /> {{ localTime(game.minute) }}</button>
       </WorldScene>
       <button v-else class="back quiet" @click="returnToScene">← Back to {{ game.away ? 'Larch Depot' : 'Northlight' }}</button>
-      <RadioPanel v-if="!room && [3,4,6].includes(game.step)" :game="game" @act="act" />
+      <RadioPanel v-if="!room && [3,4,6].includes(game.step)" :audio="audio" :game="game" @act="act" />
       <BenchPanel v-else-if="!room" :bench="game.testing ? game.field : game.bench" @operate="act({ bench: $event })" @done="act('continue')" />
       <section class="speech">
         <div v-if="room" class="activity mono">{{ game.step === 7 ? 'Mission complete' : 'First Contact · ' + objectives[game.step] }}</div>
@@ -343,6 +364,14 @@ async function restore(next = newGame()) {
         <h3>{{ headings[item.id] }}</h3>
         <div class="mono">{{ localTime(item.minute) }} · {{ item.source }}</div>
         <p>{{ item.text }}</p>
+        <div v-if="item.id === 'observation.millcross.first-reception'" class="actions">
+          <button @click="replay('reception')">Replay first reception</button>
+          <button @click="replay('home')">Replay Ev’s reaction</button>
+        </div>
+        <div v-if="item.id === 'clue.e03'" class="actions">
+          <button @click="replay('response')">Replay Rowan’s reply</button>
+          <button @click="replay('contact')">Replay route request</button>
+        </div>
         <p v-if="item.id === 'clue.e01'" class="feedback">This account concerns one receiver in Millcross. We have no independent confirmation.</p>
       </section>
       <p v-if="game.microphone">Recovered a working microphone at Larch Depot.</p>
@@ -366,6 +395,13 @@ async function restore(next = newGame()) {
     <template v-else-if="panel === 'Settings'">
       <button @click="open('Technician checkpoint')">Technician checkpoint</button>
       <button @click="open('Element 2')">{{ game.exam ? 'Practice exam · resume or review' : 'Practice exam · optional' }}</button>
+      <fieldset>
+        <legend>Sound · captions always on</legend>
+        <button :aria-pressed="mix.muted" @click="audio.choose(!mix.muted)">Master mute</button>
+        <label v-for="channel in channels" :key="channel">{{ channel }}
+          <input v-model.number="mix[channel]" type="range" min="0" max="100"> {{ mix[channel] }}%
+        </label>
+      </fieldset>
       <SavePanel :game="game" @restore="restore" />
       <p>Break-Squelch is a simulation. No radio signals leave your device.</p>
       <p v-if="production"><a href="./licenses.txt" target="_blank" rel="noopener">Third-party notices</a></p>

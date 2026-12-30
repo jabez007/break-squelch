@@ -115,3 +115,11 @@ dialog p { margin:12px 0 18px }
 }
 @media(prefers-reduced-motion: reduce){ * { transition:none!important } }
 footer { padding-bottom:24px; color:var(--muted) }
+
+.sound-choice { justify-content:center; background:#192831; gap:0 }
+.sound-choice button { background:transparent; border:none; color:var(--gold) }
+.sound-choice button:hover { background:#344452 }
+dialog fieldset { margin:16px 0; border:1px solid var(--line); min-width:0 }
+dialog fieldset label { display:grid; grid-template-columns:5em 1fr 3em; align-items:center; min-height:44px; gap:8px }
+dialog fieldset input { width:100%; min-width:0; accent-color:var(--gold) }
+@media(max-width:390px){ nav button,nav button:last-child { padding:6px } }

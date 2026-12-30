@@ -1,0 +1,136 @@
+import { onUnmounted, reactive, ref, watch, type Ref } from 'vue'
+import type { Place } from './places.ts'
+
+const key = 'break-squelch.sound'
+export const channels = ['Voice','Radio','Ambience','Interface'] as const
+type Channel = typeof channels[number]
+const defaults = { muted:true, Voice:85, Radio:48, Ambience:36, Interface:40 }
+function preferences() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) ?? 'null')
+    if (typeof saved?.muted !== 'boolean') return
+    const mix = {...defaults, muted:saved.muted}
+    for (const c of channels) {
+      if (Number.isInteger(saved[c]) && saved[c] >= 0 && saved[c] <= 100) mix[c] = saved[c]
+    }
+    return mix
+  } catch { /* Storage can be blocked. Keep the session playable. */ }
+}
+
+function mixer() {
+  const ctx = new AudioContext()
+  const bus = (name:Channel) => {
+    const gain = ctx.createGain()
+    gain.gain.value = 0
+    gain.connect(ctx.destination)
+    return [name,gain] as const
+  }
+  const buses = Object.fromEntries(channels.map(bus)) as Record<Channel,GainNode>
+  const noise = ctx.createBuffer(1,ctx.sampleRate * 4,ctx.sampleRate)
+  const samples = noise.getChannelData(0)
+  for (let i=0; i<samples.length; i++) samples[i] = Math.random()*2-1
+  const loop = ctx.createBufferSource()
+  loop.buffer = noise
+  loop.loop = true
+  loop.start()
+  function filter(to:Channel,type:BiquadFilterType,frequency:number) {
+    const band = ctx.createBiquadFilter()
+    band.type = type
+    band.frequency.value = frequency
+    band.connect(buses[to])
+    return band
+  }
+  const air = filter('Ambience','lowpass',280)
+  const wind = ctx.createOscillator()
+  wind.frequency.value = .16
+  const gust = ctx.createGain()
+  gust.gain.value = 120
+  wind.connect(gust).connect(air.frequency)
+  wind.start()
+  const room = ctx.createGain()
+  loop.connect(room).connect(air)
+  const hiss = ctx.createGain()
+  hiss.gain.value = 0
+  loop.connect(hiss).connect(filter('Radio','bandpass',1900))
+  const speaker = filter('Voice','lowpass',3400)
+  function apply(mix:typeof defaults,place:Place,level:number) {
+    const t = ctx.currentTime
+    for (const c of channels) buses[c].gain.setTargetAtTime(mix.muted ? 0 : mix[c]/100,t,.012)
+    const hz = {Northlight:280, Depot:630, Ridge:980, Bellweather:2400}[place]
+    air.frequency.setTargetAtTime(hz,t,.3)
+    room.gain.setTargetAtTime(place === 'Ridge' ? .28 : .12,t,.2)
+    hiss.gain.setTargetAtTime(level,t,.03)
+  }
+  function click(radio:boolean) {
+    const source = ctx.createBufferSource()
+    source.buffer = noise
+    const envelope = ctx.createGain()
+    envelope.gain.value = radio ? .14 : .06
+    envelope.gain.exponentialRampToValueAtTime(.0001,ctx.currentTime+(radio ? .32 : .05))
+    source.connect(envelope).connect(buses[radio ? 'Radio' : 'Interface'])
+    source.start(0,0,radio ? .32 : .05)
+  }
+  async function speak(url:string,local:boolean,signal:AbortSignal) {
+    const response = await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(4000)])})
+    if (!response.ok) throw Error('Voice unavailable')
+    const data = await ctx.decodeAudioData(await response.arrayBuffer())
+    if (signal.aborted || ctx.state !== 'running') return
+    const source = ctx.createBufferSource()
+    source.buffer = data
+    source.connect(local ? buses.Voice : speaker)
+    source.start()
+    signal.addEventListener('abort',() => source.stop(),{once:true})
+    return data.duration
+  }
+  return {ctx, apply, click, speak}
+}
+
+export function useAudio(place:Ref<Place>) {
+  const saved = preferences()
+  const mix = reactive(saved ?? {...defaults})
+  const choosing = ref(!saved)
+  const unavailable = ref(false)
+  const noise = ref(0)
+  let output:ReturnType<typeof mixer> | undefined
+  function sync() { output?.apply(mix,place.value,noise.value) }
+  function activate() {
+    if (unavailable.value || (!output && mix.muted)) return
+    try {
+      output ??= mixer()
+      sync()
+      if (output.ctx.state !== 'running') {
+        output.ctx.resume().catch(() => { unavailable.value = true })
+      }
+    } catch { unavailable.value = true }
+  }
+  function choose(muted:boolean) {
+    mix.muted = muted
+    choosing.value = false
+    activate()
+  }
+  function gesture(event:MouseEvent) {
+    activate()
+    const button = (event.target as Element).closest('button')
+    if (button) output?.click(!!button.closest('.instrument'))
+  }
+  function visibility() {
+    if (document.hidden) void output?.ctx.suspend()
+    else activate()
+  }
+  document.addEventListener('click',gesture,true)
+  document.addEventListener('visibilitychange',visibility)
+  watch([place,noise],sync)
+  watch([mix,choosing],() => {
+    sync()
+    try { localStorage.setItem(key,JSON.stringify(mix)) } catch { /* Session only. */ }
+  })
+  onUnmounted(() => {
+    document.removeEventListener('click',gesture,true)
+    document.removeEventListener('visibilitychange',visibility)
+    void output?.ctx.close()
+  })
+  return { mix, choosing, choose, unavailable, noise,
+    speak:(url:string,local:boolean,signal:AbortSignal) => output?.speak(url,local,signal),
+  }
+}
+export type Mixer = ReturnType<typeof useAudio>

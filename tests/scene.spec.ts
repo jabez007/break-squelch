@@ -1,0 +1,73 @@
+import { test, expect, type Page } from '@playwright/test'
+import { firstContact, saveFile } from './checkpoints.ts'
+
+function button(page:Page,name:string) {
+  return page.getByRole('button',{name,exact:true})
+}
+
+test('on a phone the operator can close an instrument, list objects and resume at the same probe',async ({page}) => {
+  await page.setViewportSize({width:390,height:844})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto('./')
+  await button(page,'Play muted').click()
+  await page.reload()
+  await expect(button(page,'Use workbench')).toBeVisible()
+  await expect(button(page,'Play muted')).toHaveCount(0)
+  await button(page,'Use workbench').click()
+  await page.getByRole('button',{name:'Supply'}).click()
+  await page.getByRole('button',{name:/Back to Northlight/}).click()
+  await expect(button(page,'Use workbench')).toBeFocused()
+  await button(page,'List actions').click()
+  await button(page,'Use workbench').press('Enter')
+  await expect(page.getByRole('heading',{name:'12 V power circuit'})).toBeFocused()
+  await expect(page.getByRole('button',{name:'Supply'})).toContainText('12 V')
+  expect(await page.evaluate(() => document.body.scrollWidth)).toBe(390)
+})
+
+test('offline audio replays a logged contact without adding testimony or changing the save',async ({page}) => {
+  await page.goto('./')
+  await expect(page.getByText('Offline ready')).toBeVisible()
+  await button(page,'Play with sound').click()
+  await button(page,'Settings').click()
+  await page.getByLabel('Ambience').fill('17')
+  await page.locator('input[type=file]').setInputFiles(await saveFile(firstContact()))
+  await page.getByRole('button',{name:'Replace progress'}).click()
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  await page.context().setOffline(true)
+  await page.reload()
+  await button(page,'Settings').click()
+  await expect(page.getByLabel('Ambience')).toHaveValue('17')
+  await expect(button(page,'Master mute')).toHaveAttribute('aria-pressed','false')
+  await button(page,'Close').click()
+  const save = () => page.evaluate(async () => {
+    const db = await new Promise<IDBDatabase>(resolve => {
+      const req = indexedDB.open('break-squelch')
+      req.onsuccess = () => resolve(req.result)
+    })
+    const request = db.transaction('saves').objectStore('saves').get('current')
+    db.close()
+    return new Promise<string>(resolve => { request.onsuccess = () => resolve(request.result) })
+  })
+  const before = await save()
+  await button(page,'Logbook').click()
+  await button(page,'Replay Rowan’s reply').click()
+  await expect(page.getByRole('dialog')).toContainText('Both hands were shaking',{timeout:8000})
+  await expect(page.getByText(/Voice unavailable/)).toHaveCount(0)
+  await button(page,'Skip playback').press('Escape')
+  await button(page,'Logbook').click()
+  await expect(page.getByRole('dialog')).not.toContainText('Witness account')
+  expect(await save()).toBe(before)
+})
+
+test('missing art and bad settings still leave the text actions playable',async ({page}) => {
+  await page.addInitScript(() => localStorage.setItem('break-squelch.sound','{'))
+  await page.route('**/shack-*.png',route => route.abort())
+  await page.goto('./')
+  await expect(page.getByText(/Illustration unavailable/)).toBeVisible()
+  await button(page,'Play muted').click()
+  await page.reload()
+  await expect(button(page,'Use workbench')).toBeVisible()
+  await expect(button(page,'Play muted')).toHaveCount(0)
+  await button(page,'Use workbench').click()
+  await expect(page.getByText('DC voltmeter')).toBeVisible()
+})
