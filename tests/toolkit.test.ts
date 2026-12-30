@@ -15,6 +15,14 @@ test('one original pair of decisions per matrix ID, with unique alternatives in 
   const matrix = readFileSync('docs/technician-2026-2030.md','utf8')
   const ids = [...matrix.matchAll(/^\| `tech\.([\w-]+)`/gm)].map(m=>m[1])
   assert.equal(ids.length,92)
+  const rows = matrix.split('\n').filter(line=>line.startsWith('| `tech.'))
+  assert.equal(rows.filter(line=>line.includes('| Gap |')).length,54)
+  assert.equal(rows.filter(line=>line.endsWith('| Review |')).length,37)
+  for (const [i,line] of rows.entries()) {
+    const card = cards[ids[i]]
+    assert.ok(line.includes('['+card.title+']') && line.includes(card.field[0]) && line.includes(card.teach[0]))
+    assert.equal(line.includes('+ sheet'),!!sheets[ids[i]])
+  }
   assert.deepEqual(Object.keys(cards),ids)
   assert.deepEqual([...new Set(ids.map(id=>cards[id].group))],groups)
   for (const id of ids) {
@@ -90,6 +98,9 @@ test('the full book is bounded, rejects invalid activity keys and leaves canonic
       const now = 1800000000000+round*day
       r = fileResult(openJob(r,id,now),now)
     }
+  }
+  for (const id of Object.keys(jobs)) {
+    r = work(openJob(r,id,1800000000000+5*day),'miss',1800000000000+5*day)
   }
   const raw = await encode({...g,region:r})
   assert.ok(Buffer.byteLength(raw)<maxBytes)

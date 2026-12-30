@@ -81,6 +81,7 @@ function file() {
             <p v-else>{{ cards[id][teaching?'field':'teach'][1] }}</p>
           </div>
           <p>{{ task.why }}</p>
+          <p v-if="!decision" class="mono">Each loan returns to its initial settings for the next operator. No parts leave the workshop.</p>
           <button class="primary" @click="take(id)">{{ teaching?'Help a trainee':'Repeat field work' }}</button>
         </template>
       </section>

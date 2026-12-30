@@ -61,13 +61,13 @@ export const cards:Record<string,Card> = {
   },
   'allocation':{
     group:'T1B',title:'Assign the club rig',
-    why:'US Technician privileges include 144–148 MHz and CW on 7.025–7.125 MHz. Check local restrictions and occupied edges.',
+    why:'US Technician privileges include 144 to 148 MHz and CW on 7.025 to 7.125 MHz. Check local restrictions and occupied edges.',
     field:['Set up two-metre voice in the continental US.','146.55 MHz','149.55 MHz'],
     teach:['Book a Technician 40 m CW contact.','7.080 MHz','7.200 MHz'],
   },
   'emissions':{
     group:'T1B',title:'Check the mode sheet',
-    why:'Technicians can use SSB phone on 28.300–28.500 MHz and CW in their 40 m segment. The first 100 kHz of two metres is CW only.',
+    why:'Technicians can use SSB phone on 28.300 to 28.500 MHz and CW in their 40 m segment. The first 100 kHz of two metres is CW only.',
     field:['Book a 10 m voice demonstration.','USB at 28.4 MHz','FM at 28.4 MHz'],
     teach:['Select an emission at 144.05 MHz.','CW','FM phone'],
   },
@@ -97,7 +97,7 @@ export const cards:Record<string,Card> = {
   },
   'licensing':{
     group:'T1C',title:'Update the club directory',
-    why:'FCC grants in the US normally run ten years. New classes are Technician, General and Amateur Extra. Calls may be sequential or eligible vanity choices. Keep name, mail and email current. Expiration stops operation even during the two-year renewal grace period.',
+    why:'FCC grants in the US normally run ten years. New licenses are Technician, General and Amateur Extra. Calls may be sequential or eligible vanity choices. Keep name, mail and email current. Expiration stops operation even during the two-year renewal grace period.',
     field:['The license expired last month.','Renew before operating alone','Transmit during grace'],
     teach:['A member moves and wants a different call.','Update FCC details and apply for a vanity call','Start using an unused call'],
   },
@@ -151,13 +151,13 @@ export const cards:Record<string,Card> = {
   },
   'third-party':{
     group:'T1F',title:'Vet a visitor message',
-    why:'Supervise domestic third-party speech. For ordinary messages for an unlicensed person abroad check the foreign administration’s arrangement with the US. Emergency and other exceptions are narrow.',
+    why:'Supervise domestic third-party speech. For routine traffic on behalf of an unlicensed person to a foreign station, check its administration’s agreement with the US. Emergency and other exceptions are narrow.',
     field:['A domestic visitor wants to greet a local friend.','Supervise the exchange continuously','Hand over control'],
     teach:['A routine overseas greeting lacks an applicable arrangement.','Hold the message','Send because the receiver is licensed'],
   },
   'club':{
     group:'T1F',title:'Prepare a club application',
-    why:'A club needs at least four people, organization, officers, a documented amateur purpose and a qualified designated trustee.',
+    why:'A club needs at least four people, a name, an organizing document, management, an amateur service purpose and a qualified trustee.',
     field:['Three founders want a club call.','Recruit a fourth and document organization','Apply as a trio'],
     teach:['The trustee role is vacant.','Designate an eligible licensed trustee','List the meeting room as trustee'],
   },
@@ -235,7 +235,7 @@ export const cards:Record<string,Card> = {
   },
   'spectrum':{
     group:'T3B',title:'Sort the filter drawers',
-    why:'HF covers 3–30 MHz, VHF 30–300 MHz and UHF 300–3000 MHz.',
+    why:'HF covers 3 to 30 MHz, VHF 30 to 300 MHz and UHF 300 to 3000 MHz.',
     field:['File the 28 MHz filter.','HF drawer','VHF drawer'],
     teach:['Separate 146 and 435 MHz filters.','146 VHF and 435 UHF','Both VHF'],
   },
@@ -475,7 +475,7 @@ export const cards:Record<string,Card> = {
   },
   'bandwidth':{
     group:'T8A',title:'Plan filter space',
-    why:'CW can use hundreds of hertz, SSB speech roughly 2–3 kHz, typical FM voice around 10–16 kHz and analog fast-scan TV several MHz.',
+    why:'CW can use hundreds of hertz, SSB speech roughly 2 to 3 kHz, typical FM voice around 10 to 16 kHz and analog fast-scan TV several MHz.',
     field:['Separate a CW tone from neighbors.','Try a 500 Hz filter','Pass 15 kHz'],
     teach:['Allocate space for analog fast-scan video.','Plan for MHz','Use a speech channel'],
   },
