@@ -10,12 +10,7 @@ const props = defineProps<{
 const emit = defineEmits<{write:[text:string],clarify:[],reveal:[],record:[]}>()
 const parts = computed(() => project(props.script,props.rx))
 const gap = computed(() => parts.value.some(p => p.obscured))
-const original = computed(() => {
-  const words = project(props.script,props.rx,true)
-  return props.intro ? [props.intro,...words] : words
-})
-const first = computed(() => props.rx?.recovery ? original.value : undefined)
-const phrases = computed(() => first.value ? parts.value : original.value)
+const original = computed(() => props.rx?.recovery ? project(props.script,props.rx,true) : undefined)
 const choices = ref<HTMLElement>()
 const receiver = ref<HTMLElement>()
 defineExpose({focus:() => {
@@ -39,8 +34,8 @@ function choose(index:number,text:string) {
 
 <template>
   <div ref="receiver" class="copy">
-    <SignalStrip :speaker="speaker" :phrases="phrases" :rx="rx" :original="first" autoplay />
-    <p v-if="gap" class="feedback">{{ script==='gate' ? 'A dock winch cut across the gate letter.' : 'The signal faded.' }} Mark what you missed. Replay keeps the gap. Ask the sender for a repeat.</p>
+    <SignalStrip :speaker="speaker" :phrases="parts" :rx="rx" :original="original" :intro="intro" autoplay />
+    <p v-if="gap" class="feedback">{{ script==='gate' ? 'A dock winch cut across the gate letter.' : 'The signal faded.' }} Mark what you missed. Local replay keeps the gap. Request a repeat to call the sender.</p>
     <div class="row"><strong>Build your readback</strong><span class="mono">{{ selections.filter(s => s && s!=='?').length }} / {{ parts.length }} marked</span></div>
     <div ref="choices" tabindex="-1" class="slip" role="group" aria-label="Build your readback">
       <div v-for="(part,i) in parts" :key="i" role="group" :aria-label="'Phrase '+(i+1)">

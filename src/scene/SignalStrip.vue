@@ -5,21 +5,28 @@ import type { Phrase, Reception } from '../reception.ts'
 import { clips, mixerKey } from './audio.ts'
 
 const props = defineProps<{
-  speaker:string, phrases:Phrase[], original?:Phrase[], rx?:Reception,
+  speaker:string, intro?:Phrase, phrases:Phrase[], original?:Phrase[], rx?:Reception,
   kind?:'room'|'archive'|'radio', autoplay?:boolean
 }>()
 const audio = inject(mixerKey)!
 const position = ref(-1)
-const first = ref(false)
+type Playback = 'incoming'|'replay'|'original'
+const mode = ref<Playback>('incoming')
+const first = computed(() => mode.value === 'original')
 const unavailable = ref(false)
 const playing = computed(() => position.value !== -1)
-const phrases = computed(() => first.value && props.original ? props.original : props.phrases)
+const phrases = computed(() => {
+  if (first.value && props.original) return props.original
+  if (mode.value==='incoming' && props.intro && !props.rx?.recovery) return [props.intro,...props.phrases]
+  return props.phrases
+})
 const recovery = computed(() => !first.value && props.rx?.recovery)
 const level = computed(() => recovery.value && recovery.value.kind === 'repeat' ? recovery.value.level : props.rx?.level)
 const label = computed(() => {
   if (props.kind === 'archive') return 'Recording · receive only'
   if (props.kind === 'room') return 'In person'
-  if (recovery.value) return recovery.value.kind === 'guide' ? 'Guided copy' : 'Repeat'
+  if (mode.value!=='incoming') return 'Local replay'
+  if (recovery.value) return recovery.value.kind === 'guide' ? 'Guided copy' : 'Live repeat'
   return 'Reception'
 })
 let session:AbortController|undefined
@@ -44,19 +51,21 @@ function wait(seconds:number,signal:AbortSignal) {
 // End times in seconds for each caption in a continuous take, also used on mute.
 const captionEnds:Record<string,number[]> = {
   'gate-ask':[3.075],
-  'gate-faded':[.77,1.29,2.12],
+  'gate-faded':[.77,1.29,2.11],
   'gate-clear':[.84,1.4,2.29],
 }
 
-async function play(original=false) {
+const effects:Record<string,string> = { 'gate-faded':clips['./voice/winch.mp3'] }
+
+async function play(source:Playback='replay') {
   session = audio.beginPlayback()
   const active = session
   const {signal} = active
   signal.addEventListener('abort',() => { position.value = -1 },{once:true})
   position.value = -2
-  first.value = original
+  mode.value = source
   unavailable.value = false
-  const local = props.kind === 'room' || props.rx?.recovery?.kind === 'guide' && !original
+  const local = props.kind === 'room' || props.rx?.recovery?.kind === 'guide' && !first.value
   let index = 0
   while (index < phrases.value.length) {
     const part = phrases.value[index]
@@ -65,7 +74,7 @@ async function play(original=false) {
     audio.playbackNoise.value = local ? 0 : part.obscured ? .24 : noise
     let duration
     if (part.clip && !part.obscured && !audio.mix.muted) {
-      try { duration = await audio.speak(clips['./voice/'+part.clip+'.mp3'],local,signal) }
+      try { duration = await audio.speak(clips['./voice/'+part.clip+'.mp3'],local,signal,effects[part.clip]) }
       catch { if (!signal.aborted) unavailable.value = true }
     }
     const ends = part.clip && captionEnds[part.clip] || [duration ?? Math.max(1.05,part.text.length/14)]
@@ -81,10 +90,10 @@ async function play(original=false) {
 }
 
 // Edits to the draft and retuning the live rig must not restart a recorded signal.
-watch(() => JSON.stringify([props.speaker,props.phrases,props.rx]),() => {
+watch(() => JSON.stringify([props.speaker,props.phrases,props.rx]),(_,previous) => {
   session?.abort()
-  first.value = false
-  if (props.autoplay) void play()
+  mode.value = !previous && props.rx?.recovery ? 'replay' : 'incoming'
+  if (props.autoplay) void play(mode.value)
 },{immediate:true})
 onUnmounted(() => session?.abort())
 </script>
@@ -101,7 +110,7 @@ onUnmounted(() => session?.abort())
       <button type="button" @click="playing ? session?.abort() : play()">
         <Square v-if="playing" /><RotateCcw v-else />{{ playing ? 'Stop playback' : original ? 'Replay '+(rx?.recovery?.kind==='guide' ? 'guided copy' : 'repeat') : 'Replay recording' }}
       </button>
-      <button v-if="original" type="button" @click="play(true)">Replay original</button>
+      <button v-if="original" type="button" @click="play('original')">Replay original</button>
       <small v-if="unavailable">Voice unavailable · captions only</small>
       <small v-else-if="!phrases.some(p => p.clip)">Text record</small>
     </div>

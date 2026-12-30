@@ -28,7 +28,13 @@ const status = ref<HTMLElement>()
 const phaseHeading = ref<HTMLElement>()
 const field = ref<HTMLInputElement | InstanceType<typeof Readback>>()
 const script = computed(() => scriptFor(selected.value,ticket.value.round,ticket.value.messages.length===2))
+// Only a fresh reception includes the operator's opening request.
+const fresh = ref(false)
+watch([stage,selected],([next,id],[previous,prior]) => {
+  fresh.value = id===prior && previous==='accepted' && next==='received'
+})
 const intro = computed(() => {
+  if (!fresh.value) return
   if (script.value==='gate') return {clip:'gate-ask',text:'Hey, could you pass something along to Rowan for me?'}
   if (script.value==='seeds') return {clip:'offer',text:'We have seed for Riverbend. Can you bring back their count?'}
 })

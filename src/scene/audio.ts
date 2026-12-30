@@ -78,17 +78,28 @@ function mixer() {
     source.connect(envelope).connect(buses[radio ? 'Radio' : 'Interface'])
     source.start(0,0,radio ? .32 : .05)
   }
-  async function speak(url:string,local:boolean,signal:AbortSignal) {
+  async function decode(url:string,signal:AbortSignal) {
     const response = await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(4000)])})
     if (!response.ok) throw Error('Voice unavailable')
-    const data = await ctx.decodeAudioData(await response.arrayBuffer())
-    if (signal.aborted || ctx.state !== 'running') return
+    return ctx.decodeAudioData(await response.arrayBuffer())
+  }
+  function start(data:AudioBuffer,target:AudioNode,signal:AbortSignal,at:number) {
     const source = ctx.createBufferSource()
     source.buffer = data
-    source.connect(local ? buses.Voice : speaker)
-    source.start()
+    source.connect(target)
+    source.start(at)
     signal.addEventListener('abort',() => source.stop(),{once:true})
-    return data.duration
+  }
+  async function speak(url:string,local:boolean,signal:AbortSignal,effect?:string) {
+    // The voice already omits lost words, even if the radio track is muted or unavailable.
+    const [voice,radio] = await Promise.all([
+      decode(url,signal), effect ? decode(effect,signal).catch(() => undefined) : undefined,
+    ])
+    if (signal.aborted || ctx.state !== 'running') return
+    const at = ctx.currentTime
+    start(voice,local ? buses.Voice : speaker,signal,at)
+    if (radio) start(radio,buses.Radio,signal,at)
+    return voice.duration
   }
   return {ctx, apply, click, speak, level}
 }
@@ -155,7 +166,7 @@ export function useAudio(place:Ref<Place>) {
   })
   return { beginPlayback, stopPlayback:() => playing?.abort(), mix, choosing, choose, unavailable, receiverNoise, playbackNoise,
     level:() => output?.level() ?? 0,
-    speak:(url:string,local:boolean,signal:AbortSignal) => output?.speak(url,local,signal),
+    speak:(url:string,local:boolean,signal:AbortSignal,effect?:string) => output?.speak(url,local,signal,effect),
   }
 }
 export type Mixer = ReturnType<typeof useAudio>
