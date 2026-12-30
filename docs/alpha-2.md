@@ -30,7 +30,7 @@ The [curriculum links](technician-2026-2030.md#alpha-2-operating-evidence) use t
 
 ## Asset manifest
 
-[Local MP3 files](../src/scene/voice/) include 18 synthetic voice clips generated for the game with OpenAI Sound and one original synthesized motor effect. The 19 new files total 797,876 bytes. The project uses the same output terms as [Alpha 1](alpha-1.md#asset-manifest). See the [OpenAI terms of use](https://openai.com/policies/terms-of-use/) and [service terms](https://openai.com/policies/service-terms/). No third-party recordings, model files or online speech calls ship.
+[Local MP3 files](../src/scene/voice/) include 18 synthetic voice clips generated for the game with OpenAI Sound and one original synthesized motor effect. The 19 new files total 797,444 bytes. The project uses the same output terms as [Alpha 1](alpha-1.md#asset-manifest). See the [OpenAI terms of use](https://openai.com/policies/terms-of-use/) and [service terms](https://openai.com/policies/service-terms/). No third-party recordings, model files or online speech calls ship.
 
 | Speaker | Clips | Use |
 | --- | --- | --- |
@@ -39,7 +39,7 @@ The [curriculum links](technician-2026-2030.md#alpha-2-operating-evidence) use t
 | Ev Calder | `archiveLead`, `beyond` | Bellweather introduction and watch ending |
 | Imani Bell | `boxes` | Arrival in the records room |
 
-Rowan and Ev continue their Alpha 1 takes. Nia and Imani use separate catalog voices. Nia opens with "Northlight, this is Riverbend. Please relay to Rowan at Millcross." The station call and meeting details come from one continuous take. In `gate-faded`, fragments of Nia’s earlier vowels replace the entire gate letter. The separate `winch` track starts quietly during “Please relay to Rowan at Millcross,” peaks over the gate letter and fades through “at noon.” Nia’s voice loses level and high frequencies as the winch builds. Turning down Radio cannot uncover the missing word.
+Rowan and Ev continue their Alpha 1 takes. Nia and Imani use separate catalog voices. Nia opens with "Northlight, this is Riverbend. Please relay to Rowan at Millcross." The station call and meeting details come from one continuous take. Both versions use the same pitch and timing edits made in Praat to emphasize the gate and time. In `gate-faded`, fragments of Nia’s earlier vowels replace the entire gate letter. The separate `winch` track starts quietly during “Please relay to Rowan at Millcross,” peaks over the gate letter and fades through “at noon.” Nia’s voice loses level and high frequencies as the winch builds. Turning down Radio cannot uncover the missing word.
 
 The [mixer](../src/scene/audio.ts) starts both tracks together. Local replay starts 4.12 seconds into both tracks, just before “Meet at gate.” The clear repeat uses the same meeting details at 86% speed without the winch. [Caption timings](../src/scene/SignalStrip.vue) follow the recorded phrases even when muted. Other edits split phrases at pauses, match levels and retain Rowan's lower playback pitch. The MP3s are mono at 32 kHz. [The mixer](../src/scene/audio.ts) keeps radio effects separate from voice, interface and ambience. Stopping, replacing or leaving a recording releases its noise override. The original paintings provide the instrument backgrounds. Touch layouts pair numbered locations with labeled buttons.
 
