@@ -41,6 +41,13 @@ function wait(seconds:number,signal:AbortSignal) {
   })
 }
 
+// End times in seconds for each caption in a continuous take, also used on mute.
+const captionEnds:Record<string,number[]> = {
+  'gate-ask':[3.075],
+  'gate-faded':[.77,1.29,2.12],
+  'gate-clear':[.84,1.4,2.29],
+}
+
 async function play(original=false) {
   session = audio.beginPlayback()
   const active = session
@@ -50,7 +57,9 @@ async function play(original=false) {
   first.value = original
   unavailable.value = false
   const local = props.kind === 'room' || props.rx?.recovery?.kind === 'guide' && !original
-  for (const [index,part] of phrases.value.entries()) {
+  let index = 0
+  while (index < phrases.value.length) {
+    const part = phrases.value[index]
     if (signal.aborted) return
     const noise = level.value ? .15/level.value : .022
     audio.playbackNoise.value = local ? 0 : part.obscured ? .24 : noise
@@ -59,9 +68,14 @@ async function play(original=false) {
       try { duration = await audio.speak(clips['./voice/'+part.clip+'.mp3'],local,signal) }
       catch { if (!signal.aborted) unavailable.value = true }
     }
-    if (signal.aborted) return
-    position.value = index
-    await wait(duration ?? Math.max(1.05,part.text.length/14),signal)
+    const ends = part.clip && captionEnds[part.clip] || [duration ?? Math.max(1.05,part.text.length/14)]
+    let previous = 0
+    for (const end of ends) {
+      if (signal.aborted) return
+      position.value = index++
+      await wait(end-previous,signal)
+      previous = end
+    }
   }
   active.abort()
 }

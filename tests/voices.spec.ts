@@ -14,6 +14,7 @@ async function arrive(page:Page,sound:boolean) {
 }
 
 test('offline audio omits the lost phrase and restores the live receiver on stop and replay',async ({page}) => {
+  test.setTimeout(45000)
   const errors:string[] = []
   page.on('pageerror',e => errors.push(e.message))
   await page.addInitScript(() => {
@@ -39,21 +40,23 @@ test('offline audio omits the lost phrase and restores the live receiver on stop
   const prior = await level()
   await press('Receive message')
   await expect(page.locator('.signal')).toContainText('MEET AT GATE [unclear] AT NOON')
-  await expect.poll(level).toBeGreaterThan(.2)
-  await expect.poll(clips).toHaveLength(2)
+  const played = () => expect.poll(async () => (await clips()).map(url =>
+    url.match(/gate-(ask|faded|clear)-/)?.[1]),{timeout:8000,intervals:[100]})
+  await played().toEqual(['ask','faded'])
+  await expect(page.locator('.signal .active')).toHaveText('[unclear]')
+  expect(await level()).toBeLessThan(.05)
   await press('Stop playback')
   await expect.poll(level).toBeCloseTo(prior,2)
-  expect((await clips()).join()).not.toContain('gate-1-')
   await press('Replay recording')
-  await expect.poll(clips).toHaveLength(4)
+  await played().toEqual(['ask','faded','ask','faded'])
   await expect(page.getByRole('button',{name:'Replay recording'})).toBeVisible()
   await expect.poll(level).toBeCloseTo(prior,2)
-  expect((await clips()).join()).not.toContain('gate-1-')
   await press('Request repeat')
-  await expect.poll(async () => (await clips()).join()).toContain('gate-1-')
+  await played().toEqual(['ask','faded','ask','faded','clear'])
   await expect(page.locator('.signal .active')).toHaveText('BRAVO')
   await press('Replay original')
   await expect(page.locator('.signal')).toContainText('[unclear]')
+  await played().toEqual(['ask','faded','ask','faded','clear','ask','faded'])
   await press('Seed exchange')
   await expect.poll(level).toBeCloseTo(prior,2)
   await expect(page.getByRole('button',{name:'Hiss'})).toHaveAttribute('aria-pressed','true')

@@ -28,7 +28,10 @@ const status = ref<HTMLElement>()
 const phaseHeading = ref<HTMLElement>()
 const field = ref<HTMLInputElement | InstanceType<typeof Readback>>()
 const script = computed(() => scriptFor(selected.value,ticket.value.round,ticket.value.messages.length===2))
-const intro = {clip:'offer',text:'We have seed for Riverbend. Can you bring back their count?'}
+const intro = computed(() => {
+  if (script.value==='gate') return {clip:'gate-ask',text:'Hey, could you pass something along to Rowan for me?'}
+  if (script.value==='seeds') return {clip:'offer',text:'We have seed for Riverbend. Can you bring back their count?'}
+})
 const receipt = computed(() => {
   const words = [{clip:'rowanAck',text:'Northlight, copy complete.'}]
   if (selected.value === 'gate') words.push({clip:'thanks',text:meetingReceipt})
@@ -110,7 +113,7 @@ function write(text:string) {
         <p class="address">{{ operators[current.origin].name }} · {{ stationOf(current.origin) }} → {{ operators[current.recipient].name }} · {{ target }}</p>
         <span class="mono">Received · {{ mhz(current.received.khz) }} MHz · {{ localTime(current.received.minute) }}</span>
         <Readback v-if="stage==='received'" ref="field" :key="script" :script="script" :draft="ticket.draft" :rx="current.rx"
-          :intro="script==='seeds' ? intro : undefined" :speaker="operators[current.origin].name"
+          :intro="intro" :speaker="operators[current.origin].name"
           @write="write" @clarify="act('clarify')" @reveal="act('reveal')" @record="act('record')" />
         <SignalStrip v-else-if="stage==='complete'" speaker="Rowan Hale" :phrases="receipt" autoplay />
         <blockquote v-else>{{ current.content }}</blockquote>

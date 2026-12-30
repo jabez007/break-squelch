@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import type { Assessment } from './network.ts'
 
-// Phrases are the smallest playable unit. A missing phrase has neither a clip nor choices.
+// Phrases are the smallest copyable unit. A missing phrase has neither words nor choices.
 interface Script {
   parts:string[]
   alternatives:string[]
@@ -10,7 +10,7 @@ interface Script {
   shorthand?:string
 }
 export const signals = {
-  gate:{parts:['MEET AT GATE','BRAVO','AT NOON'],alternatives:['WAIT AT GATE','DELTA','AT DUSK'],gap:1,voiced:true,shorthand:'GATE BRAVO NOON'},
+  gate:{parts:['MEET AT GATE','BRAVO','AT NOON'],alternatives:['WAIT AT GATE','DELTA','AT DUSK'],gap:1,shorthand:'GATE BRAVO NOON'},
   seeds:{parts:['OFFER SIX','SEED BAGS','AT LANDING'],alternatives:['OFFER TWO','BEAN SACKS','AT MILL'],gap:2,voiced:true,shorthand:'SIX SEED BAGS LANDING'},
   beans:{parts:['OFFER FOUR','BEAN SACKS','AT LANDING'],alternatives:['OFFER SIX','SEED BAGS','AT MILL'],gap:2},
   reply:{parts:['SEND FOUR','KEEP TWO','FOR MILL'],alternatives:['SEND TWO','KEEP FOUR','FOR LANDING'],gap:1,voiced:true},
@@ -66,6 +66,8 @@ export function project(id:SignalId,rx?:Reception,original=false):Phrase[] {
     if (lost && i === script.gap) return {text:'[unclear]',obscured:true}
     const choices = [text,script.alternatives[i]]
     if ((i+id.length)%2) choices.reverse()
+    // The gate call flows across all three phrases. The damaged take contains no gate letter.
+    if (id==='gate' && i===0) return {text,choices,clip:lost ? 'gate-faded' : 'gate-clear'}
     return {text,choices,clip:script.voiced ? id+'-'+i : undefined}
   })
 }

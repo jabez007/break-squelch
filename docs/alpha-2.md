@@ -6,7 +6,7 @@ After The Regional Network, open **Traffic desk** and accept **The First Useful 
 
 **Request repeat** needs a path back to Nia. Try the wrong offset, then restore it. Check the missing letter, read back the note and pass it to Millcross on simplex. Rowan only responds after a successful relay and acknowledgment. This version of [encounter T03](break-squelch-technician-campaign-encounters.md#t03--the-first-useful-message) uses a meeting place for phonetic practice. The seed exchange remains available separately.
 
-The two PR attachments start with a Regional Network save and run offline in Chromium. Both use the game controls. In the 45 second recording, listen at 0:11, 0:19 and 0:23. The third call is a new transmission. In the 40 second muted recording, compare 0:08, 0:16 and 0:20. Both end with Rowan confirming the meeting point. The videos stay outside the game download.
+The two PR attachments start with a Regional Network save and run offline in Chromium. Both use the game controls. In both recordings, the gate letter breaks up at 0:11 and again on replay at 0:20. The live repeat starts at 0:23. Both end with Rowan confirming the meeting point. The videos stay outside the game download.
 
 ## What the receiver knows
 
@@ -16,7 +16,7 @@ The two PR attachments start with a Regional Network save and run offline in Chr
 
 The level cutoffs, one gap and successful slow repeat are teaching assumptions. Terrain and receiver settings affect the incoming level, but the game does not demodulate RF. Web Audio adds filtered noise and a voice low-pass filter. The hiss waveform varies. It never decides which words survive. The regional voice channels require FM. First Contact retains its own receiver and cues.
 
-[Readback](../src/Readback.vue) gets the same ordered parts as [playback](../src/scene/SignalStrip.vue). An erased slot has no word choices or playable clip. The build caches every clip for offline use, but playback never requests an erased word. Captions remain visible and highlight each phrase. The player can select phrases, mark uncertainty or type. Matching accepts case, spacing, punctuation, digits, the gate letter and a small set of equivalent readings. A question mark, a missing field or a reversed quantity blocks confirmation. Free-form paraphrase grading is outside the model.
+[Readback](../src/Readback.vue) gets the same ordered parts as [playback](../src/scene/SignalStrip.vue). An erased slot has no word choices or clean audio. The build caches every clip for offline use, but playback never requests an erased word. Captions remain visible and highlight each phrase. The player can select phrases, mark uncertainty or type. Matching accepts case, spacing, punctuation, digits, the gate letter and a small set of equivalent readings. A question mark, a missing field or a reversed quantity blocks confirmation. Free-form paraphrase grading is outside the model.
 
 At Bellweather, [packet and satellite reception](../src/echoRadio.ts) keep their own checksum, interference and Doppler rules. [The archive bench](../src/EchoBench.vue) displays the result and allows playback as a text record. A rejected frame supplies no new register. The folder still requires the verified register. The bulletin remains a partial paper record, with no live reply or new provenance.
 
@@ -30,20 +30,20 @@ The [curriculum links](technician-2026-2030.md#alpha-2-operating-evidence) use t
 
 ## Asset manifest
 
-[Local MP3 files](../src/scene/voice/) contain dry synthetic performances generated for the game with OpenAI Sound. The 19 new files total 711,044 bytes. The project uses the same output terms as [Alpha 1](alpha-1.md#asset-manifest). See the [OpenAI terms of use](https://openai.com/policies/terms-of-use/) and [service terms](https://openai.com/policies/service-terms/). No third-party recordings, model files or online speech calls ship.
+[Local MP3 files](../src/scene/voice/) contain dry synthetic performances generated for the game with OpenAI Sound. The 19 new files total 714,932 bytes. The project uses the same output terms as [Alpha 1](alpha-1.md#asset-manifest). See the [OpenAI terms of use](https://openai.com/policies/terms-of-use/) and [service terms](https://openai.com/policies/service-terms/). No third-party recordings, model files or online speech calls ship.
 
 | Speaker | Clips | Use |
 | --- | --- | --- |
-| Nia Serrano | `gate-0…2`, `reply-0…2`, `net`, `watch-0…1`, `niaAck` | Meeting point, seed reply, net opening, priority traffic and receipt |
+| Nia Serrano | `gate-ask`, `gate-faded`, `gate-clear`, `reply-0…2`, `net`, `watch-0…1`, `niaAck` | Meeting point, seed reply, net opening, priority traffic and receipt |
 | Rowan Hale | `offer`, `seeds-0…2`, `rowanAck`, `thanks` | Seed offer, final receipt and meeting response |
 | Ev Calder | `archiveLead`, `beyond` | Bellweather introduction and watch ending |
 | Imani Bell | `boxes` | Arrival in the records room |
 
-Rowan and Ev continue their Alpha 1 takes. Nia and Imani use separate catalog performances. Edits split phrases at pauses, match levels and retain Rowan's lower playback pitch. The MP3s are mono at 32 kHz. [The mixer](../src/scene/audio.ts) keeps radio effects separate from voice, interface and ambience. Stopping, replacing or leaving a recording releases its noise override. The original paintings provide the instrument backgrounds. Touch layouts pair numbered locations with labeled buttons.
+Rowan and Ev continue their Alpha 1 takes. Nia and Imani use separate catalog voices. Nia’s new lines come from one continuation of her original take. Nia asks a favor, then gives the meeting point in one breath. In `gate-faded`, fragments of her earlier vowels replace the entire gate letter. Filtering, pitch flutter and short dropouts make the substitute sound like damaged speech. No clean identifier plays under the effect. The clear version uses the same reading at 92% speed. [Caption timings](../src/scene/SignalStrip.vue) follow both takes even when muted. Other edits split phrases at pauses, match levels and retain Rowan's lower playback pitch. The MP3s are mono at 32 kHz. [The mixer](../src/scene/audio.ts) keeps radio effects separate from voice, interface and ambience. Stopping, replacing or leaving a recording releases its noise override. The original paintings provide the instrument backgrounds. Touch layouts pair numbered locations with labeled buttons.
 
 ## Verification and limits
 
-On the production build, 89 unit tests and 51 Chromium scenarios passed. Type checking, workflow lint and whitespace checks passed. Vite reported 592.56 kB for the main script and 194.89 kB compressed. The [project scripts](../package.json) and [CI workflow](../.github/workflows/test.yaml) define the automated checks.
+On the production build, 89 unit tests and 51 Chromium scenarios passed. Type checking, workflow lint and whitespace checks passed. Vite reported 592.93 kB for the main script and 195.11 kB compressed. The [project scripts](../package.json) and [CI workflow](../.github/workflows/test.yaml) define the automated checks.
 
 The [unit tests](../tests/reception.test.ts) exercise retuning, partial exports, literal guesses, assisted access and an Alpha 1 copy. [Browser checks](../tests/voices.spec.ts) observe actual clip fetches and receiver gain, then exercise muted touch input and offline reload. [Watch tests](../tests/watch.spec.ts) cover the new correction and the signed log. [Archive tests](../tests/echoes.spec.ts) check rejected frames, the receive-only register and the recorded beacon.
 
