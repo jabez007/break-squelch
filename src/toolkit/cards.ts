@@ -1,4 +1,4 @@
-import type { Group } from '../technician/references.ts'
+import { beaconDefinition, type Group } from '../technician/references.ts'
 
 type Decision = readonly [brief:string,recommendation:string,mistake:string]
 export interface Card {
@@ -55,7 +55,7 @@ export const cards:Record<string,Card> = {
   },
   'beacon':{
     group:'T1A',title:'Sort the unattended signals',
-    why:'A beacon sends observations of propagation or reception conditions. A repeater retransmits another signal on a different channel.',
+    why:beaconDefinition+' A repeater retransmits another signal on a different channel.',
     field:['A fixed ID on a known schedule fades at dusk.','Log it as a path indicator','Send a voice check-in to it'],
     teach:['A box repeats callers on another frequency.','Route to the repeater team','Use as a fixed beacon standard'],
   },
@@ -97,7 +97,7 @@ export const cards:Record<string,Card> = {
   },
   'licensing':{
     group:'T1C',title:'Update the club directory',
-    why:'FCC grants in the US normally run ten years. New licenses are Technician, General and Amateur Extra. Calls may be sequential or eligible vanity choices. Keep name, mail and email current. Expiration stops operation even during the two-year renewal grace period.',
+    why:'FCC grants in the US normally run ten years. Technician is the entry class. Candidates can qualify for General or Amateur Extra in their first session. The FCC regulates a land station in Minnesota. A visiting US operator in Ontario must follow Canadian rules. Calls may be sequential or eligible vanity choices. Keep name, mail and email current. Expiration stops operation even during the two-year renewal grace period.',
     field:['The license expired last month.','Renew before operating alone','Transmit during grace'],
     teach:['A member moves and wants a different call.','Update FCC details and apply for a vanity call','Start using an unused call'],
   },

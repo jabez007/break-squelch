@@ -3,7 +3,8 @@
 type Assignment = [need:string,resource:string]
 export const sheets:Record<string,{field:Assignment[],teach:Assignment[]}> = {
   licensing:{
-    field:[['Ordinary FCC grant term','10 years'],['Late renewal window','2 years'],['First US ticket','Technician']],
+    field:[['Ordinary FCC grant term','10 years'],['Late renewal window','2 years'],['Entry class','Technician'],
+      ['Land station in Minnesota','FCC rules'],['Land station in Ontario','Canadian rules']],
     teach:[['Automatic call assignment','Sequential'],['Request a specific eligible call','Vanity'],['Directory details to maintain','Name, mailing address and email']],
   },
   'public-service':{

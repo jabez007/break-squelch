@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { ready, resources, sheets } from '../src/toolkit/routing.ts'
 import { cards } from '../src/toolkit/cards.ts'
-import { groups } from '../src/technician/references.ts'
+import { groups, references } from '../src/technician/references.ts'
 import { openJob, fileResult, work, jobs, recommend, leaveShop } from '../src/toolkit/book.ts'
 import { consultReference, observations } from '../src/technician/readiness.ts'
 import { day } from '../src/watchRecord.ts'
@@ -35,6 +35,16 @@ test('one original pair of decisions per matrix ID, with unique alternatives in 
       assert.notEqual(decision[1],decision[2])
     }
   }
+})
+
+test('the beacon explanation and licensing assignments match the operating references',()=>{
+  const beacon = 'A beacon transmits a signal so others can observe propagation and reception.'
+  assert.ok(references.T1A.includes(beacon))
+  assert.ok(cards.beacon.why.includes(beacon))
+  const sheet = Object.fromEntries(sheets.licensing.field)
+  assert.equal(sheet['Entry class'],'Technician')
+  assert.equal(sheet['Land station in Minnesota'],'FCC rules')
+  assert.equal(sheet['Land station in Ontario'],'Canadian rules')
 })
 
 test('duty sheets reject incomplete and transposed assignments in both contexts', () => {

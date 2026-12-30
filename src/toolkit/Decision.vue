@@ -26,7 +26,7 @@ function send(choice:string) {
 </script>
 
 <template>
-  <p class="mono">US training · NCVEC 2026 to 2030 · Part 97 applies. Basin emergency arrangements give no US operating privileges.</p>
+  <p class="mono">US training · NCVEC 2026 to 2030 · Basin emergency arrangements give no US operating privileges. Regulatory and safety examples await specialist review.</p>
   <div class="paper">
     <p>{{ variant==='teach'?'Ben needs a recommendation for his next shift.':'The club needs a decision for the duty sheet.' }}</p>
     <p>{{ decision[0] }}</p>

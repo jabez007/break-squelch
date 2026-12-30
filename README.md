@@ -172,7 +172,8 @@ you filed a record from the date on the original.
 ### Take a workshop request
 
 At Northlight after your first signed watch, choose **Operator’s toolkit**.
-Tomas Reed has loaned tools and a faulty load bank. Trace the schematic.
+Browsing the desk starts no timers. Choose **Quarry** to test the faulty
+load bank that Tomas Reed sent to Northlight. Trace the schematic.
 Disconnect the supply before measuring resistance or replacing a part.
 Reconnect it and check the current at the series link. File the total power
 in milliwatts. **Help a trainee** gives Ben Calderon a different circuit.
@@ -452,14 +453,21 @@ models](src/toolkit/instruments.ts) run entirely in the browser.
 
 The [practice book](src/toolkit/book.ts) uses the existing save format
 with an optional toolkit record. The import limit is 64 KiB. A test with
-all 95 activities filed in both contexts and a pending retry per activity
-produced 36,397 bytes. A record retains the latest result per context,
-the active attempt and its help level. It records simulated minutes and
-device timestamps. A new result in a context replaces its earlier result.
-An incorrect submission marks a retry feedback-assisted. Notes and
-references mark unfinished work guided. Resetting a meter keeps the help
-record. Independent means the game recorded neither help nor a rejected
-submission. It cannot detect outside help or guessing.
+all 95 activities filed twice in both contexts and a pending retry per
+activity produced 52,642 bytes. The book keeps the latest result and
+first independent demonstration for each version, including transfer
+evidence. The checkpoint recommends practice using the latest result.
+A record includes station minutes, device timestamps and any help
+received on the current attempt.
+An incorrect submission marks a retry feedback-assisted. The filed
+page reveals the bench note after both versions are complete. Asking for
+a group reference guides all unfinished work in that group. The plan hint
+covers T1B and T1F. Opening the manual in the workshop also marks
+accepted traffic requests guided. Resetting a meter keeps the help record.
+A quick repeat keeps prior assistance for that version until the player
+starts a fresh attempt at least 24 hours after the last filing.
+Independent means the game recorded neither help nor a rejected submission.
+It cannot detect outside help or guessing.
 
 Only the first unassisted teaching result on the first teaching round can
 show transfer. Delayed retrieval requires a new independent attempt begun
@@ -471,7 +479,7 @@ check whether their explanations agree with the recorded decisions.
 
 #### Milestone 3D verification
 
-The local Node.js 24 run passed 76 unit tests and 37 Chromium scenarios.
+The local Node.js 24 run passed 80 unit tests and 41 Chromium scenarios.
 Type checking, the production build, actionlint and `git diff --check`
 passed. The offline run restored an exported workshop save at 375 pixels
 wide. A separate check matched all 92 ordered clauses to the February

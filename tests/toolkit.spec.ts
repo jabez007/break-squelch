@@ -154,6 +154,7 @@ test('the filed page withholds the teaching explanation until both contexts are 
   g.region = openJob(g.region,'service',1)
   await restore(page,g)
   const click = (name:string)=>page.getByRole('button',{name}).click()
+  await expect(page.getByText(/await specialist review/)).toBeVisible()
   await click('Offer a skills clinic')
   await expect(page.getByRole('button',{name:'Help a trainee'})).toBeVisible()
   const note = page.getByText(cards.service.why)

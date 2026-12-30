@@ -6,16 +6,16 @@ The [NCVEC syllabus and pool](https://ncvec.org/index.php/2026-2030-technician-q
 
 [Standing Watch at fb070fe](https://github.com/jabez007/break-squelch/blob/fb070fe/docs/technician-2026-2030.md) integrated [traffic](../src/trafficPractice.ts), [Bellweather](../src/echoPractice.ts), [watch duties](../src/watch.ts) and [US plans](../src/technician/privileges.ts). Its 38 named activities count even narrow encounters, such as changing receiver mode. The other 54 clauses had only reference or exam paths. The baseline column preserves this distinction. The 92 rows follow the semicolon boundaries in the official syllabus across all 35 groups. A row can include several related skills.
 
-In the Operator's Toolkit choose the named request on the club duty sheet. Each link points to its explanation, original situation and teaching variant. The [field reference](../src/technician/references.ts) above each table supplies background. In the game, **Read bench note** gives guidance. For an independent attempt, make a recommendation without consulting the note or receiving corrective feedback. Rows marked **+ sheet** also require [assignments](../src/toolkit/routing.ts) such as matching digital modes to traffic. The final column on the right describes implementation.
+In the Operator's Toolkit choose the named request on the club duty sheet. Each link points to its explanation, original situation and teaching variant. The [field reference](../src/technician/references.ts) above each table supplies background. In the game, **Read bench note** gives guidance. For an independent attempt, make a recommendation without consulting the note or receiving corrective feedback. Rows marked **+ sheet** also require [assignments](../src/toolkit/routing.ts) such as matching digital modes to traffic. The status describes the learning activity. Many clauses include subskills beyond the situations tested here.
 
 | Status | Clauses | Meaning |
 | --- | ---: | --- |
-| Complete | 55 | A reference, an independent decision and a changed application exist at the scope of the named situations. |
+| Covered by an activity | 55 | A reference, an independent decision and a changed application exist at the scope of the named situations. |
 | Review | 37 | The same activities exist. Regulatory, emergency, installation and safety content awaits qualified review. |
 | Partial | 0 | No row lacks one of those three steps. |
 | Absent | 0 | No syllabus clause lacks an activity. |
 
-These counts describe paths through the game. A correct decision samples part of a clause. It cannot certify every subskill or show that someone can perform the task on real equipment. Multiple choices allow guessing. The checkpoint reports the specific activity. **Help a trainee** changes the situation. Reopening after at least 24 real hours gives a delayed retrieval opportunity. The exam contributes no gameplay evidence.
+These counts describe paths through the game. A correct decision samples part of a clause. It cannot certify every subskill or show that someone can perform the task on real equipment. Multiple choices allow guessing. The checkpoint reports the specific activity. **Help a trainee** changes the situation. Opening the workshop leaves the clock alone. Starting a new attempt at least 24 real hours after the last filing gives a delayed retrieval opportunity. A quick repeat cannot upgrade an assisted result for that version. The exam contributes no gameplay evidence.
 
 ## Additional instrument practice
 
@@ -58,7 +58,7 @@ Fit the entire signal inside your privileges. Where secondary, yield to primary 
 
 ### T1C · T1C01 to T1C11
 
-Look up the actual grant in the FCC database. Passing a test alone grants no privileges. New licenses are Technician, General or Amateur Extra. Maintain current contact information. The normal term is ten years with two years for late renewal, during which an expired grant gives no operating authority. Check international restrictions. See §§97.17 to 23 and 111.
+Look up the actual grant in the FCC database. Passing a test alone grants no privileges. New licenses are Technician, General or Amateur Extra. Maintain current contact information. The normal term is ten years with two years for late renewal, during which an expired grant gives no operating authority. The FCC regulates a land station in Minnesota. A visiting US operator in Ontario must follow Canadian rules. See §§97.5, 17 to 23 and 111.
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -102,8 +102,8 @@ Listen, ask if the frequency is in use, then listen again. Give your call when c
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.calling` | Station operation: choosing an operating frequency, calling another station, test transmissions | First Contact reply | [Start a local check](../src/toolkit/cards.ts#L170) | A simplex channel seems quiet. | Check a repaired mic. | Complete |
-| `tech.band-plan` | Band plans: calling frequencies, repeater offsets | Gap | [Program the calling memory](../src/toolkit/cards.ts#L176) | Meet an itinerant operator on two metres. | A relay outputs 146.940 with minus 600 kHz. | Complete |
+| `tech.calling` | Station operation: choosing an operating frequency, calling another station, test transmissions | First Contact reply | [Start a local check](../src/toolkit/cards.ts#L170) | A simplex channel seems quiet. | Check a repaired mic. | Covered by an activity |
+| `tech.band-plan` | Band plans: calling frequencies, repeater offsets | Gap | [Program the calling memory](../src/toolkit/cards.ts#L176) | Meet an itinerant operator on two metres. | A relay outputs 146.940 with minus 600 kHz. | Covered by an activity |
 
 ### T2B · T2B01 to T2B14
 
@@ -111,11 +111,11 @@ Reverse listens on the repeater input. CTCSS is a continuous access tone. DTMF s
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.vhf-operation` | VHF/UHF operating practices: FM repeater, simplex, reverse splits | Regional path display | [Bypass the relay](../src/toolkit/cards.ts#L182) | Check whether the caller is nearby. | Move off the relay to simplex. | Complete |
-| `tech.access-tone` | Access tones: CTCSS, DTMF | Alder plate | [Decode the access card](../src/toolkit/cards.ts#L188) | A relay needs 100 Hz to open. | A controller expects keypad commands. | Complete |
-| `tech.dmr` | DMR operation | Gap | [Restore a digital channel](../src/toolkit/cards.ts#L194) | The other slot carries a different group. | The digital repeater ignores a correct frequency pair. | Complete |
-| `tech.troubleshooting` | Resolving operating problems | Regional radio reports | [Clean up a voice report](../src/toolkit/cards.ts#L200) | Audio breaks on loud syllables. | A hill masks a weak handheld. | Complete |
-| `tech.q-signals` | Q signals | Gap | [Translate the handoff](../src/toolkit/cards.ts#L206) | A neighboring transmission covers the net. | A partner sends QSY with a channel. | Complete |
+| `tech.vhf-operation` | VHF/UHF operating practices: FM repeater, simplex, reverse splits | Regional path display | [Bypass the relay](../src/toolkit/cards.ts#L182) | Check whether the caller is nearby. | Move off the relay to simplex. | Covered by an activity |
+| `tech.access-tone` | Access tones: CTCSS, DTMF | Alder plate | [Decode the access card](../src/toolkit/cards.ts#L188) | A relay needs 100 Hz to open. | A controller expects keypad commands. | Covered by an activity |
+| `tech.dmr` | DMR operation | Gap | [Restore a digital channel](../src/toolkit/cards.ts#L194) | The other slot carries a different group. | The digital repeater ignores a correct frequency pair. | Covered by an activity |
+| `tech.troubleshooting` | Resolving operating problems | Regional radio reports | [Clean up a voice report](../src/toolkit/cards.ts#L200) | Audio breaks on loud syllables. | A hill masks a weak handheld. | Covered by an activity |
+| `tech.q-signals` | Q signals | Gap | [Translate the handoff](../src/toolkit/cards.ts#L206) | A neighboring transmission covers the net. | A partner sends QSY with a channel. | Covered by an activity |
 
 ### T2C · T2C01 to T2C12
 
@@ -131,8 +131,8 @@ A reflected path can reinforce or cancel the direct wave. Move the antenna to ch
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.path-effects` | Radio wave characteristics: how a radio signal travels, fading, multipath, polarization, wavelength vs absorption | Gap | [Trace a fading path](../src/toolkit/cards.ts#L218) | A handheld fades beside a metal wall. | UHF fades through wet trees. | Complete |
-| `tech.orientation` | Antenna orientation | Gap | [Align the portable pair](../src/toolkit/cards.ts#L224) | Match an upright mobile whip. | Match a horizontal beam on weak-signal SSB. | Complete |
+| `tech.path-effects` | Radio wave characteristics: how a radio signal travels, fading, multipath, polarization, wavelength vs absorption | Gap | [Trace a fading path](../src/toolkit/cards.ts#L218) | A handheld fades beside a metal wall. | UHF fades through wet trees. | Covered by an activity |
+| `tech.orientation` | Antenna orientation | Gap | [Align the portable pair](../src/toolkit/cards.ts#L224) | Match an upright mobile whip. | Match a horizontal beam on weak-signal SSB. | Covered by an activity |
 
 ### T3B · T3B01 to T3B12
 
@@ -140,8 +140,8 @@ An electromagnetic wave has electric and magnetic fields. In air it travels abou
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.wave-properties` | Electromagnetic wave properties: wavelength vs frequency, nature and velocity of electromagnetic waves, relationship of wavelength and frequency | Gap | [Mark the wavelength ruler](../src/toolkit/cards.ts#L230) | Mark a full wave at 150 MHz. | Double the frequency on a scale drawing. | Complete |
-| `tech.spectrum` | Electromagnetic Spectrum Definitions: UHF, VHF, HF | Gap | [Sort the filter drawers](../src/toolkit/cards.ts#L236) | File the 28 MHz filter. | Separate 146 and 435 MHz filters. | Complete |
+| `tech.wave-properties` | Electromagnetic wave properties: wavelength vs frequency, nature and velocity of electromagnetic waves, relationship of wavelength and frequency | Gap | [Mark the wavelength ruler](../src/toolkit/cards.ts#L230) | Mark a full wave at 150 MHz. | Double the frequency on a scale drawing. | Covered by an activity |
+| `tech.spectrum` | Electromagnetic Spectrum Definitions: UHF, VHF, HF | Gap | [Sort the filter drawers](../src/toolkit/cards.ts#L236) | File the 28 MHz filter. | Separate 146 and 435 MHz filters. | Covered by an activity |
 
 ### T3C · T3C01 to T3C11
 
@@ -149,9 +149,9 @@ Terrain can block line of sight. Atmospheric refraction can extend the radio hor
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.unusual-paths` | Propagation modes: sporadic E, meteor scatter, auroral propagation, tropospheric ducting | Gap | [Annotate unusual openings](../src/toolkit/cards.ts#L242) + sheet | Seconds of bursts coincide with a meteor shower. | Distant VHF stations persist during a temperature inversion. | Complete |
-| `tech.skip` | F region skip | Gap | [Explain a distant report](../src/toolkit/cards.ts#L248) | A distant HF station is strong but a closer one is missing. | A trainee maps one HF return. | Complete |
-| `tech.horizon` | Line of sight and radio horizon | Regional terrain profile | [Survey the relay path](../src/toolkit/cards.ts#L254) | A ridge masks two low sites. | Copy extends just beyond visible range. | Complete |
+| `tech.unusual-paths` | Propagation modes: sporadic E, meteor scatter, auroral propagation, tropospheric ducting | Gap | [Annotate unusual openings](../src/toolkit/cards.ts#L242) + sheet | Seconds of bursts coincide with a meteor shower. | Distant VHF stations persist during a temperature inversion. | Covered by an activity |
+| `tech.skip` | F region skip | Gap | [Explain a distant report](../src/toolkit/cards.ts#L248) | A distant HF station is strong but a closer one is missing. | A trainee maps one HF return. | Covered by an activity |
+| `tech.horizon` | Line of sight and radio horizon | Regional terrain profile | [Survey the relay path](../src/toolkit/cards.ts#L254) | A ridge masks two low sites. | Copy extends just beyond visible range. | Covered by an activity |
 
 ### T4A · T4A01 to T4A12
 
@@ -159,7 +159,7 @@ Match supply voltage, polarity and current capacity. Short heavy DC leads reduce
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.connections` | Station setup: connecting a microphone, RF power meter, a power source, a computer, digital equipment, an SWR meter | Northlight receiver and microphone | [Wire a test station](../src/toolkit/cards.ts#L260) + sheet | Measure forward power into a dummy load. | A computer decodes but cannot send. | Complete |
+| `tech.connections` | Station setup: connecting a microphone, RF power meter, a power source, a computer, digital equipment, an SWR meter | Northlight receiver and microphone | [Wire a test station](../src/toolkit/cards.ts#L260) + sheet | Measure forward power into a dummy load. | A computer decodes but cannot send. | Covered by an activity |
 | `tech.bonding` | RF grounding | Gap | [Quiet a chassis](../src/toolkit/cards.ts#L266) | Two bonded cases still carry RF on a long wire. | A trainee suggests removing protective earth to cure hum. | Review |
 | `tech.mobile` | Mobile radio installation | Gap | [Review a vehicle fit](../src/toolkit/cards.ts#L272) | The rig resets on transmit. | A proposed mount obstructs an airbag. | Review |
 
@@ -169,9 +169,9 @@ Squelch mutes weak audio. A narrower filter rejects nearby signals but can cut s
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.controls` | Operating controls: frequency tuning, use of filters, squelch function, AGC, memory channels, noise blanker, microphone gain, receiver incremental tuning (RIT), bandwidth selection, scanning function | Receiver tuning | [Recover weak speech](../src/toolkit/cards.ts#L278) + sheet | A partner is slightly off frequency. Keep your transmit setting. | Ignition pulses spoil reception. | Complete |
-| `tech.digital-setup` | Digital transceiver configuration | Bellweather frame report | [Patch the data rig](../src/toolkit/cards.ts#L284) | Keying works but transmitted tones clip. | Clean frames arrive at 1200 baud. Decoder shows 9600. | Complete |
-| `tech.code-plug` | DMR code plugs and talk groups | Gap | [Prepare loan radios](../src/toolkit/cards.ts#L290) | Copy an approved channel set to a compatible radio. | The correct slot carries several crews. | Complete |
+| `tech.controls` | Operating controls: frequency tuning, use of filters, squelch function, AGC, memory channels, noise blanker, microphone gain, receiver incremental tuning (RIT), bandwidth selection, scanning function | Receiver tuning | [Recover weak speech](../src/toolkit/cards.ts#L278) + sheet | A partner is slightly off frequency. Keep your transmit setting. | Ignition pulses spoil reception. | Covered by an activity |
+| `tech.digital-setup` | Digital transceiver configuration | Bellweather frame report | [Patch the data rig](../src/toolkit/cards.ts#L284) | Keying works but transmitted tones clip. | Clean frames arrive at 1200 baud. Decoder shows 9600. | Covered by an activity |
+| `tech.code-plug` | DMR code plugs and talk groups | Gap | [Prepare loan radios](../src/toolkit/cards.ts#L290) | Copy an approved channel set to a compatible radio. | The correct slot carries several crews. | Covered by an activity |
 
 ### T5A · T5A01 to T5A11
 
@@ -179,7 +179,7 @@ Voltage is a potential difference in volts. Current is charge flow in amperes. R
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.current-voltage` | Current and voltage: terminology and units, conductors and insulators, alternating and direct current | First Contact voltage probe | [Label the supply panel](../src/toolkit/cards.ts#L296) | Mark a battery output that holds polarity. | Identify the current path inside an insulated lead. | Complete |
+| `tech.current-voltage` | Current and voltage: terminology and units, conductors and insulators, alternating and direct current | First Contact voltage probe | [Label the supply panel](../src/toolkit/cards.ts#L296) | Mark a battery output that holds polarity. | Identify the current path inside an insulated lead. | Covered by an activity |
 
 ### T5B · T5B01 to T5B13
 
@@ -187,7 +187,7 @@ One ampere is 1000 mA. One MHz is 1000 kHz. For power ratios, dB = 10 log10(outp
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.units` | Math for electronics: conversion of electrical units, decibels | Gap | [Translate the meter scale](../src/toolkit/cards.ts#L302) | Record 0.035 A on a milliamp sheet. | Output falls from 10 W to 1 W. | Complete |
+| `tech.units` | Math for electronics: conversion of electrical units, decibels | Gap | [Translate the meter scale](../src/toolkit/cards.ts#L302) | Record 0.035 A on a milliamp sheet. | Output falls from 10 W to 1 W. | Covered by an activity |
 
 ### T5C · T5C01 to T5C12
 
@@ -195,10 +195,10 @@ Capacitance in farads describes electric charge storage. Inductance in henries o
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.energy-storage` | Capacitance and inductance terminology and units | Gap | [Sort reactive parts](../src/toolkit/cards.ts#L308) | File a 100 µF reservoir. | Find the choke marked 0.1 H. | Complete |
-| `tech.rf` | Radio frequency definition and units | Gap | [Calibrate the counter](../src/toolkit/cards.ts#L314) | A counter shows 146 million cycles each second. | Label a 7100 kHz oscillator. | Complete |
-| `tech.impedance` | Impedance definition and units | Gap | [Read a load label](../src/toolkit/cards.ts#L320) | An analyzer reports 50 + j30 Ω on 50 Ω coax. | A purely resistive 75 Ω load terminates 50 Ω cable. | Complete |
-| `tech.power` | Calculating power | DC bench and watch load label | [Budget the test load](../src/toolkit/cards.ts#L326) | A 6 V lamp draws 250 mA. | A 12 V supply delivers 36 W. | Complete |
+| `tech.energy-storage` | Capacitance and inductance terminology and units | Gap | [Sort reactive parts](../src/toolkit/cards.ts#L308) | File a 100 µF reservoir. | Find the choke marked 0.1 H. | Covered by an activity |
+| `tech.rf` | Radio frequency definition and units | Gap | [Calibrate the counter](../src/toolkit/cards.ts#L314) | A counter shows 146 million cycles each second. | Label a 7100 kHz oscillator. | Covered by an activity |
+| `tech.impedance` | Impedance definition and units | Gap | [Read a load label](../src/toolkit/cards.ts#L320) | An analyzer reports 50 + j30 Ω on 50 Ω coax. | A purely resistive 75 Ω load terminates 50 Ω cable. | Covered by an activity |
+| `tech.power` | Calculating power | DC bench and watch load label | [Budget the test load](../src/toolkit/cards.ts#L326) | A 6 V lamp draws 250 mA. | A 12 V supply delivers 36 W. | Covered by an activity |
 
 ### T5D · T5D01 to T5D14
 
@@ -206,8 +206,8 @@ V = I × R. A 6 ohm resistor across 12 V draws 2 A. Series elements share curren
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.ohm` | Ohm’s Law | Workbench resistance prediction | [Specify a test resistor](../src/toolkit/cards.ts#L332) | Set a 6 V load to 30 mA. | Measure 2 V across 100 Ω. | Complete |
-| `tech.topology` | Series and parallel circuits | Gap | [Trace the two branches](../src/toolkit/cards.ts#L338) | One series link opens. | An independent parallel lamp opens on an ideal source. | Complete |
+| `tech.ohm` | Ohm’s Law | Workbench resistance prediction | [Specify a test resistor](../src/toolkit/cards.ts#L332) | Set a 6 V load to 30 mA. | Measure 2 V across 100 Ω. | Covered by an activity |
+| `tech.topology` | Series and parallel circuits | Gap | [Trace the two branches](../src/toolkit/cards.ts#L338) | One series link opens. | An independent parallel lamp opens on an ideal source. | Covered by an activity |
 
 ### T6A · T6A01 to T6A11
 
@@ -215,11 +215,11 @@ A resistor limits current. A potentiometer varies a division of voltage. Capacit
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.resistors` | Fixed and variable resistors | Gap | [Restore the level knob](../src/toolkit/cards.ts#L344) | Restore a variable audio control. | Limit an indicator current to a fixed design value. | Complete |
-| `tech.capacitors` | Capacitors | Gap | [Smooth a supply](../src/toolkit/cards.ts#L350) | Smooth rectified ripple. | A large capacitor remains after shutdown. | Complete |
-| `tech.inductors` | Inductors | Gap | [Identify a choke](../src/toolkit/cards.ts#L356) | Block RF on a DC lead. | A DC relay driver fails on release. | Complete |
+| `tech.resistors` | Fixed and variable resistors | Gap | [Restore the level knob](../src/toolkit/cards.ts#L344) | Restore a variable audio control. | Limit an indicator current to a fixed design value. | Covered by an activity |
+| `tech.capacitors` | Capacitors | Gap | [Smooth a supply](../src/toolkit/cards.ts#L350) | Smooth rectified ripple. | A large capacitor remains after shutdown. | Covered by an activity |
+| `tech.inductors` | Inductors | Gap | [Identify a choke](../src/toolkit/cards.ts#L356) | Block RF on a DC lead. | A DC relay driver fails on release. | Covered by an activity |
 | `tech.fuses` | Fuses | Northlight fuse fault | [Protect the harness](../src/toolkit/cards.ts#L362) | A harness fuse repeatedly opens. | A spare has the wrong interrupt rating. | Review |
-| `tech.switches` | Switches | Bench isolation switch | [Route a test lead](../src/toolkit/cards.ts#L368) | Select one of two loads. | Break two separate paths together. | Complete |
+| `tech.switches` | Switches | Bench isolation switch | [Route a test lead](../src/toolkit/cards.ts#L368) | Select one of two loads. | Break two separate paths together. | Covered by an activity |
 | `tech.batteries` | Batteries | Watch battery inspection | [Match the pack](../src/toolkit/cards.ts#L374) | Label four 1.5 V cells in series. | A trainee places primary alkaline cells in a charger. | Review |
 
 ### T6B · T6B01 to T6B12
@@ -228,8 +228,8 @@ A diode conducts mainly one way. The band usually marks the cathode. An LED emit
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.semiconductors` | Semiconductors: basic principles and applications of solid-state devices, diodes and transistors | Gap | [Repair an indicator driver](../src/toolkit/cards.ts#L380) | A protected LED branch reads zero after a polarity swap. | A weak control line must switch a larger load. | Complete |
-| `tech.gain` | Gain | Gap | [Check amplifier notes](../src/toolkit/cards.ts#L386) | 2 mA controls 100 mA. | A stage delivers 4 W from 1 W of RF drive. | Complete |
+| `tech.semiconductors` | Semiconductors: basic principles and applications of solid-state devices, diodes and transistors | Gap | [Repair an indicator driver](../src/toolkit/cards.ts#L380) | A protected LED branch reads zero after a polarity swap. | A weak control line must switch a larger load. | Covered by an activity |
+| `tech.gain` | Gain | Gap | [Check amplifier notes](../src/toolkit/cards.ts#L386) | 2 mA controls 100 mA. | A stage delivers 4 W from 1 W of RF drive. | Covered by an activity |
 
 ### T6C · T6C01 to T6C12
 
@@ -237,8 +237,8 @@ A schematic shows connections rather than physical placement. Dots join wires. Z
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.schematic` | Circuit diagrams: use of term schematic, basic structure | Gap | [Recover a wiring drawing](../src/toolkit/cards.ts#L392) | Two traces cross at a marked junction. | A replacement fits on the opposite side of the case. | Complete |
-| `tech.symbols` | Schematic symbols of basic components | Gap | [Restore faded symbols](../src/toolkit/cards.ts#L398) | A drawing shows two separate facing plates. | A three-lead symbol has an emitter arrow. | Complete |
+| `tech.schematic` | Circuit diagrams: use of term schematic, basic structure | Gap | [Recover a wiring drawing](../src/toolkit/cards.ts#L392) | Two traces cross at a marked junction. | A replacement fits on the opposite side of the case. | Covered by an activity |
+| `tech.symbols` | Schematic symbols of basic components | Gap | [Restore faded symbols](../src/toolkit/cards.ts#L398) | A drawing shows two separate facing plates. | A three-lead symbol has an emitter arrow. | Covered by an activity |
 
 ### T6D · T6D01 to T6D11
 
@@ -246,9 +246,9 @@ Rectifiers convert AC to pulsating DC. A regulator stabilizes output. A relay sw
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.components` | Component functions: rectifiers, relays, voltage regulators, meters, indicators, integrated circuits, transformers | Alder relay | [Rebuild a supply diagram](../src/toolkit/cards.ts#L404) + sheet | A transformer secondary must feed a DC reservoir. | Output varies with load after filtering. | Complete |
-| `tech.resonance` | Resonant circuit | Gap | [Retune the selector](../src/toolkit/cards.ts#L410) | Move a tuned circuit to a lower frequency. | A coil change raises inductance. Keep the old frequency. | Complete |
-| `tech.shielding` | Shielding | Gap | [Stop stray pickup](../src/toolkit/cards.ts#L416) | Pickup appears after a metal cover is removed. | Noise follows an audio lead. | Complete |
+| `tech.components` | Component functions: rectifiers, relays, voltage regulators, meters, indicators, integrated circuits, transformers | Alder relay | [Rebuild a supply diagram](../src/toolkit/cards.ts#L404) + sheet | A transformer secondary must feed a DC reservoir. | Output varies with load after filtering. | Covered by an activity |
+| `tech.resonance` | Resonant circuit | Gap | [Retune the selector](../src/toolkit/cards.ts#L410) | Move a tuned circuit to a lower frequency. | A coil change raises inductance. Keep the old frequency. | Covered by an activity |
+| `tech.shielding` | Shielding | Gap | [Stop stray pickup](../src/toolkit/cards.ts#L416) | Pickup appears after a metal cover is removed. | Noise follows an audio lead. | Covered by an activity |
 
 ### T7A · T7A01 to T7A11
 
@@ -256,8 +256,8 @@ Sensitivity describes detection of weak signals. Selectivity separates nearby si
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.equipment` | Station equipment: receivers, transceivers, transmitter amplifiers, RF preamplifiers, transverters | Gap | [Allocate the RF stages](../src/toolkit/cards.ts#L422) + sheet | Adapt a two-metre rig for another band. | A weak receive signal suffers cable loss. | Complete |
-| `tech.receiver` | Basic radio circuit concepts and terminology: sensitivity, selectivity, mixers, oscillators, Push-To-Talk (PTT), VFO, modulation | Regional signal meter | [Trace the signal chain](../src/toolkit/cards.ts#L428) | A strong adjacent station obscures clear speech. | A mixer needs a tunable reference. | Complete |
+| `tech.equipment` | Station equipment: receivers, transceivers, transmitter amplifiers, RF preamplifiers, transverters | Gap | [Allocate the RF stages](../src/toolkit/cards.ts#L422) + sheet | Adapt a two-metre rig for another band. | A weak receive signal suffers cable loss. | Covered by an activity |
+| `tech.receiver` | Basic radio circuit concepts and terminology: sensitivity, selectivity, mixers, oscillators, Push-To-Talk (PTT), VFO, modulation | Regional signal meter | [Trace the signal chain](../src/toolkit/cards.ts#L428) | A strong adjacent station obscures clear speech. | A mixer needs a tunable reference. | Covered by an activity |
 
 ### T7B · T7B01 to T7B11
 
@@ -265,7 +265,7 @@ A strong local source may overload a receiver. Compare levels while changing one
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.interference-cures` | Symptoms, causes, and cures of common transmitter and receiver problems: overload and overdrive, distortion, interference and consumer electronics, RF feedback | Bellweather converter | [Trace distorted audio](../src/toolkit/cards.ts#L434) | Many false signals vanish with input attenuation. | A nearby speaker buzzes only on transmit. | Complete |
+| `tech.interference-cures` | Symptoms, causes, and cures of common transmitter and receiver problems: overload and overdrive, distortion, interference and consumer electronics, RF feedback | Bellweather converter | [Trace distorted audio](../src/toolkit/cards.ts#L434) | Many false signals vanish with input attenuation. | A nearby speaker buzzes only on transmit. | Covered by an activity |
 
 ### T7C · T7C01 to T7C11
 
@@ -273,9 +273,9 @@ Compare a transmitter into a rated nonradiating dummy load with the complete sys
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.swr` | Antenna and transmission line measurements and troubleshooting: measuring SWR, effects of high SWR, causes of feed line failures | Watch bridge | [Investigate power foldback](../src/toolkit/cards.ts#L440) | A rated dummy reads well near the rig but badly through the feeder. | High SWR coincides with reduced output. | Complete |
-| `tech.coax` | Basic coaxial cable characteristics | Watch line test | [Identify the feeder](../src/toolkit/cards.ts#L446) | A disconnected bare cable is open from center to braid. | A flattened section passes DC continuity. | Complete |
-| `tech.dummy-load` | Use of dummy loads when testing | Watch bridge | [Test without radiating](../src/toolkit/cards.ts#L452) | Bench-test a 5 W rig. | A 10 W dummy faces a 50 W continuous test. | Complete |
+| `tech.swr` | Antenna and transmission line measurements and troubleshooting: measuring SWR, effects of high SWR, causes of feed line failures | Watch bridge | [Investigate power foldback](../src/toolkit/cards.ts#L440) | A rated dummy reads well near the rig but badly through the feeder. | High SWR coincides with reduced output. | Covered by an activity |
+| `tech.coax` | Basic coaxial cable characteristics | Watch line test | [Identify the feeder](../src/toolkit/cards.ts#L446) | A disconnected bare cable is open from center to braid. | A flattened section passes DC continuity. | Covered by an activity |
+| `tech.dummy-load` | Use of dummy loads when testing | Watch bridge | [Test without radiating](../src/toolkit/cards.ts#L452) | Bench-test a 5 W rig. | A 10 W dummy faces a 50 W continuous test. | Covered by an activity |
 
 ### T7D · T7D01 to T7D11
 
@@ -283,7 +283,7 @@ Measure voltage across a component and current in series using the correct range
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.meters` | Using basic test instruments: voltmeter, ammeter, and ohmmeter | First Contact probes | [Check probe placement](../src/toolkit/cards.ts#L458) | Measure supply current. | Sort disconnected discharged resistors. | Complete |
+| `tech.meters` | Using basic test instruments: voltmeter, ammeter, and ohmmeter | First Contact probes | [Check probe placement](../src/toolkit/cards.ts#L458) | Measure supply current. | Sort disconnected discharged resistors. | Covered by an activity |
 | `tech.soldering` | Soldering | Gap | [Inspect a repair joint](../src/toolkit/cards.ts#L464) | A connection moves inside a solder bead. | A helper brings acid plumbing flux. | Review |
 
 ### T8A · T8A01 to T8A12
@@ -292,9 +292,9 @@ CW occupies little bandwidth. SSB suppresses the carrier and one sideband, conce
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.modulation` | Basic characteristics of FM and SSB | Receiver modes | [Identify a recording](../src/toolkit/cards.ts#L470) | A constant-envelope signal swings with speech. | Only the upper speech sideband remains. | Complete |
-| `tech.bandwidth` | Bandwidth of various modulation modes: CW, SSB, FM, fast-scan TV | US operating plan | [Plan filter space](../src/toolkit/cards.ts#L476) | Separate a CW tone from neighbors. | Allocate space for analog fast-scan video. | Complete |
-| `tech.sideband` | Choice of emission type: selection of USB vs LSB, use of SSB for weak signal work, use of FM for VHF packet and repeaters | Gap | [Assign the voice rig](../src/toolkit/cards.ts#L482) | Join a weak-signal two-metre SSB group. | Receive a local FM packet channel. | Complete |
+| `tech.modulation` | Basic characteristics of FM and SSB | Receiver modes | [Identify a recording](../src/toolkit/cards.ts#L470) | A constant-envelope signal swings with speech. | Only the upper speech sideband remains. | Covered by an activity |
+| `tech.bandwidth` | Bandwidth of various modulation modes: CW, SSB, FM, fast-scan TV | US operating plan | [Plan filter space](../src/toolkit/cards.ts#L476) | Separate a CW tone from neighbors. | Allocate space for analog fast-scan video. | Covered by an activity |
+| `tech.sideband` | Choice of emission type: selection of USB vs LSB, use of SSB for weak signal work, use of FM for VHF packet and repeaters | Gap | [Assign the voice rig](../src/toolkit/cards.ts#L482) | Join a weak-signal two-metre SSB group. | Receive a local FM packet channel. | Covered by an activity |
 
 ### T8B · T8B01 to T8B12
 
@@ -302,7 +302,7 @@ LEO means low Earth orbit. Orbital data and your location predict visibility. A 
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.satellite` | Amateur satellite operation: Doppler shift, basic orbits, operating protocols, modulation mode selection, transmitter power considerations, telemetry, satellite tracking programs, beacons, uplink and downlink mode definitions, spin fading, definition of “LEO”, setting uplink power | Recorded pass | [Coach a pass team](../src/toolkit/cards.ts#L488) + sheet | A training pass shows a periodic fade despite correct Doppler. | Your downlink is much stronger than the other users. | Complete |
+| `tech.satellite` | Amateur satellite operation: Doppler shift, basic orbits, operating protocols, modulation mode selection, transmitter power considerations, telemetry, satellite tracking programs, beacons, uplink and downlink mode definitions, spin fading, definition of “LEO”, setting uplink power | Recorded pass | [Coach a pass team](../src/toolkit/cards.ts#L488) + sheet | A training pass shows a periodic fade despite correct Doppler. | Your downlink is much stronger than the other users. | Covered by an activity |
 
 ### T8C · T8C01 to T8C11
 
@@ -310,7 +310,7 @@ Turn a directional antenna to find a signal bearing. A grid locator describes an
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.activities` | Operating activities: radio direction finding, contests, linking over the internet, exchanging grid locators | Gap | [Plan a club outing](../src/toolkit/cards.ts#L494) + sheet | A hidden beacon is heard at two sites. | A contest asks for a Maidenhead locator. | Complete |
+| `tech.activities` | Operating activities: radio direction finding, contests, linking over the internet, exchanging grid locators | Gap | [Plan a club outing](../src/toolkit/cards.ts#L494) + sheet | A hidden beacon is heard at two sites. | A contest asks for a Maidenhead locator. | Covered by an activity |
 
 ### T8D · T8D01 to T8D12
 
@@ -318,7 +318,7 @@ Packet carries addressed data with error detection. ARQ asks for another copy. F
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.digital` | Non-voice and digital communications: image signals and definition of NTSC, CW, packet radio, PSK, APRS, error detection and correction, amateur radio networking, DMR, WSJT modes, Broadband-Hamnet | Bellweather packet | [Route data traffic](../src/toolkit/cards.ts#L500) + sheet | A tracker needs to share positions. | A one-way link must recover some bit errors without retries. | Complete |
+| `tech.digital` | Non-voice and digital communications: image signals and definition of NTSC, CW, packet radio, PSK, APRS, error detection and correction, amateur radio networking, DMR, WSJT modes, Broadband-Hamnet | Bellweather packet | [Route data traffic](../src/toolkit/cards.ts#L500) + sheet | A tracker needs to share positions. | A one-way link must recover some bit errors without retries. | Covered by an activity |
 
 ### T9A · T9A01 to T9A11
 
@@ -326,7 +326,7 @@ Match polarization. Gain concentrates energy in some directions. A horizontal di
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.antennas` | Antennas: vertical and horizontal polarization, concept of antenna gain, definition and types of beam antennas, antenna loading, common portable and mobile antennas, relationships between resonant length and frequency, dipole pattern | Regional rig | [Choose a portable radiator](../src/toolkit/cards.ts#L506) + sheet | Reach one weak station from a fixed site. | A mobile whip moves off a vehicle roof. | Complete |
+| `tech.antennas` | Antennas: vertical and horizontal polarization, concept of antenna gain, definition and types of beam antennas, antenna loading, common portable and mobile antennas, relationships between resonant length and frequency, dipole pattern | Regional rig | [Choose a portable radiator](../src/toolkit/cards.ts#L506) + sheet | Reach one weak station from a fixed site. | A mobile whip moves off a vehicle roof. | Covered by an activity |
 
 ### T9B · T9B01 to T9B12
 
@@ -334,10 +334,10 @@ Common radio coax has a 50 ohm characteristic impedance. For a resistive load, S
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| `tech.line-loss` | Feed lines: types, attenuation vs frequency, selecting | Gap | [Choose a cable run](../src/toolkit/cards.ts#L512) | Move a long coax run to UHF. | Two suitable runs lose 1 and 4 dB. | Complete |
-| `tech.matching` | SWR concepts | Watch bridge | [Compare bridge readings](../src/toolkit/cards.ts#L518) | Predict the ratio for 25 Ω on 50 Ω line. | The shack SWR drops with a longer lossy line. | Complete |
-| `tech.tuner` | Antenna tuners (couplers) | Gap | [Place the matching unit](../src/toolkit/cards.ts#L524) | A tuner gives a good rig reading. | Reduce mismatch along the cable. | Complete |
-| `tech.connectors` | RF Connectors: selecting, weather protection | Gap | [Weatherproof a junction](../src/toolkit/cards.ts#L530) | Select a rated outdoor UHF fitting. | Rain changes SWR after a repair. | Complete |
+| `tech.line-loss` | Feed lines: types, attenuation vs frequency, selecting | Gap | [Choose a cable run](../src/toolkit/cards.ts#L512) | Move a long coax run to UHF. | Two suitable runs lose 1 and 4 dB. | Covered by an activity |
+| `tech.matching` | SWR concepts | Watch bridge | [Compare bridge readings](../src/toolkit/cards.ts#L518) | Predict the ratio for 25 Ω on 50 Ω line. | The shack SWR drops with a longer lossy line. | Covered by an activity |
+| `tech.tuner` | Antenna tuners (couplers) | Gap | [Place the matching unit](../src/toolkit/cards.ts#L524) | A tuner gives a good rig reading. | Reduce mismatch along the cable. | Covered by an activity |
+| `tech.connectors` | RF Connectors: selecting, weather protection | Gap | [Weatherproof a junction](../src/toolkit/cards.ts#L530) | Select a rated outdoor UHF fitting. | Rain changes SWR after a repair. | Covered by an activity |
 
 ### T0A · T0A01 to T0A12
 
@@ -366,6 +366,8 @@ RF is nonionizing but can heat tissue and cause burns. Duty cycle is transmit ti
 | `tech.exposure` | RF hazards: radiation exposure, proximity to antennas, recognized safe power levels, radiation types, duty cycle | Watch site card | [Review a site card](../src/toolkit/cards.ts#L560) + sheet | A digital mode doubles transmit time at equal on-air power. | A public path now crosses the exclusion area. | Review |
 
 ## Validation and next steps
+
+The T1C duty sheet asks players to choose the rules for land stations in Minnesota and Ontario. Check the [FCC station rules](https://www.law.cornell.edu/cfr/text/47/97.5) and the [Canadian guidance on visiting operators](https://ised-isde.canada.ca/site/amateur-radio-operator-certificate-services/en/frequently-asked-questions). The two examples leave maritime and aircraft operation outside this exercise.
 
 Compare the 26 T1 rows with [station authority](https://www.law.cornell.edu/cfr/text/47/97.5), [FCC contact details](https://www.law.cornell.edu/cfr/text/47/97.23), [sharing](https://www.law.cornell.edu/cfr/text/47/97.101), [station control](https://www.law.cornell.edu/cfr/text/47/97.109), [permitted traffic](https://www.law.cornell.edu/cfr/text/47/97.111), [prohibitions and exceptions](https://www.law.cornell.edu/cfr/text/47/97.113) and [international exchanges](https://www.law.cornell.edu/cfr/text/47/97.117). Keep routine compensated dispatch off amateur frequencies. Review T2C against [ARES](https://www.arrl.org/ares), [immediate safety needs](https://www.law.cornell.edu/cfr/text/47/97.403), [distress](https://www.law.cornell.edu/cfr/text/47/97.405) and [RACES](https://www.law.cornell.edu/cfr/text/47/97.407). The Basin's arrangements confer no US privileges.
 
