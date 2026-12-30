@@ -62,7 +62,9 @@ Close all Break-Squelch tabs, then reopen the game to use the update.
   the negative terminal. The field manual explains the readings.
 - Tap the spectrum or use the tuning slider. The arrow keys change frequency
   in 5 kHz steps. Select **Listen** to read what comes through. The optional
-  hiss models receiver noise. The dialogue uses text throughout.
+  hiss models receiver noise. **Play with sound** enables Ev and Rowan's
+  recorded First Contact lines. **Play muted** keeps the captions. Replay
+  logged calls from the **Logbook**. Later dialogue uses text.
 - Millcross calls for ten minutes every half hour. Use **Skip to next window**
   to advance simulated time. You never need to wait in real time.
 - Check the logbook for frequencies, witness accounts, and practice records.
@@ -72,10 +74,16 @@ Close all Break-Squelch tabs, then reopen the game to use the update.
 ### Operate the regional station
 
 After the first two-way contact, choose **The Regional Network**. The clock
-advances to Riverbend's next watch. You can move the dial in 5 kHz steps or
-use a channel memory. A memory moves the dial and leaves the other settings
-alone. The transmit frequency follows the dial plus the signed offset. Check
-both frequencies, mode, offset, access tone and squelch before calling.
+advances to Riverbend's next watch. Select the transceiver in the painting
+or choose **Radio**. Make a call to reveal antenna, placement and power
+settings. Select **Alder output** to see the offset. A nonzero offset
+reveals the access tone. **Show all controls** opens everything without
+tuning the radio or marking the attempt guided.
+
+Move the dial in 5 kHz steps or use a channel memory. A memory moves
+the dial and leaves the other settings alone. The transmit frequency
+follows the dial plus the signed offset. Check both frequencies, mode,
+offset, access tone and squelch before calling.
 
 - Compare the two power readings on the path plot. RX estimates what reaches
   you. TX at the other station estimates what reaches them. You can hear a
@@ -289,7 +297,9 @@ The [regional log](src/region.ts) records a first path trial, the mast
 comparison, the measured diagnosis and the first successful contacts.
 It maps those observations to T3C, T9A, T7D, T2A and T2B in the draft design.
 For the diagnosis and repeater access, an explicit hint gives **Guided**.
-The regional manual covers both and counts as guidance on unfinished tasks.
+Browsing the regional handbook during the mission leaves the attempt
+unchanged. **Open repeater help** counts as guidance for both unfinished
+tasks.
 Without a hint, a rejected diagnosis or failed access attempt during a live
 watch gives **Feedback-assisted** on success. Otherwise the record shows
 **Independent**. Measurements, ordinary tuning, missed windows and a relay
@@ -456,7 +466,9 @@ with an optional toolkit record. The import limit is 64 KiB. A test with
 all 95 activities filed twice in both contexts and a pending retry per
 activity produced 52,642 bytes. The book keeps the latest result and
 first independent demonstration for each version, including transfer
-evidence. The checkpoint recommends practice using the latest result.
+evidence. The checkpoint lists open tasks first, then the oldest eligible
+repeats. It reserves one of the first three suggestions for a new activity
+while any remain.
 A record includes station minutes, device timestamps and any help
 received on the current attempt.
 An incorrect submission marks a retry feedback-assisted. The filed
@@ -523,8 +535,11 @@ offline restoration, keyboard entry and narrow screens.
 The [update tests](tests/offline.spec.ts) check that the browser announces a
 waiting update and rejects a stale copy of the page.
 
-The original shack and depot illustrations in [src/art](src/art) were
-generated for this game with OpenAI image generation. The build bundles
+OpenAI image generation produced the [paintings](src/art) of Northlight,
+Larch Depot, Alder Ridge and Bellweather for this game. Ev and Rowan's
+[First Contact recordings](src/scene/voice) use synthetic voices generated
+with OpenAI Sound. The [asset manifest](docs/alpha-1.md#asset-manifest)
+lists the scripts and sources. The build bundles
 fonts and icons locally and includes third-party notices in `dist/licenses.txt`.
 
 ## Branches and deployment

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import {
-  RadioTower, BookOpen, NotebookPen, Settings, MapPin, Sunset, ArrowRight,
-  MessageCircle, Radio, Check, Zap, Mic, Crosshair, X, RotateCcw, AudioLines, Clock, Map, Notebook,
+  Volume2, VolumeX, RadioTower, BookOpen, NotebookPen, Settings, ArrowRight,
+  MessageCircle, Radio, Check, Zap, Mic, Crosshair, X, RotateCcw, AudioLines, Clock, Notebook,
 } from '@lucide/vue'
 import { newGame, play, objectives, mentor, type Command } from './game.ts'
 import { useProgress } from './progress.ts'
@@ -28,15 +28,71 @@ import { practice, supportLabels } from './learning.ts'
 import { circuit } from './bench.ts'
 import { headings, routeRequest } from './story.ts'
 import { localTime, windowText } from './schedule.ts'
-import depot from './art/depot.png'
-import shack from './art/shack.png'
+import { channels, useAudio } from './scene/audio.ts'
+import Broadcast from './scene/Broadcast.vue'
+import { cueAfter, type Cue } from './scene/cues.ts'
+import WorldScene from './scene/WorldScene.vue'
+import { location, places, type Target } from './scene/places.ts'
 
 const { game, ready, status, warning, replace, replaceConfirmed } = useProgress()
 const { offline, install } = useOffline()
 const production = import.meta.env.PROD
 const dialog = ref<HTMLDialogElement>()
+const stationPanel = ref<InstanceType<typeof RegionalPanel>>()
 const panelTitle = ref<HTMLElement>()
 const mission = ref<HTMLElement>()
+const place = computed(() => location(game.value))
+const trail = ref('')
+watch(place,(to,from) => {
+  if (ready.value) trail.value = places[from].name+' → '+places[to].name
+},{flush:'sync'})
+const audio = useAudio(place)
+const { mix, choosing, unavailable } = audio
+const cue = ref<Cue>()
+const restored = ref(0)
+function replay(clip:Cue) {
+  dialog.value?.close()
+  cue.value = clip
+}
+const inRoom = ref(false)
+const room = computed(() => inRoom.value || ([0,5,7].includes(game.value.step) && !game.value.testing))
+const focusPoint = computed<Target>(() => {
+  const g = game.value
+  if (g.away) return g.microphone ? 'exit' : g.testing || !circuit(g.field).amps ? 'tester' : 'mic'
+  if (g.step === 5) return g.packed ? 'exit' : 'storage'
+  return g.step < 3 ? 'bench' : 'radio'
+})
+function returnToScene() {
+  inRoom.value = true
+  nextTick(() => mission.value?.querySelector<HTMLButtonElement>('.target')?.focus())
+}
+function resume() {
+  inRoom.value = false
+  nextTick(() => mission.value?.querySelector('h2')?.focus())
+}
+const panels = {
+  log:'Handwritten log', map:'Basin map', storage:'Storage cabinet', manual:'Field manual',
+  bench:'Workbench', radio:'Transceiver', exit:'Basin map', ev:'Ev Calder',
+}
+function shackAction(id:Target):Command | undefined {
+  const { step, asked, packed } = game.value
+  switch (id) {
+    case 'ev': if (!step && !asked) return 'ask'; break
+    case 'bench': if (!step) return 'start'; break
+    case 'exit': if (step === 5 && packed) return 'travel'; break
+    case 'storage': if (step === 5 && !packed) return 'pack'
+  }
+}
+function interact(id:Target) {
+  if (id === focusPoint.value && inRoom.value) return resume()
+  if (game.value.away) {
+    const actions = { exit:'return', tester:'test', mic:'take' } as const
+    if (id in actions) return act(actions[id as keyof typeof actions])
+  }
+  const action = shackAction(id)
+  if (action) return act(action)
+  if (id in panels) open(panels[id as keyof typeof panels])
+}
 const panel = ref('')
 const account = computed(() => game.value.evidence.find(e => e.id === 'clue.e01'))
 const reply = ref<HTMLElement>()
@@ -55,15 +111,23 @@ async function beginRegion() {
   await nextTick()
   document.querySelector<HTMLElement>('.regional h2')?.focus()
 }
+async function startAudio(muted:boolean) {
+  audio.choose(muted)
+  await nextTick()
+  const target = document.querySelector<HTMLElement>('.world .target') ?? document.querySelector<HTMLElement>('main button:not(:disabled)')
+  target?.focus()
+}
 function open(title: string) {
   if (title === 'Field manual') {
     const r = game.value.region
     if (!r) act('manual')
     else if (r.watch?.open) regional(standWatch(r,'hint',Date.now()))
-    else {
+    else if (r.completedAt) {
       const next = dispatch(r,'manual')
       regional(guideWatch(work(next,'hint',Date.now())))
     }
+  } else if (title === 'Repeater help' && game.value.region) {
+    regional(dispatch(game.value.region,'manual'))
   }
   panel.value = title
   if (dialog.value?.open) void nextTick(() => panelTitle.value?.focus())
@@ -91,6 +155,7 @@ async function practiceAt(place:'bench'|'radio'|'archive'|'watch') {
     : place === 'archive' ? journey(station,'open')
     : dispatch(station,place === 'bench' ? 'workbench' : 'radio')
   dialog.value?.close()
+  if (place === 'bench' || place === 'radio') stationPanel.value?.showInstrument()
   regional(next)
   await nextTick()
   document.querySelector<HTMLElement>('main [tabindex="-1"]')?.focus()
@@ -98,7 +163,12 @@ async function practiceAt(place:'bench'|'radio'|'archive'|'watch') {
 async function act(command: Command) {
   const control = document.activeElement
   const heading = mission.value?.querySelector('h2')
-  replace(play(game.value, command))
+  if (command !== 'manual') inRoom.value = false
+  const next = play(game.value, command)
+  const clip = next !== game.value && cueAfter(next,command)
+  replace(next)
+  // Give the next operating control focus before the modal borrows it.
+  if (clip) void nextTick().then(() => nextTick(() => { cue.value = clip }))
   if (!mission.value?.contains(control)) return
   await nextTick()
   // Keep focus on persistent controls such as the dial and meter probes.
@@ -108,7 +178,10 @@ async function act(command: Command) {
   else mission.value?.querySelector<HTMLElement>('[data-next], .speech .actions button')?.focus()
 }
 async function restore(next = newGame()) {
+  inRoom.value = false
+  restored.value++
   replaceConfirmed(next)
+  trail.value = ''
   dialog.value?.close()
   // The dialog restores focus to its opener before Vue removes "Play again".
   const opener = document.activeElement
@@ -128,12 +201,20 @@ async function restore(next = newGame()) {
       <nav>
         <button aria-label="Logbook" @click="open('Logbook')"><NotebookPen /><span>Logbook</span></button>
         <button aria-label="Field manual" @click="open('Field manual')"><BookOpen /><span>Field manual</span></button>
+        <button :aria-label="mix.muted ? 'Enable sound' : 'Mute sound'" @click="audio.choose(!mix.muted)"><VolumeX v-if="mix.muted" /><Volume2 v-else /></button>
         <button aria-label="Settings" @click="open('Settings')"><Settings /></button>
       </nav>
     </div>
   </header>
+  <div v-if="choosing" class="sound-choice actions">
+    <button @click="startAudio(false)"><Volume2 /> Play with sound</button>
+    <button @click="startAudio(true)"><VolumeX /> Play muted</button>
+  </div>
+  <p v-if="unavailable" class="wrap feedback" role="status">Sound unavailable. All dialogue is captioned.</p>
+  <div v-if="trail" :key="trail" class="trail mono" aria-hidden="true" @animationend="trail=''">{{ trail }}</div>
+  <Broadcast v-if="cue" :cue="cue" :audio="audio" @done="cue=undefined" />
   <p v-if="warning" role="alert" class="wrap feedback">{{ warning }}</p>
-  <RegionalPanel v-if="game.region" :region="game.region" @change="regional" @map="open('Basin map')" @checkpoint="open('Technician checkpoint')">
+  <RegionalPanel v-if="game.region" :key="restored" ref="stationPanel" v-slot="{room:atScene}" :region="game.region" @change="regional" @open="open" @checkpoint="open('Technician checkpoint')">
     <section class="mission first-call">
       <div class="eyebrow">{{ localTime(game.minute) }}</div>
       <h2>First Contact</h2>
@@ -143,27 +224,25 @@ async function restore(next = newGame()) {
         <button @click="revisitCall">Ask Rowan about the Silence</button>
       </template>
       <div v-if="game.region.site === 'Northlight'" class="actions">
-        <button @click="open('Handwritten log')"><Notebook /> Ev's log</button>
+        <button v-if="!atScene" @click="open('Handwritten log')"><Notebook /> Ev's log</button>
         <button @click="open('Wall clock')"><Clock /> Wall clock</button>
       </div>
     </section>
   </RegionalPanel>
-  <main v-else class="wrap">
+  <main v-else class="wrap" :class="{ exploring:room }">
     <article ref="mission">
-      <div v-if="[0,5,7].includes(game.step) && !game.testing" class="scene">
-        <img v-if="game.away" :src="depot" alt="A trail leads through the pines to Larch Depot and a tool case.">
-        <img v-else :src="shack" alt="Ev Calder sits by a radio overlooking the forest and a distant tower at sunset.">
-        <div class="location"><MapPin /> {{ game.away ? 'Larch Depot' : 'Northlight Shack' }}</div>
-        <div class="time"><Sunset /> {{ localTime(game.minute) }}</div>
-        <section v-if="!game.away" class="objects" aria-label="Explore the shack">
-          <button @click="open('Handwritten log')"><Notebook /> Ev's log</button>
-          <button @click="open('Basin map')"><Map /> Basin map</button>
-          <button @click="open('Wall clock')"><Clock /> Wall clock</button>
-        </section>
-      </div>
-      <RadioPanel v-else-if="[3,4,6].includes(game.step)" :game="game" @act="act" />
-      <BenchPanel v-else :bench="game.testing ? game.field : game.bench" @operate="act({ bench: $event })" @done="act('continue')" />
+      <WorldScene v-if="room" :key="place" :place="place" :minute="game.minute" :highlight="focusPoint"
+        :exit-label="!game.away && game.step===5 && game.packed ? 'Trailhead to Larch Depot · 25 min' : undefined"
+        :hidden="game.away ? (game.microphone ? ['mic','tester'] : game.testing || !circuit(game.field).amps ? ['mic'] : ['tester']) : []"
+        :live="powered && !game.away" @use="interact">
+        <button v-if="!game.away" aria-label="Wall clock" @click="open('Wall clock')"><Clock /> {{ localTime(game.minute) }}</button>
+      </WorldScene>
+      <button v-else class="back quiet" @click="returnToScene">← Back to {{ game.away ? 'Larch Depot' : 'Northlight' }}</button>
+      <RadioPanel v-if="!room && [3,4,6].includes(game.step)" :audio="audio" :game="game" @act="act" />
+      <BenchPanel v-else-if="!room" :bench="game.testing ? game.field : game.bench" @operate="act({ bench: $event })" @done="act('continue')" />
       <section class="speech">
+        <div v-if="room" class="activity mono">{{ game.step === 7 ? 'Mission complete' : 'First Contact · ' + objectives[game.step] }}</div>
+        <div v-if="inRoom" class="actions"><button class="primary" @click="resume">Resume {{ game.testing || game.step < 3 ? 'workbench' : 'radio' }}</button></div>
         <div v-if="game.step === 7" class="incoming">
           <div class="speaker"><Radio /> Rowan Hale <span>Millcross</span></div>
           <p aria-live="polite">{{ account?.text || routeRequest }}</p>
@@ -193,7 +272,7 @@ async function restore(next = newGame()) {
     </article>
     <aside>
       <section class="mission">
-        <div class="eyebrow"><Crosshair /> {{ game.step === 7 ? 'Mission complete' : 'Active mission' }}</div>
+        <div class="eyebrow"><Crosshair /> {{ game.step === 7 ? 'Contact established' : 'Active mission' }}</div>
         <h1>First Contact</h1>
         <ol>
           <li v-for="(task, index) in objectives" :key="task" :class="{ past: index < game.step }"
@@ -221,6 +300,7 @@ async function restore(next = newGame()) {
       <button aria-label="Close" @click="dialog?.close()"><X /></button>
     </div>
     <template v-if="panel === 'Handwritten log'">
+      <button @click="open('Logbook')">Open station log</button>
       <p>Ev's handwriting fills the margins. A pressed pine needle marks a page from eleven months ago.</p>
       <div class="paper">
         <p>First week · Evening, approximate</p>
@@ -238,8 +318,27 @@ async function restore(next = newGame()) {
       </div>
       <p>Station clock · {{ localTime(game.region?.minute ?? game.minute) }}</p>
     </template>
-    <BasinMap v-else-if="panel === 'Basin map'" :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
-    <template v-else-if="panel === 'Field manual'">
+    <template v-else-if="panel === 'Storage cabinet'">
+      <p>{{ game.packed ? 'Meter and spares packed.' : 'Meter and spares on the shelf.' }}</p>
+      <p>Microphone · {{ game.connected ? 'Connected' : game.microphone ? 'In pack' : 'Damaged cord' }}</p>
+      <p v-if="game.region?.echo?.kit">Portable receiver, decoder and satellite trainer recovered.</p>
+    </template>
+    <p v-else-if="panel === 'Ev Calder'">{{ mentor(game) }}</p>
+    <p v-else-if="panel === 'Workbench'">Receiver supply · {{ powered ? '12 V' : 'No power' }}. {{ mentor(game) }}</p>
+    <p v-else-if="panel === 'Transceiver'">{{ powered ? 'Receiver online. ' + mentor(game) : 'The dial is dark. Check the power supply on the workbench.' }}</p>
+    <template v-else-if="panel === 'Basin map'">
+      <BasinMap :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
+      <button v-if="game.region" @click="dialog?.close(); stationPanel?.depart()">
+        {{ game.region.site === 'Ridge' ? 'Return to Northlight' : 'Depart for Alder Ridge' }} · 30 min
+      </button>
+      <button v-if="game.step === 5 && !game.away" @click="dialog?.close(); act(game.packed ? 'travel' : 'pack')">{{ game.packed ? 'Depart for Larch Depot' : 'Pack for the trail' }}</button>
+    </template>
+    <template v-else-if="panel === 'Field manual' && game.region && !game.region.completedAt">
+      <p>Use the basin map to plan a trip. The station directory lists channels and listening windows. Your logbook keeps previous measurements.</p>
+      <p>Opening repeater help counts as guidance for unfinished relay repairs and access attempts.</p>
+      <button @click="open('Repeater help')">Open repeater help</button>
+    </template>
+    <template v-else-if="panel === 'Field manual' || panel === 'Repeater help'">
       <template v-if="game.region?.watch?.open">
         <h3>Standing Watch · guided</h3>
         <p>{{ game.region.watch.current.notice }}</p>
@@ -251,7 +350,7 @@ async function restore(next = newGame()) {
         <p>Use the receiver controls for a hint on a specific task. Taking a hint marks that task as guided. You can repeat either recording and revisit both sites.</p>
       </template>
       <template v-else-if="game.region">
-        <p class="feedback">The practice record counts this manual as guidance for unfinished regional tasks, accepted requests and any paused watch duty.</p>
+        <p v-if="game.region.completedAt" class="feedback">The practice record counts this manual as guidance for unfinished regional tasks, accepted requests and any paused watch duty.</p>
         <template v-if="game.region.completedAt">
           <h3>Passing traffic</h3>
           <p>Copy the words in order and compare the word count. Check the addressee and listen before calling. Ask for a repeat if any words are unclear. Wait for the recipient to confirm the copy. If they send a reply, carry it back to the originator.</p>
@@ -300,6 +399,14 @@ async function restore(next = newGame()) {
         <h3>{{ headings[item.id] }}</h3>
         <div class="mono">{{ localTime(item.minute) }} · {{ item.source }}</div>
         <p>{{ item.text }}</p>
+        <div v-if="item.id === 'observation.millcross.first-reception'" class="actions">
+          <button @click="replay('reception')">Replay first reception</button>
+          <button @click="replay('home')">Replay Ev’s reaction</button>
+        </div>
+        <div v-if="item.id === 'clue.e03'" class="actions">
+          <button @click="replay('response')">Replay Rowan’s reply</button>
+          <button @click="replay('contact')">Replay route request</button>
+        </div>
         <p v-if="item.id === 'clue.e01'" class="feedback">This account concerns one receiver in Millcross. We have no independent confirmation.</p>
       </section>
       <p v-if="game.microphone">Recovered a working microphone at Larch Depot.</p>
@@ -323,6 +430,13 @@ async function restore(next = newGame()) {
     <template v-else-if="panel === 'Settings'">
       <button @click="open('Technician checkpoint')">Technician checkpoint</button>
       <button @click="open('Element 2')">{{ game.exam ? 'Practice exam · resume or review' : 'Practice exam · optional' }}</button>
+      <fieldset>
+        <legend>Sound · captions always on</legend>
+        <button :aria-pressed="mix.muted" @click="audio.choose(!mix.muted)">Master mute</button>
+        <label v-for="channel in channels" :key="channel">{{ channel }}
+          <input v-model.number="mix[channel]" type="range" min="0" max="100"> {{ mix[channel] }}%
+        </label>
+      </fieldset>
       <SavePanel :game="game" @restore="restore" />
       <p>Break-Squelch is a simulation. No radio signals leave your device.</p>
       <p v-if="production"><a href="./licenses.txt" target="_blank" rel="noopener">Third-party notices</a></p>

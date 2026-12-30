@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, shallowRef } from 'vue'
+import { computed, nextTick, ref, shallowRef, watchEffect } from 'vue'
 import { Radio, Clock, Mic, Lightbulb } from '@lucide/vue'
-import { assess, band, channels, nextWatch, type Rig } from './network.ts'
+import { assess, band, channels, initialRig, repeater, nextWatch, type Rig } from './network.ts'
 import { online, type Action, type Region } from './region.ts'
 import { mhz } from './radio.ts'
 import { clockTime } from './schedule.ts'
@@ -13,6 +13,23 @@ const props = defineProps<{ region:Region }>()
 const emit = defineEmits<{ act:[action:Action] }>()
 const onWatch = computed(() => props.region.watch?.open)
 const rig = computed(() => props.region.rig)
+// Disclosure never tunes the rig. Keep controls once seen, including across site changes.
+const revealed = defineModel<number>('revealed',{default:0})
+watchEffect(() => {
+  const r = props.region
+  if (onWatch.value || r.completedAt || r.rig.offset || r.rig.tone) revealed.value = 3
+  else if (r.rig.khz === repeater.output || r.controller.fixed || r.guided) revealed.value = Math.max(revealed.value,2)
+  else if (r.last || r.prediction || r.site === 'Ridge' || r.rig.placement !== initialRig.placement ||
+      r.rig.antenna !== initialRig.antenna || r.rig.watts !== initialRig.watts) revealed.value = Math.max(revealed.value,1)
+})
+const offset = ref<HTMLSelectElement>()
+const tone = ref<HTMLSelectElement>()
+async function showControls() {
+  const firstNew = revealed.value < 2 ? offset : tone
+  revealed.value = 3
+  await nextTick()
+  firstNew.value?.focus()
+}
 const signal = computed(() => assess(rig.value, props.region.site, props.region.minute, online(props.region)))
 // Traffic receipts also update the last call, sometimes in the same simulated minute.
 const conversation = shallowRef<Region['last']>(null)
@@ -60,16 +77,17 @@ function value(event: Event) {
     </div>
     <div class="controls">
       <label>Mode<select :value="rig.mode" @change="tune({mode:value($event) as Rig['mode']})"><option>FM</option><option>AM</option></select></label>
-      <label>TX offset<select :value="rig.offset" @change="tune({offset:Number(value($event)) as Rig['offset']})">
+      <label v-if="revealed >= 2">TX offset<select ref="offset" :value="rig.offset" @change="tune({offset:Number(value($event)) as Rig['offset']})">
         <option value="0">Simplex</option><option value="-600">−600 kHz</option><option value="600">+600 kHz</option>
       </select></label>
-      <label>Access tone<select :value="rig.tone" @change="tune({tone:Number(value($event)) as Rig['tone']})">
+      <label v-if="revealed >= 3">Access tone<select ref="tone" :value="rig.tone" @change="tune({tone:Number(value($event)) as Rig['tone']})">
         <option value="0">Off</option><option value="88.5">88.5 Hz</option><option value="100">100 Hz</option>
       </select></label>
       <label>Squelch · {{ rig.squelch }}<input type="range" min="0" max="10" :value="rig.squelch" @input="tune({squelch:Number(value($event))})"></label>
     </div>
     <div v-if="!onWatch" class="row monitor">
-      <p aria-live="polite" :class="{live:signal.heard}">{{ signal.heard ? signal.station + ' · “Listening for calls. Over.”' : explain(signal) }}</p>
+      <p v-if="!revealed && signal.reason==='weak-rx'" aria-live="polite">The signal is weak. Make a call to check whether the station can hear you.</p>
+      <p v-else aria-live="polite" :class="{live:signal.heard}">{{ signal.heard ? signal.station + ' · “Listening for calls. Over.”' : explain(signal) }}</p>
       <button class="primary" @click="makeCall"><Mic /> Make call</button>
     </div>
     <p v-if="!onWatch && region.last" class="response" :class="{live:region.last.reading.reason==='contact'}" role="status">
@@ -77,15 +95,19 @@ function value(event: Event) {
       {{ explain(region.last.reading) }}
     </p>
     <p v-for="reply in replies" :key="reply" class="response">{{ reply }}</p>
-    <slot />
-    <div class="row">
-      <h2>Path estimate</h2>
-      <span class="mono">RX {{ signal.down.dbm.toFixed(1) }} · TX at {{ signal.up.b }} {{ signal.up.dbm.toFixed(1) }} dBm</span>
+    <div v-if="revealed < 3" class="row">
+      <span class="mono">{{ revealed === 0 ? 'Try the direct channel or inspect the rig.' : revealed === 1 ? 'Select Alder output to set an offset.' : 'Set an offset to expose tone controls.' }}</span>
+      <button @click="showControls">Show all controls</button>
     </div>
-    <PathProfile :path="signal.up" />
-    <p v-if="signal.remote" class="mono">Alder to Riverbend · {{ signal.remote.down.km.toFixed(1) }} km · {{ signal.remote.down.dbm.toFixed(1) }} dBm at Riverbend · {{ signal.remote.up.dbm.toFixed(1) }} dBm at Alder</p>
-    <p class="explanation">Estimated on {{ mhz(signal.khz) }} MHz with the stations powered and tuned. Each receiver needs at least −100 dBm. A less negative number means a stronger signal.</p>
-    <div class="controls station">
+    <slot />
+    <details v-if="revealed">
+      <summary>Path estimate · terrain and signal</summary>
+      <span class="mono">RX {{ signal.down.dbm.toFixed(1) }} · TX at {{ signal.up.b }} {{ signal.up.dbm.toFixed(1) }} dBm</span>
+      <PathProfile :path="signal.up" />
+      <p v-if="signal.remote" class="mono">Alder to Riverbend · {{ signal.remote.down.km.toFixed(1) }} km · {{ signal.remote.down.dbm.toFixed(1) }} dBm at Riverbend · {{ signal.remote.up.dbm.toFixed(1) }} dBm at Alder</p>
+      <p class="explanation">Estimated on {{ mhz(signal.khz) }} MHz with the stations powered and tuned. Each receiver needs at least −100 dBm. A less negative number means a stronger signal.</p>
+    </details>
+    <div v-if="revealed" class="controls station">
       <label>Antenna<select :value="rig.antenna" @change="tune({antenna:value($event) as Rig['antenna']})">
         <option value="whip">Short whip</option><option value="vertical">Vertical</option><option value="beam">Riverbend beam</option>
       </select></label>
@@ -97,7 +119,7 @@ function value(event: Event) {
       </select></label>
     </div>
     <slot name="net" />
-    <div v-if="!onWatch && !region.prediction && region.site === 'Northlight' && rig.placement === 'low' && signal.active && !signal.via && rig.khz === signal.khz" class="experiment">
+    <div v-if="revealed && !onWatch && !region.prediction && region.site === 'Northlight' && rig.placement === 'low' && signal.active && !signal.via && rig.khz === signal.khz" class="experiment">
       <p>Before trying the mast, predict what the receiver will pick up. The meter will record both readings.</p>
       <div class="actions">
         <button @click="emit('act',{predict:'stronger'})">Stronger signal</button>
@@ -105,12 +127,14 @@ function value(event: Event) {
       </div>
     </div>
     <p v-else-if="!onWatch && region.prediction" id="mast-result" tabindex="-1" class="mono">Mast trial · Predicted {{ region.prediction.choice }} · {{ region.prediction.before.toFixed(1) }} dBm before · {{ region.prediction.after.toFixed(1) }} dBm after</p>
-    <button v-if="!region.guided && !region.relay" class="quiet" @click="emit('act','guide')"><Lightbulb /> Show repeater hint</button>
+    <button v-if="revealed && !region.guided && !region.relay" class="quiet" @click="emit('act','guide')"><Lightbulb /> Show repeater hint</button>
     <p v-if="!onWatch && region.guided" id="repeater-hint" tabindex="-1" class="feedback">Listen on the output. Subtract the output frequency from the input to find your transmit offset. Send the access tone shown on the plate.</p>
   </section>
 </template>
 
 <style scoped>
+summary { color:var(--green); cursor:pointer; min-height:44px; padding-block:10px }
+.controls:not(.station):has(label:nth-child(2):last-child) { grid-template-columns:repeat(2,minmax(0,1fr)) }
 .receiver { background:#0a171e; color:var(--green); padding:14px 17px; border:1px solid #406365; border-radius:7px }
 strong { font-size:clamp(24px,3vw,35px); font-weight:500 }
 .level { display:flex; gap:3px; align-items:center }

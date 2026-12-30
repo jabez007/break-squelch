@@ -156,3 +156,30 @@ test('a group note guides the other unfinished jobs in its group only', () => {
   assert.equal(log.meters.help,'guided')
   assert.equal(log.service.help,undefined)
 })
+
+test('daily suggestions keep introducing new work while rotating overdue practice',() => {
+  let r = afterWatch().region
+  const seen = new Set<string>()
+  for (let date=0; date<30; date++) {
+    const now = (date+1)*day
+    const picks = recommend(r.toolkit ?? {log:{}},now).slice(0,3)
+    assert.equal(new Set(picks).size,3)
+    assert.ok(picks.some(id=>!seen.has(id)), 'No new activity on day '+(date+1))
+    for (const id of picks) {
+      seen.add(id)
+      r = fileResult(openJob(r,id,now),now)
+    }
+  }
+  for (const id of Object.keys(jobs).slice(0,3)) assert.ok(r.toolkit!.log[id].teach)
+})
+
+test('control and telecommand references cover the limits of automation and secrecy',() => {
+  for (const text of [references.T1D,cards['permitted-transmissions'].why]) {
+    assert.match(text,/space station/i)
+    assert.match(text,/model craft/i)
+  }
+  for (const text of [references.T1E,cards['control-mode'].why,cards.repeaters.why]) {
+    assert.match(text,/every transmitting amateur station needs a control operator/i)
+    assert.match(text,/automatic control/i)
+  }
+})

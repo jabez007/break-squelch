@@ -6,7 +6,9 @@ import { acknowledgement, identify, report } from './story.ts'
 import { clockTime, localTime, nextChange, onAir } from './schedule.ts'
 import type { Command, Game } from './game.ts'
 
-const props = defineProps<{ game: Game }>()
+import type { Mixer } from './scene/audio.ts'
+
+const props = defineProps<{ game: Game, audio:Mixer }>()
 const emit = defineEmits<{ act: [action: Command] }>()
 const dial = computed(() => props.game.radio)
 const signal = computed(() => receive(dial.value, props.game.minute))
@@ -19,45 +21,20 @@ const text = computed(() => {
   return signal.value.text
 })
 
-// Optional receiver hiss. The accessible transcript carries the entire exchange.
-let audio: AudioContext | undefined
-let gain: GainNode | undefined
 const sound = ref(false)
-const audioError = ref(false)
-async function toggleSound() {
-  try {
-    if (!audio) {
-      audio = new AudioContext()
-      gain = audio.createGain()
-      gain.gain.value = 0
-      gain.connect(audio.destination)
-      const source = audio.createBufferSource()
-      const buffer = audio.createBuffer(1, audio.sampleRate, audio.sampleRate)
-      const samples = buffer.getChannelData(0)
-      for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
-      source.buffer = buffer
-      source.loop = true
-      source.connect(gain)
-      source.start()
-    }
-    await audio.resume()
-    sound.value = !sound.value
-  } catch { audioError.value = true }
-}
-watch([sound, signal], () => {
-  if (!gain || !audio) return
-  const volume = !sound.value || signal.value.muted ? 0 : 0.065 / signal.value.level
-  gain.gain.setTargetAtTime(volume, audio.currentTime, 0.025)
+const silent = computed(() => props.audio.mix.muted || !props.audio.mix.Radio || props.audio.unavailable.value)
+watch([sound,signal],() => {
+  props.audio.receiverNoise.value = sound.value && !signal.value.muted ? .13 / signal.value.level : 0
 })
-onUnmounted(() => audio?.close())
+onUnmounted(() => { props.audio.receiverNoise.value = 0 })
 </script>
 
 <template>
   <section class="instrument">
     <div class="row">
       <h2 tabindex="-1"><Radio /> VHF transceiver</h2>
-      <button @click="toggleSound" :aria-pressed="sound" :disabled="audioError">
-        <Volume2 v-if="sound" /><VolumeX v-else /> {{ audioError ? 'Audio unavailable' : 'Hiss' }}
+      <button @click="sound=!sound" :disabled="silent" :aria-pressed="sound && !silent">
+        <Volume2 v-if="sound && !silent" /><VolumeX v-else /> Hiss
       </button>
     </div>
     <div class="row schedule">

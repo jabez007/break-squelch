@@ -7,6 +7,8 @@ import { readyToReturn, type Echo } from './echoRecord.ts'
 import { tasks } from './echoPractice.ts'
 import type { Step } from './echoes.ts'
 import InvestigationJournal from './InvestigationJournal.vue'
+import WorldScene from './scene/WorldScene.vue'
+import type { Target } from './scene/places.ts'
 import EchoBench from './EchoBench.vue'
 
 const props = defineProps<{echo:Echo,minute:number}>()
@@ -25,8 +27,25 @@ const goals = computed(() => [
   {title:'Support two conclusions',done:props.echo.conclusions.length === 2},
 ])
 const heading = ref<HTMLElement>()
+const concealed = computed<Target[]>(() => {
+  if (away.value) return props.echo.kit ? ['kit'] : ['packet','pass']
+  return props.echo.kit ? ['storage','manual','map'] : ['storage','manual','map','radio','bench']
+})
+function explore(target:Target) {
+  switch (target) {
+    case 'kit': case 'ledger': case 'log': return act(target)
+    case 'exit': return act(away.value ? 'return' : 'visit')
+    case 'notes': return select('notes')
+    case 'radio': case 'packet': return select('packet')
+    case 'bench': case 'pass': return select('pass')
+    default:
+      showNotice.value = false
+      document.querySelector<HTMLElement>('.field .speaker')?.focus()
+  }
+}
 function select(next:typeof tab.value) {
   tab.value = next
+  void nextTick(() => heading.value?.focus())
   showNotice.value = false
 }
 watchEffect(() => {
@@ -40,7 +59,10 @@ async function act(step:Step) {
   if (step === 'visit') tab.value = 'site'
   emit('act',step)
   await nextTick()
-  if (step === 'visit') heading.value?.focus()
+  if (step === 'visit') {
+    heading.value?.focus()
+    heading.value?.scrollIntoView({block:'start'})
+  } else if (step === 'ledger' || step === 'log' || step === 'kit') document.getElementById('field-result')?.focus()
   else if (before && !before.isConnected && document.activeElement === document.body) {
     document.getElementById('field-result')?.focus()
   }
@@ -48,14 +70,22 @@ async function act(step:Step) {
 </script>
 
 <template>
-  <main class="wrap field">
+  <main class="wrap field" :class="{exploring:tab==='site'}">
     <article>
+      <WorldScene v-if="tab==='site'" :key="echo.view" :place="away ? 'Bellweather' : 'Northlight'" :minute="minute"
+        :exit-label="away ? 'Hall to Northlight · 45 min' : 'Trailhead to Bellweather · 45 min'"
+        :hidden="concealed" :highlight="away ? echo.kit ? 'packet' : 'kit' : 'log'" :live="!away || echo.kit" @use="explore">
+        <template #name>
+          <h1 ref="heading" tabindex="-1">Echoes of Yesterday</h1>
+          <strong>{{ away ? 'Bellweather Station' : 'Northlight Shack' }} · </strong>
+        </template>
+      </WorldScene>
       <section class="instrument">
-        <div class="row">
+        <div v-if="tab!=='site'" class="row">
           <span class="eyebrow"><MapPin />{{ away ? 'Bellweather Station' : 'Northlight Shack' }}</span>
           <span class="mono">{{ localTime(minute) }}</span>
         </div>
-        <h1 ref="heading" tabindex="-1">Echoes of Yesterday</h1>
+        <h1 v-if="tab!=='site'" ref="heading" tabindex="-1">Echoes of Yesterday</h1>
         <div class="actions">
           <button :aria-pressed="tab==='site'" @click="select('site')"><Archive /> {{ away ? 'Records room' : 'Ev’s desk' }}</button>
           <template v-if="echo.kit">
@@ -68,7 +98,8 @@ async function act(step:Step) {
         <div class="rule"></div>
         <template v-if="tab==='site'">
           <template v-if="away">
-            <h2 class="speaker">Imani Bell <span>Archive custodian</span></h2>
+            <p class="mono">Rain ticks against the high windows. A blue case sits at the end of the records desk.</p>
+            <h2 tabindex="-1" class="speaker">Imani Bell <span>Archive custodian</span></h2>
             <p>“Three boxes survived. This ledger came up from Quarry. The duty register is on a data cartridge. All I get out of the reader is a buzz.”</p>
             <div class="actions">
               <button @click="act('ledger')">Inspect repair ledger</button>
@@ -77,7 +108,7 @@ async function act(step:Step) {
             <p v-if="echo.kit">Use the packet bench to read the duty register. The satellite trainer holds an old practice pass. You can take both back to Northlight.</p>
           </template>
           <template v-else>
-            <h2 class="speaker">Ev Calder <span>Northlight</span></h2>
+            <h2 tabindex="-1" class="speaker">Ev Calder <span>Northlight</span></h2>
             <p v-if="echo.completedAt">“We were still answering Quarry three days in. I couldn't see that whole week until you put the records side by side. Can you check the noise on the dock?”</p>
             <p v-else>“Rowan says Imani Bell kept the dispatch boxes at Bellweather. I have my log from the storm. Maybe we can work out who was still on the air.”</p>
             <div class="actions">
@@ -128,7 +159,10 @@ async function act(step:Step) {
 <style scoped>
 .field { align-items:start }
 .instrument { grid-template-columns:minmax(0,1fr) }
-h1 { margin:0 }
+h1 { margin:0; scroll-margin-top:24px }
+.exploring h1 { font-size:clamp(24px,2.8vw,42px) }
+.exploring .instrument { background:linear-gradient(#152630,#111c24); border-top:2px solid #ca924f }
+.world strong { font-size:15px }
 .actions { gap:8px }
 button { padding-inline:12px }
 .rule { border-top:1px solid var(--line) }
