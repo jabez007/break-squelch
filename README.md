@@ -143,18 +143,13 @@ Wait for **Saved locally** before leaving. In **Settings**, choose **Export save
 before clearing site data or changing devices. To load a file, choose **Import save**, review
 the mission step, and confirm replacement.
 
-The [save reader](src/save.ts) verifies the checksum of each export or local
-checkpoint. It accepts versions 1 through 5, including unfinished missions.
-Version 4 adds the traffic desk to completed regional games on first use.
-Version 5 adds the investigation, receiver settings and training progress.
-New exports preserve drafts, station evidence, pending replies and receipts.
-Version 2 contacts have no stored signal readings. Version 3 and later
-retain the readings taken at the time. Loading a log does not replay calls
-against today's terrain or listening windows.
+The [save reader](src/save.ts) accepts one format. Each export and local
+checkpoint contains the current game state and a checksum. The log keeps
+the signal readings recorded during play.
 
-If both checkpoints are unreadable, use **Restart mission** or **Import save**
-in Settings to replace the damaged progress. If a newer version wrote the
-save, update the game to resume. This version leaves the save untouched.
+Saves from earlier development builds cannot load. If neither local
+checkpoint opens, use **Restart mission** in Settings or import a save
+from the current build.
 
 If another tab saves first, this tab stops saving. Export any progress you
 want to keep before reloading. The same advice applies when the browser
@@ -318,14 +313,14 @@ The [mission tests](tests/contact.spec.ts) run against the production build
 in Chromium. They cover keyboard navigation, an offline contact, interrupted
 repairs, portable saves, concurrent tabs, and recovery when storage fails.
 The [regional browser tests](tests/region.spec.ts) play both missions offline,
-import an [original export](tests/fixtures/first-contact-v1.json), recover a
+import a First Contact save, recover a
 partly completed repair and revisit the radio and lab. The [link tests](tests/network.test.ts)
 and [expedition tests](tests/region.test.ts) exercise the model without Vue.
 The [traffic tests](tests/traffic.test.ts) check partial deliveries, alternate
-paths, duplicate receipts and migration. The [offline exchanges](tests/traffic.spec.ts)
+paths and duplicate receipts. The [offline exchanges](tests/traffic.spec.ts)
 cover an exported pending receipt and a portable station with a saved draft.
 The [Bellweather playthrough](tests/echoes.spec.ts) resumes an interrupted
-version 4 exchange offline, exports mid-pass and finishes on a phone-sized
+exchange offline, exports mid-pass and finishes on a phone-sized
 screen. The [journey tests](tests/echoes.test.ts) verify every checkpoint
 along that route, including the source links behind each conclusion.
 The [update tests](tests/offline.spec.ts) check that the browser announces a

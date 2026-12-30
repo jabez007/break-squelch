@@ -1,7 +1,7 @@
 import { openDB } from 'idb'
 import { shallowRef, ref } from 'vue'
 import { newGame, type Game } from './game.ts'
-import { decode, encode, NewerSaveError } from './save.ts'
+import { decode, encode } from './save.ts'
 
 export function useProgress() {
   const game = shallowRef<Game>(newGame())
@@ -38,8 +38,8 @@ export function useProgress() {
         backup = raw
         if (raw !== previous) warning.value = 'Damaged save. Restored the previous checkpoint.'
         return
-      } catch (error) {
-        if (error instanceof NewerSaveError) throw error
+      } catch {
+        continue
       }
     }
     if (mode === 'protected') return
@@ -56,10 +56,8 @@ export function useProgress() {
       backup = await tx.store.get('backup')
       await readCheckpoint()
       status.value = previous ? 'Saved locally' : 'Autosave on'
-    } catch (error) {
-      protect(error instanceof NewerSaveError
-        ? 'A newer version of Break-Squelch saved this mission. Update the game to resume. Your save is untouched.'
-        : 'Cannot load local storage. Export progress before leaving.')
+    } catch {
+      protect('Cannot load local storage. Export progress before leaving.')
     } finally {
       ready.value = true
     }

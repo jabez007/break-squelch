@@ -1,15 +1,16 @@
 import { test, expect, type Page } from '@playwright/test'
+import { regional, saveFile } from './checkpoints.ts'
 
 async function choose(page:Page,...names:string[]) {
   for (const name of names) await page.getByRole('button',{name}).click()
 }
 
-async function openDesk(page:Page,version:number) {
+async function openDesk(page:Page) {
   await page.goto('./')
   await expect(page.getByText('Offline ready')).toBeVisible()
   await page.context().setOffline(true)
   await choose(page,'Settings')
-  await page.locator('input[type=file]').setInputFiles('tests/fixtures/regional-v' + version + '.json')
+  await page.locator('input[type=file]').setInputFiles(await saveFile(regional()))
   await choose(page,'Replace progress')
   await expect(page.getByRole('button',{name:'Traffic desk'})).toBeVisible()
   await choose(page,'Traffic desk')
@@ -21,7 +22,7 @@ async function simplex(page:Page) {
 }
 
 test('offline exchange recovers a bad copy, a missed watch and a pending receipt after export',async ({page}) => {
-  await openDesk(page,3)
+  await openDesk(page)
   const desk = page.getByRole('region',{name:'Messages That Matter'})
   await choose(page,'Listen for traffic')
   await expect(desk.getByRole('button',{name:/Landing watch.*Available/})).toBeFocused()
@@ -79,7 +80,7 @@ test('offline exchange recovers a bad copy, a missed watch and a pending receipt
 
 test('a phone operator takes a concurrent direct request to the ridge and returns to the lab',async ({page}) => {
   await page.setViewportSize({width:390,height:844})
-  await openDesk(page,2)
+  await openDesk(page)
   await choose(page,'Accept request','Show traffic hint','Make call','Landing watch','Accept request')
   await choose(page,'Riverbend')
   await simplex(page)
@@ -106,7 +107,7 @@ test('a phone operator takes a concurrent direct request to the ridge and return
 })
 
 test('importing from the workbench selects an available request when the desk remounts',async ({page}) => {
-  await openDesk(page,3)
+  await openDesk(page)
   await choose(page,'Settings')
   const download = page.waitForEvent('download')
   await choose(page,'Export save')

@@ -12,9 +12,7 @@ export type Operation = Action | Task | 'monitor'
 
 export function stationStatus(r:Region,station:Station) {
   if (station === 'Millcross' || r.direct || r.relay) return 'Two-way'
-  const heard = [r.last,r.trial].some(a => a?.reading?.station === station &&
-    ['weak-tx','offset','tone'].includes(a.reading.reason))
-  return r.heardAt || heard ? 'Heard' : 'Known'
+  return r.heardAt ? 'Heard' : 'Known'
 }
 
 function fresh(id:RequestId):Ticket {
@@ -195,11 +193,11 @@ export function dispatch(r:Region,a:Operation):Region {
 
 export function followUps(r:Region) {
   const last = r.last
-  if (!r.traffic || last?.reading?.reason !== 'contact') return []
+  if (!r.traffic || last?.reading.reason !== 'contact') return []
   return requestIds.flatMap(id => {
     const t = r.traffic![id]
     const final = (t.first ?? t.messages).at(-1)
-    if (!final?.ack || last.minute < final.ack.minute || last.reading?.station !== stationOf(final.recipient)) return []
+    if (!final?.ack || last.minute < final.ack.minute || last.reading.station !== stationOf(final.recipient)) return []
     return [operators[final.recipient].name + ' · “' + requests[id].followUp + '”']
   })
 }

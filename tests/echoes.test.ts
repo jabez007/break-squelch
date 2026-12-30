@@ -1,12 +1,11 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
+import { pendingReceipt } from './checkpoints.ts'
 import { test } from 'node:test'
 import { decode, encode, maxBytes } from '../src/save.ts'
 import { dispatch, type Operation } from '../src/traffic.ts'
 import { journey, type Step } from '../src/echoes.ts'
 import type { Region } from '../src/region.ts'
 
-const saved = async () => decode(await readFile('tests/fixtures/traffic-v4.json','utf8'))
 const complete = (r:Region) => ([
   {request:'seeds',op:'ack'},{request:'seeds',op:'write',text:'SEND FOUR KEEP TWO FOR MILL'},
   {request:'seeds',op:'record'},{tune:{khz:146520,offset:0}},'wait',
@@ -18,8 +17,8 @@ const finish:Step[] = ['file','copy',
   {claim:'storm',links:['copy.e07','clue.e09']},{claim:'recovery',links:['clue.e08','clue.e06']},
   'next',{khz:436510},'listen','next','next','next','next','next','next',{khz:436490},'listen','return']
 
-test('a v4 player finishes traffic then recovers and compares records across interruptions',async () => {
-  const g = await saved()
+test('a player finishes traffic then recovers and compares records across interruptions',async () => {
+  const g = pendingReceipt()
   assert.equal(journey(g.region!,'open'),g.region)
   let r = complete(g.region!)
   for (const step of ['open','log',...field,...finish] as const) {
@@ -44,7 +43,7 @@ test('a v4 player finishes traffic then recovers and compares records across int
 })
 
 test('missing equipment, wrong classification, duplicate sources and missed passes are recoverable',async () => {
-  const g = await saved()
+  const g = pendingReceipt()
   const start = run(complete(g.region!),'open','visit','decode','file')
   assert.equal(start.echo!.records.length,0)
   const retry = run(start,'kit','decode',{baud:1200},'decode','measure','remote','measure','decode','live','copy')
@@ -63,15 +62,13 @@ test('missing equipment, wrong classification, duplicate sources and missed pass
 })
 
 test('old readings are snapshots and an import cannot invent independent sources or completion',async () => {
-  const g = await saved()
+  const g = pendingReceipt()
   const region = run(complete(g.region!),'open','log',...field,...finish)
   const e = region.echo!
   const original = e.records[0]
   original.text = 'Earlier journal wording'
   e.skills.packet.success!.note = 'Earlier reading'
   assert.deepEqual((await decode(await encode({...g,region}))).region,region)
-  const raw = await encode({...g,region})
-  await assert.rejects(decode(raw.replace('"version":5','"version":4')))
   e.conclusions[0].links = ['clue.e07','copy.e07']
   await assert.rejects(encode({...g,region}))
   e.conclusions = []
@@ -79,7 +76,7 @@ test('old readings are snapshots and an import cannot invent independent sources
 })
 
 test('the Northlight check needs fresh measurements and a different noise remedy',async () => {
-  const g = await saved()
+  const g = pendingReceipt()
   const finished = run(complete(g.region!),'open','log',...field,...finish,'open')
   const baseline = run(finished,{home:'measure'})
   const battery = run(baseline,{home:'battery'},{home:'measure'},{home:'decode'})
@@ -95,7 +92,7 @@ test('the Northlight check needs fresh measurements and a different noise remedy
 })
 
 test('two simultaneous changes cannot isolate the cause and a retry keeps its support level',async () => {
-  const g = await saved()
+  const g = pendingReceipt()
   const start = run(complete(g.region!),'open','visit','kit','measure','remote','battery','measure')
   assert.match(start.echo!.notice,/Two settings/)
   assert.equal(start.echo!.skills.interference.success,undefined)
@@ -106,7 +103,7 @@ test('two simultaneous changes cannot isolate the cause and a retry keeps its su
 })
 
 test('practice traffic keeps the first receipt and cannot reset Bellweather',async () => {
-  const g = await saved()
+  const g = pendingReceipt()
   const r = run(complete(g.region!),'open','log',...field,...finish)
   const practice = dispatch(dispatch(r,'wait'),{request:'seeds',op:'repeat'})
   assert.equal(practice.traffic!.seeds.round,2)

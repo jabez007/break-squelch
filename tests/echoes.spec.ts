@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { pendingReceipt, saveFile } from './checkpoints.ts'
 
 async function choose(page:Page,...labels:string[]) {
   for (const name of labels) await page.getByRole('button',{name}).click()
@@ -11,7 +12,7 @@ async function compare(page:Page,claim:string,a:string,b:string) {
   await choose(page,'Compare sources')
 }
 
-test('a v4 operator recovers the archive offline and returns with a supported chronology',async ({page}) => {
+test('an operator recovers the archive offline and returns with a supported chronology',async ({page}) => {
   const errors:string[] = []
   page.on('pageerror',error => errors.push(error.message))
   page.on('console',message => { if (message.type() === 'error') errors.push(message.text()) })
@@ -20,7 +21,7 @@ test('a v4 operator recovers the archive offline and returns with a supported ch
   await expect(page.getByText('Offline ready')).toBeVisible()
   await page.context().setOffline(true)
   await choose(page,'Settings')
-  await page.locator('input[type=file]').setInputFiles('tests/fixtures/traffic-v4.json')
+  await page.locator('input[type=file]').setInputFiles(await saveFile(pendingReceipt()))
   await choose(page,'Replace progress','Request acknowledgment')
   await page.getByRole('textbox',{name:'Copy message'}).fill('SEND FOUR KEEP TWO FOR MILL')
   await choose(page,'Record copy','Millcross')

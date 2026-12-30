@@ -2,12 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { newGame, play, type Game, type Command } from '../src/game.ts'
 import { practice } from '../src/learning.ts'
+import { fix, discover, salvage, reply, route } from './checkpoints.ts'
 
-const fix: Command[] = ['start', {bench: 0}, {bench: 1}, {bench:'Fuse'}, {bench:'power'}, {bench:'fit'}, {bench:'power'}, 'continue']
-const discover: Command[] = [{khz:146520}, 'listen', 'log']
-const salvage: Command[] = ['pack','travel','test', {bench:1}, {bench:2}, {bench:'Lead'}, {bench:'power'}, {bench:'fit'}, {bench:'power'}, 'continue','take','return']
-const reply: Command[] = ['connect', 'wait', {khz:146520}, 'listen', 'identify', 'report']
-export const route = [...fix, ...discover, ...salvage, ...reply]
 const run = (...commands: Command[]) => commands.reduce(play, newGame())
 
 test('one continuous route earns an independent field diagnosis and a contact', () => {
@@ -47,10 +43,7 @@ test('every checkpoint imports and continues through the same contact', async ()
   const save = await encode(game)
   assert.equal((await decode(save)).step, 7)
   await assert.rejects(decode(save.replace('146520', '146525')))
-  const exported = JSON.parse(save)
-  assert.equal(exported.version, 5)
-  await assert.rejects(decode(JSON.stringify({...exported, version: 6})), /Update Break-Squelch/)
-  await assert.rejects(decode(JSON.stringify({...exported, version: 0})))
+  assert.deepEqual(Object.keys(JSON.parse(save)).sort(),['checksum','game'])
   await assert.rejects(decode('[]'))
   await assert.rejects(encode({...game, connected:false}))
   await assert.rejects(encode({...game, radio:{...game.radio, khz:0}}))

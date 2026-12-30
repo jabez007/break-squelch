@@ -13,8 +13,7 @@ interface Attempt {
   site: Location
   online: boolean
   support: Support
-  // Version 2 recorded the equipment and time but no receiver readings.
-  reading?: Pick<Assessment,'station' | 'via' | 'reason'> & { dbm:number, obstruction:number }
+  reading: Pick<Assessment,'station' | 'via' | 'reason'> & { dbm:number, obstruction:number }
 }
 
 export interface Region {
@@ -135,8 +134,8 @@ export function regionalPractice(r: Region): Observation[] {
   }
   if (r.trial) {
     const {site,reading} = r.trial
-    const measurements = reading ? ' Terrain loss was ' + reading.obstruction.toFixed(1)
-      + ' dB. Estimated received power was ' + reading.dbm.toFixed(1) + ' dBm.' : ''
+    const measurements = ' Terrain loss was ' + reading.obstruction.toFixed(1)
+      + ' dB. Estimated received power was ' + reading.dbm.toFixed(1) + ' dBm.'
     log.push({group:'T3C', note:'Tested the direct path from ' + site + '.' + measurements})
   }
   if (r.direct) log.push({group:'T2A', note:localTime(r.direct.minute) + '. Reached Riverbend on simplex from '

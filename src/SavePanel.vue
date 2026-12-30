@@ -2,7 +2,7 @@
 import { ref, shallowRef } from 'vue'
 import { Download, Upload } from '@lucide/vue'
 import { type Game, objectives } from './game.ts'
-import { encode, decode, maxBytes, NewerSaveError } from './save.ts'
+import { encode, decode, maxBytes } from './save.ts'
 
 const props = defineProps<{ game: Game }>()
 defineEmits<{ restore: [game: Game] }>()
@@ -16,7 +16,7 @@ async function download() {
   try {
     const raw = await encode(props.game)
     const link = document.createElement('a')
-    link.download = props.game.region ? 'break-squelch.json' : 'first-contact.json'
+    link.download = 'break-squelch.json'
     link.href = URL.createObjectURL(new Blob([raw], {type:'application/json'}))
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 30000)
@@ -37,11 +37,9 @@ async function load() {
     if (file.size > maxBytes) throw Error('File too large')
     const game = await decode(await file.text())
     if (request === latestImport) preview.value = game
-  } catch (cause) {
+  } catch {
     if (request !== latestImport) return
-    error.value = cause instanceof NewerSaveError
-      ? 'This save requires a newer version of Break-Squelch.'
-      : 'Invalid or incompatible Break-Squelch save. Your progress is unchanged.'
+    error.value = 'Invalid Break-Squelch save. Your progress is unchanged.'
   }
 }
 </script>
