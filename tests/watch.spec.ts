@@ -1,6 +1,27 @@
 import { test, expect } from '@playwright/test'
 import { afterEchoes, saveFile } from './checkpoints.ts'
 
+test('the field manual guides only the unfinished duty when the watch is paused',async ({page}) => {
+  const click = async (...names:string[]) => {
+    for (const name of names) await page.getByRole('button',{name}).click()
+  }
+  await page.goto('./')
+  await click('Settings')
+  await page.locator('input[type=file]').setInputFiles(await saveFile(afterEchoes()))
+  await click('Replace progress','Standing Watch','Back to station','Field manual','Close')
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  await page.reload()
+  await click('Reopen Standing Watch')
+  for (const label of ['Disconnect','Remove the bypass','Use the surveyed','Close the public']) await page.getByLabel(label).check()
+  await page.getByLabel('Expected current').selectOption('2')
+  await page.getByLabel('Transmit per').selectOption('2')
+  await click('Check station plan')
+  const entries = page.locator('.watch .entry')
+  await expect(entries.first()).toContainText('Guided')
+  await click('Installed system','Dummy load at bridge','Same','Dummy load beyond','Replace feeder','Installed system')
+  await expect(entries.last()).toContainText('Independent')
+})
+
 test('Stand watch offline, recover a copy, sign the log and return for a spaced drill',async ({page}) => {
   const errors:string[] = []
   page.on('pageerror',e => errors.push(e.message))

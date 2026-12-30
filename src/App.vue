@@ -9,7 +9,7 @@ import { useProgress } from './progress.ts'
 import { useOffline } from './offline.ts'
 import { openJob, leaveShop, work } from './toolkit/book.ts'
 import { standWatch } from './watch.ts'
-import { consultReference } from './technician/readiness.ts'
+import { consultReference, guideWatch } from './technician/readiness.ts'
 import type { Group } from './technician/references.ts'
 import OperatingPlan from './technician/OperatingPlan.vue'
 import Checkpoint from './technician/Checkpoint.vue'
@@ -58,10 +58,12 @@ async function beginRegion() {
 function open(title: string) {
   if (title === 'Field manual') {
     const r = game.value.region
-    if (r?.toolkit?.active) regional(work(r,'hint',Date.now()))
-    else if (r?.watch?.open) regional(standWatch(r,'hint',Date.now()))
-    else if (r) regional(dispatch(r,'manual'))
-    else act('manual')
+    if (!r) act('manual')
+    else if (r.watch?.open) regional(standWatch(r,'hint',Date.now()))
+    else {
+      const next = r.toolkit?.active ? work(r,'hint',Date.now()) : dispatch(r,'manual')
+      regional(guideWatch(next))
+    }
   }
   panel.value = title
   if (dialog.value?.open) void nextTick(() => panelTitle.value?.focus())

@@ -200,7 +200,8 @@ paper. It never keys the game radio.
 
 **Practice exam** draws one item per group. Select an answer to move on.
 Close to pause, or finish all 35 to see the score, corrections and group
-references. A new form replaces the last result. The exam never unlocks
+references. Corrections include the original diagrams and text descriptions.
+A new form replaces the last result. The exam never unlocks
 a mission. This is rehearsal only. Passing grants no license and does not
 predict an official result.
 
@@ -391,6 +392,7 @@ exercise interval is not an FCC exposure calculation or a wiring guide.
 
 The [checkpoint](src/technician/readiness.ts) uses demonstrated actions.
 A hint or a consulted watch reference marks the current task guided.
+Opening the field manual while the watch is paused also counts as guidance.
 Corrective feedback marks a successful retry assisted. The initial SWR
 prediction stays in the log without affecting the diagnosis score.
 The watch can show transfer when you copy traffic in a new role. Only
@@ -469,7 +471,7 @@ check whether their explanations agree with the recorded decisions.
 
 #### Milestone 3D verification
 
-The local Node.js 24 run passed 75 unit tests and 35 Chromium scenarios.
+The local Node.js 24 run passed 76 unit tests and 37 Chromium scenarios.
 Type checking, the production build, actionlint and `git diff --check`
 passed. The offline run restored an exported workshop save at 375 pixels
 wide. A separate check matched all 92 ordered clauses to the February
