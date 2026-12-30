@@ -1,6 +1,13 @@
 import type { Game } from './game.ts'
 import type { Bench } from './bench.ts'
 
+export const supportLabels = {guided:'Guided',feedback:'Feedback-assisted',independent:'Independent'}
+export type Support = keyof typeof supportLabels
+
+export function supportLevel(guided:boolean, missed:boolean): Support {
+  return guided ? 'guided' : missed ? 'feedback' : 'independent'
+}
+
 interface Success {
   support: 'guided' | 'independent'
   firstAttempt?: boolean

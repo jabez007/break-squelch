@@ -16,7 +16,7 @@ import InvestigationJournal from './InvestigationJournal.vue'
 import TrafficLog from './TrafficLog.vue'
 import { dispatch } from './traffic.ts'
 import { regionalPractice, startRegion, type Region } from './region.ts'
-import { practice } from './learning.ts'
+import { practice, supportLabels } from './learning.ts'
 import { circuit } from './bench.ts'
 import { headings, routeRequest } from './story.ts'
 import { localTime, windowText } from './schedule.ts'
@@ -239,7 +239,7 @@ async function restore(next = newGame()) {
         <p v-if="!regionalPractice(game.region).length">No regional observations yet.</p>
         <p v-for="item in regionalPractice(game.region)" :key="item.group">
           <span class="mono live">{{ item.group }}</span>
-          <strong v-if="item.support"> · {{ {independent:'Independent',guided:'Guided',feedback:'Feedback-assisted'}[item.support] }}</strong>
+          <strong v-if="item.support"> · {{ supportLabels[item.support] }}</strong>
           <br>{{ item.note }}
         </p>
       </template>
@@ -256,7 +256,7 @@ async function restore(next = newGame()) {
       <p v-for="entry in record" :key="entry.group">
         <span class="mono live">{{ entry.group }}</span>
         <strong v-if="entry.success">
-          · {{ entry.success.support === 'guided' ? 'Guided' : 'Independent' }}
+          · {{ supportLabels[entry.success.support] }}
           <template v-if="entry.success.firstAttempt !== undefined">
             · {{ entry.success.firstAttempt ? 'First try' : 'After feedback' }}
           </template>

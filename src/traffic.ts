@@ -3,6 +3,7 @@ import { advance, online, type Action, type Region } from './region.ts'
 import { explain } from './radioReport.ts'
 import { operators, requestIds, requests, stationOf, type RequestId } from './trafficContent.ts'
 import { sameWords, type Ticket, type Traffic, type Message } from './trafficRecord.ts'
+import { supportLevel } from './learning.ts'
 import { nextWindow } from './schedule.ts'
 
 type Task = { request:RequestId } & (
@@ -39,14 +40,9 @@ export function nextRound(id:RequestId,t:Ticket) {
   return ack ? nextWindow(stationOf(requests[id].from),ack.minute) : undefined
 }
 
-function support(t:Ticket) {
-  if (t.guided) return 'guided' as const
-  return t.errors ? 'feedback' as const : 'independent' as const
-}
-
 function stamp(r:Region,s:Assessment,t:Ticket):Message['received'] {
   const {antenna,placement,watts,khz} = r.rig
-  return {minute:r.minute,site:r.site,khz,via:s.via,antenna,placement,watts,support:support(t)}
+  return {minute:r.minute,site:r.site,khz,via:s.via,antenna,placement,watts,support:supportLevel(t.guided,t.errors > 0)}
 }
 
 function retry(t:Ticket,notice:string) {
@@ -78,7 +74,7 @@ export function refreshStation(previous:Region,next:Region):Region {
 
 function record(t:Ticket,m:Message,minute:number):Ticket {
   if (!sameWords(m.content,t.draft)) return retry(t,'Check your copy against the received words, including the count and place.')
-  const copy = {minute,text:t.draft.trim(),support:support(t)}
+  const copy = {minute,text:t.draft.trim(),support:supportLevel(t.guided,t.errors > 0)}
   return {...t, messages:[...t.messages.slice(0,-1),{...m,copy}], errors:0,
     notice:copyChecked}
 }

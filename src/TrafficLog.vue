@@ -3,13 +3,13 @@ import type { Region } from './region.ts'
 import { board, phase } from './traffic.ts'
 import { requestIds, requests, stationOf, operators } from './trafficContent.ts'
 import { curriculum, demonstrations } from './trafficPractice.ts'
+import { supportLabels } from './learning.ts'
 import { localTime } from './schedule.ts'
 import { mhz } from './radio.ts'
 import { computed } from 'vue'
 
 const props = defineProps<{region:Region}>()
 const tickets = computed(() => board(props.region))
-const support = {feedback:'Feedback-assisted',guided:'Guided',independent:'Independent'}
 </script>
 
 <template>
@@ -27,7 +27,7 @@ const support = {feedback:'Feedback-assisted',guided:'Guided',independent:'Indep
           <div v-if="m.sent" class="mono">Sent · {{ localTime(m.sent.minute) }} · {{ stationOf(m.recipient) }} · {{ mhz(m.sent.khz) }} MHz</div>
           <div v-if="m.ack" class="mono">Acknowledged · {{ localTime(m.ack.minute) }}</div>
           <p v-for="d in demonstrations(id,m)" :key="d.note">
-            <strong>{{ d.group }} · {{ support[d.support] }}</strong><br>{{ d.note }}
+            <strong>{{ d.group }} · {{ supportLabels[d.support] }}</strong><br>{{ d.note }}
           </p>
         </div>
       </template>

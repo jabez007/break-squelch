@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { supportLevel } from './learning.ts'
 
 export const tasks = {
   interference:{group:'T7B',title:'Isolate local noise',hint:'Measure with the converter running, then use the battery or move the pickup. Compare with the attenuator out.'},
@@ -13,13 +14,9 @@ export const activity = z.strictObject({
   success:z.strictObject({
     minute:z.int().nonnegative(),support:z.enum(['independent','feedback','guided']),note:z.string().max(240),
   }).optional(),
-}).refine(a => !a.success || a.success.support === level(a))
+}).refine(a => !a.success || a.success.support === supportLevel(a.guided,a.missed))
 export const skills = z.strictObject({interference:activity,packet:activity,approach:activity,depart:activity})
 type Activity = z.infer<typeof activity>
-
-function level(a:{guided:boolean,missed:boolean}) {
-  return a.guided ? 'guided' : a.missed ? 'feedback' : 'independent'
-}
 
 export function observe(a:Activity,note:string,missed=false) {
   a.observation = note
@@ -27,5 +24,5 @@ export function observe(a:Activity,note:string,missed=false) {
 }
 
 export function demonstrate(a:Activity,note:string,minute:number) {
-  a.success ??= {minute,note,support:level(a)}
+  a.success ??= {minute,note,support:supportLevel(a.guided,a.missed)}
 }

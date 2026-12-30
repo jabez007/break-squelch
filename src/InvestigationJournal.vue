@@ -4,6 +4,7 @@ import type { Echo } from './echoRecord.ts'
 import { claims, type Claim, type RecordId } from './investigation.ts'
 import { tasks } from './echoPractice.ts'
 import { curriculum } from './trafficPractice.ts'
+import { supportLabels } from './learning.ts'
 import { localTime } from './schedule.ts'
 import type { Step } from './echoes.ts'
 
@@ -17,7 +18,6 @@ const titles:Record<Claim,string> = {
 }
 const chronology = computed(() => [...props.echo.conclusions].sort((a,b) =>
   Number(a.claim === 'recovery') - Number(b.claim === 'recovery')))
-const labels = {feedback:'Feedback-assisted',guided:'Guided',independent:'Independent'}
 function link() {
   if (first.value && second.value) emit('act',{claim:claim.value,links:[first.value,second.value]})
 }
@@ -59,7 +59,7 @@ function link() {
     <h3>Receiver practice · {{ curriculum }}</h3>
     <template v-for="(task,id) in { ...echo.skills, home:echo.home?.record }" :key="id">
       <section v-if="task?.success || task?.observation" class="finding">
-        <strong class="live">{{ id === 'home' ? 'T7B' : tasks[id].group }} · {{ task.success ? labels[task.success.support] : 'Observation' }}</strong>
+        <strong class="live">{{ id === 'home' ? 'T7B' : tasks[id].group }} · {{ task.success ? supportLabels[task.success.support] : 'Observation' }}</strong>
         <p>{{ id === 'home' ? 'Northlight check' : tasks[id].title }} · {{ task.success?.note ?? task.observation }}</p>
         <span v-if="task.success" class="mono">{{ localTime(task.success.minute) }}</span>
       </section>

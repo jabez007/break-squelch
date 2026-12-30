@@ -1,8 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { newGame, play, type Game, type Command } from '../src/game.ts'
-import { practice } from '../src/learning.ts'
+import { practice, supportLevel } from '../src/learning.ts'
 import { fix, discover, salvage, reply, route } from './checkpoints.ts'
+
+test('guidance takes precedence over feedback when both helped', () => {
+  assert.equal(supportLevel(true,true),'guided')
+  assert.equal(supportLevel(true,false),'guided')
+  assert.equal(supportLevel(false,true),'feedback')
+  assert.equal(supportLevel(false,false),'independent')
+})
 
 const run = (...commands: Command[]) => commands.reduce(play, newGame())
 

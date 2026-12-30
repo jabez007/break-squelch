@@ -4,8 +4,8 @@ import { localTime } from './schedule.ts'
 import { assess, initialRig, nextWatch, nextWindow, type Rig, type Location, type Assessment } from './network.ts'
 import { circuit, newController, repair, type Controller, type Repair } from './controller.ts'
 import { operate, startBench, type Bench, type BenchAction } from './bench.ts'
+import { supportLevel, type Support } from './learning.ts'
 
-type Support = 'guided' | 'feedback' | 'independent'
 type Prediction = 'stronger' | 'weaker'
 interface Attempt {
   rig: Rig
@@ -52,16 +52,11 @@ export function online(r: Region) {
   return circuit(r.controller).amps > 0
 }
 
-function support(task: {guided:boolean, missed:boolean}): Support {
-  if (task.guided) return 'guided'
-  return task.missed ? 'feedback' : 'independent'
-}
-
 function call(r: Region): Region {
   const signal = assess(r.rig,r.site,r.minute,online(r))
   const {station, via, reason, down} = signal
   const last = {
-    rig:r.rig, minute:r.minute, site:r.site, online:signal.online, support:support(r),
+    rig:r.rig, minute:r.minute, site:r.site, online:signal.online, support:supportLevel(r.guided,r.missed),
     reading:{station, via, reason, dbm:down.dbm, obstruction:down.obstruction},
   }
   const next = {...r, last}
@@ -125,7 +120,7 @@ interface Observation {
 export function regionalPractice(r: Region): Observation[] {
   const log: Observation[] = []
   if (r.controller.diagnosed) log.push({
-    group:'T7D', note:'Measured 12 V across the open return with no coil current.', support:support(r.controller),
+    group:'T7D', note:'Measured 12 V across the open return with no coil current.', support:supportLevel(r.controller.guided,r.controller.missed),
   })
   if (r.prediction) {
     const p = r.prediction
