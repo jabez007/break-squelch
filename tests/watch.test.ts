@@ -81,9 +81,13 @@ test('both shifts preserve evidence across every save and the drill cannot overw
     const prep:WatchAction[] = practice ? ['drill',{plan:{...plan,amps:3,minutes:1}},'checkPower',
       {measure:'installed'},{measure:'near'},{predict:'lower'},{measure:'far'},{repair:'antenna'},{measure:'installed'}] : ready
     const route:WatchAction[] = [...prep,...contact,{draft:assignments[scenario].priority},'copy',{call:'receipt'},
-      rowan,{book:'Millcross'},'listen',id,{call:'open'},{call:'hold'},{call:'relay'},{call:'ack'},{call:'release'},
+      rowan,{book:'Millcross'},'listen',id,{call:'open'},{call:'hold'},{call:'relay'},practice?'correct':{call:'ack'},{call:'release'},
       nia,{book:'Riverbend'},'yield','listen',{call:'routine'},id,{call:'close'}]
     for (const action of route) {
+      if (action==='correct') {
+        assert.equal(duty(run(r,{call:'ack'})),'ack')
+        assert.equal(duty(run(r,nia,'correct')),'ack')
+      }
       const next = standWatch(r,action,at)
       const raw = await encode({...g,region:next})
       assert.ok(new TextEncoder().encode(raw).length <= maxBytes)
@@ -92,6 +96,7 @@ test('both shifts preserve evidence across every save and the drill cannot overw
     }
     assert.equal(duty(r),'file')
     const ack = r.watch!.current.events.find(e => e.duty === 'ack')!
+    if (practice) assert.match(ack.note,/Corrected.*SOUTH RAMP/)
     assert.equal(duty(run(r,{file:ack.minute-1})),'file')
     r = standWatch(r,{file:ack.minute},at)
     assert.deepEqual(r.watch!.current.events.map(e => e.duty),steps)
@@ -100,6 +105,7 @@ test('both shifts preserve evidence across every save and the drill cannot overw
     const matching = watchPractice(r.watch!).filter(item => item.group === 'T7C')
     assert.equal(matching.at(-1)?.transfer,practice)
     assert.equal(matching.at(-1)?.delayed,practice)
+    if (practice) assert.ok(watchPractice(r.watch!).some(o => o.transfer && o.note.includes('Corrected the ramp')))
     if (practice) {
       const early = structuredClone(r.watch!)
       early.current.beganAt--

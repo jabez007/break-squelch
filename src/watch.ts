@@ -7,9 +7,9 @@ import { supportLevel } from './learning.ts'
 import { explain } from './radioReport.ts'
 import { bridge, diagnose, inspect, type Fault, type Plan, type Port } from './watchBench.ts'
 import { nextDuty, type Shift } from './watchRecord.ts'
-import { assignments, destination, hints, isCall, roster, type Call, type Scenario } from './watchContent.ts'
+import { assignments, drillReadback, netInvitation, destination, hints, isCall, roster, type Call, type Scenario } from './watchContent.ts'
 
-export type WatchAction = 'start'|'leave'|'drill'|'hint'|'listen'|'yield'|'checkPower'|'copy'|'clarify'|'reveal'
+export type WatchAction = 'start'|'leave'|'drill'|'hint'|'listen'|'yield'|'checkPower'|'copy'|'correct'|'clarify'|'reveal'
   | {plan:Partial<Plan>} | {predict:'lower'|'same'} | {measure:Port} | {repair:Fault}
   | {tune:Partial<Rig>} | {book:'Millcross'|'Riverbend'} | {identify:boolean}
   | {call:Call} | {draft:string} | {file:number}
@@ -91,28 +91,39 @@ function listen(s:Shift,r:Region) {
   }
   s.listened = r.rig.khz
   s.notice = nextDuty(s)==='check' && signal.station==='Riverbend'
-    ? 'Riverbend · “Nia at net control. Exercise net open. Stations with traffic, check in.”'
+    ? 'Riverbend · “'+netInvitation+'”'
     : signal.station+' listening. Channel clear.'
 }
 
-function call(s:Shift,r:Region,action:Call,now:number) {
-  if (action !== nextDuty(s)) return reject(s,'Check net control and the traffic order. Clear priority traffic before releasing routine traffic.')
+function netPath(s:Shift,r:Region,action:Call) {
   const signal = assess(r.rig,r.site,r.minute,online(r))
-  if (signal.station !== destination(action)) return reject(s,'Wrong destination. Check the operator and frequency.')
-  if (signal.reason !== 'contact') return reject(s,explain(signal))
-  if (busy(r)) return reject(s,'Frequency in use. Yield to the transmission, then listen again.')
-  if (s.listened !== r.rig.khz) return reject(s,'Listen on this channel before calling.')
-  if (!s.identified) return reject(s,'Include the Northlight station ID.')
+  if (signal.station !== destination(action)) return 'Wrong destination. Check the operator and frequency.'
+  if (signal.reason !== 'contact') return explain(signal)
+  if (busy(r)) return 'Frequency in use. Yield to the transmission, then listen again.'
+  if (s.listened !== r.rig.khz) return 'Listen on this channel before calling.'
+  if (!s.identified) return 'Include the Northlight station ID.'
+  return signal
+}
+
+function call(s:Shift,r:Region,action:Call,now:number,correct=false) {
+  if (action !== nextDuty(s)) return reject(s,'Check net control and the traffic order. Clear priority traffic before releasing routine traffic.')
+  const signal = netPath(s,r,action)
+  if (typeof signal === 'string') return reject(s,signal)
   const job = assignments[s.scenario]
+  if (action==='ack' && !!s.events.at(-1)?.readback !== correct)
+    return reject(s,'Compare the ramp in the readback with your relay. Correct a discrepancy before releasing traffic.')
   if (action === 'check') s.rx = capture(signal)
   const text = {check:transcript(s.scenario,s.rx),receipt:s.draft,open:'',hold:'',relay:s.draft,ack:s.draft,
     release:job.routine,routine:job.routine,close:''}[action]
-  log(s,r,now,'Northlight · '+roster[action].reply+(text ? ' '+text : ''))
+  const reply = correct ? 'Corrected the ramp. Rowan reads back' : roster[action].reply
+  log(s,r,now,'Northlight · '+reply+(text ? ' '+text : ''))
+  if (action==='relay' && s.scenario==='drill') s.events.at(-1)!.readback = drillReadback
   if (action === 'receipt' || action === 'routine') s.identified = false
   r.minute++
 }
 
 function channel(s:Shift,a:WatchAction,r:Region,now:number) {
+  if (a === 'correct') return call(s,r,'ack',now,true)
   if (a === 'listen') return listen(s,r)
   if (a === 'yield') {
     r.minute++
@@ -140,10 +151,8 @@ function record(s:Shift,a:WatchAction,r:Region,now:number) {
       s.notice = 'Guided reveal. Check your priority copy.'
       return
     }
-    const signal = assess(r.rig,r.site,r.minute,online(r))
-    if (signal.station !== 'Riverbend') return reject(s,'Nia is at Riverbend. Check the channel.')
-    if (signal.reason !== 'contact') return reject(s,explain(signal))
-    if (busy(r) || s.listened !== r.rig.khz || !s.identified) return reject(s,'Listen for a clear channel and include the Northlight ID.')
+    const signal = netPath(s,r,'check')
+    if (typeof signal === 'string') return reject(s,signal)
     s.rx = clarify(s.rx,r.minute,signal)
     s.notice = 'Nia repeats the priority message slowly. Check your copy.'
     r.minute++
@@ -161,7 +170,7 @@ function perform(s:Shift,a:WatchAction,r:Region,now:number) {
   if (!duty) return
   if (a === 'hint') {
     s.guided = true
-    s.notice = hints[duty]
+    s.notice = s.events.at(-1)?.readback ? 'Rowan copied the wrong ramp. Correct the location and ask for a fresh readback.' : hints[duty]
   } else if (duty === 'power') power(s,a,r,now)
   else if (duty === 'match') match(s,a,r,now)
   else if (duty === 'copy') record(s,a,r,now)

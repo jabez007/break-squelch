@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { inspect, planRecord, testRecord } from './watchBench.ts'
-import { assignments, destination, isCall, steps } from './watchContent.ts'
+import { assignments, drillReadback, destination, isCall, steps } from './watchContent.ts'
 import { frequencies } from './trafficContent.ts'
 import { readbackMatches, receptionRecord, missing } from './reception.ts'
 import type { Region } from './region.ts'
@@ -9,6 +9,7 @@ const time = z.int().nonnegative()
 const entry = z.strictObject({
   duty:z.enum(steps), minute:time, at:time, note:z.string().min(1).max(220),
   support:z.enum(['guided','feedback','independent']), khz:z.int().optional(),
+  readback:z.literal(drillReadback).optional(),
 })
 export type Entry = z.infer<typeof entry>
 const journal = z.array(entry).max(steps.length)
@@ -39,10 +40,7 @@ function ordered(entries:Entry[],start:number,end:number) {
   })
 }
 
-function validShift(s:Shift,earliest:number,end:number) {
-  if (s.started < earliest || s.started > end || !ordered(s.events,s.started,end)) return false
-  if (s.events.length && inspect(s.plan,s.scenario)) return false
-  if (s.events.length >= 2 && !s.line.repaired) return false
+function validCopy(s:Shift,end:number) {
   const copy = s.events.find(e => e.duty === 'copy')
   if (copy && (missing(s.scenario,s.rx) || !readbackMatches(assignments[s.scenario].priority,s.draft))) return false
   const check = s.events.find(e => e.duty === 'check')
@@ -55,6 +53,14 @@ function validShift(s:Shift,earliest:number,end:number) {
   return true
 }
 
+function validShift(s:Shift,earliest:number,end:number) {
+  if (s.started < earliest || s.started > end || !ordered(s.events,s.started,end)) return false
+  if (s.events.length && inspect(s.plan,s.scenario)) return false
+  if (s.events.length >= 2 && !s.line.repaired) return false
+  if (s.events.some(e => e.readback && (s.scenario!=='drill' || e.duty!=='relay'))) return false
+  return validCopy(s,end)
+}
+
 export function validWatch(r:Region) {
   if (!r.watch) return true
   const {current,first,open} = r.watch
@@ -62,7 +68,7 @@ export function validWatch(r:Region) {
   if (!start || (open && (r.site !== 'Northlight' || r.echo?.view !== 'closed'))) return false
   if ((current.scenario === 'drill') !== !!first) return false
   if (!!first !== (current.previousAt !== undefined)) return false
-  if (first && (first.length !== steps.length || !ordered(first,start,current.started))) return false
+  if (first && (first.some(e => e.readback) || first.length !== steps.length || !ordered(first,start,current.started))) return false
   return validShift(current,first?.at(-1)?.minute ?? start,r.minute)
 }
 

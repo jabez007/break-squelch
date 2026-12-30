@@ -11,13 +11,15 @@ import { operators, stations } from './trafficContent.ts'
 import { mhz } from './radio.ts'
 import { supportLabels } from './learning.ts'
 import { standWatch, type WatchAction } from './watch.ts'
-import { assignments, destination, isCall, roster, type Call } from './watchContent.ts'
+import { assignments, netInvitation, destination, isCall, roster, type Call } from './watchContent.ts'
 import { nextDuty } from './watchRecord.ts'
 
 const props = defineProps<{region:Region}>()
 const emit = defineEmits<{change:[next:Region],checkpoint:[]}>()
 const shift = computed(() => props.region.watch!.current)
 const duty = computed(() => nextDuty(shift.value))
+const invitation = computed(() => duty.value==='check' && shift.value.notice==='Riverbend · “'+netInvitation+'”')
+const readback = computed(() => shift.value.events.at(-1)?.readback)
 const job = computed(() => assignments[shift.value.scenario])
 const call = computed(() => {
   const d = duty.value
@@ -73,9 +75,13 @@ function radio(action:Action) {
           <section class="net">
             <h2 v-if="call" ref="task" tabindex="-1"><Headphones />{{ operators[roster[call].peer].name }} · {{ destination(call) }}</h2>
             <h2 v-else ref="task" tabindex="-1">Riverbend to Millcross · Priority</h2>
-            <p v-if="call">{{ prompts[call] }}</p>
-            <SignalStrip v-if="call==='check' && shift.notice.includes('Nia at net control')" speaker="Nia Serrano"
-              :phrases="[{text:'Nia at net control. Exercise net open. Stations with traffic, check in.',clip:'net'}]" autoplay />
+            <template v-if="readback">
+              <SignalStrip speaker="Rowan Hale" :phrases="[{text:readback}]" autoplay />
+              <p class="mono">Northlight sent · {{ shift.draft }}</p>
+            </template>
+            <p v-else-if="call">{{ prompts[call] }}</p>
+            <SignalStrip v-if="invitation" speaker="Nia Serrano"
+              :phrases="[{text:netInvitation,clip:'net'}]" autoplay />
             <Readback v-if="duty==='copy'" priority speaker="Nia Serrano" :script="shift.scenario" :rx="shift.rx" :draft="shift.draft"
               @write="act({draft:$event})" @clarify="act('clarify')" @reveal="act('reveal')" @record="act('copy')" />
             <SignalStrip v-if="call==='open'" speaker="Nia Serrano"
@@ -96,6 +102,10 @@ function radio(action:Action) {
             <div class="actions">
               <button v-if="call==='check' || call==='open'" @click="act({call:'check'})">{{ roster.check.label }}</button>
               <button v-if="call==='check' || call==='open'" @click="act({call:'open'})">{{ roster.open.label }}</button>
+              <template v-else-if="readback">
+                <button @click="act({call:'ack'})">Accept readback</button>
+                <button @click="act('correct')">Correct location and request another readback</button>
+              </template>
               <template v-else-if="call && ['hold','relay','ack','release'].includes(call)">
                 <button v-for="c in (['release','hold','relay','ack'] as const)" :key="c" @click="act({call:c})">{{ roster[c].label }}</button>
               </template>
@@ -103,7 +113,7 @@ function radio(action:Action) {
               <button v-if="control && call!=='close'" @click="act({call:'close'})">{{ roster.close.label }}</button>
               <button @click="act('hint')">Task hint · guided</button>
             </div>
-            <p v-if="!shift.notice.includes('Nia at net control') && !(duty==='copy' && shift.notice===shift.events.at(-1)?.note)" class="feedback" role="status">{{ shift.notice }}</p>
+            <p v-if="!invitation && !(duty==='copy' && shift.notice===shift.events.at(-1)?.note)" class="feedback" role="status">{{ shift.notice }}</p>
           </section>
         </template>
       </RegionalRadio>
@@ -139,6 +149,7 @@ function radio(action:Action) {
         <div v-for="e in shift.events" :key="e.duty" class="entry">
           <span class="mono">{{ localTime(e.minute) }} {{ e.khz ? '· '+mhz(e.khz)+' MHz' : '' }}</span>
           <p>{{ e.note }}</p>
+          <p v-if="e.readback">Rowan read back · {{ e.readback }}</p>
           <span class="live">{{ supportLabels[e.support] }}</span>
         </div>
       </section>

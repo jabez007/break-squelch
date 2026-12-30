@@ -41,13 +41,14 @@ const duties:Record<Entry['duty'],Group[]> = {
 export function watchPractice(w:Watch) {
   const s = w.current
   const spaced = s.previousAt !== undefined && s.beganAt >= s.previousAt + day
+  const corrected = s.events.some(e => e.readback)
   function report(entries:Entry[],drill:boolean) {
     return entries.flatMap(e => duties[e.duty].map(group => {
       const independent = e.support === 'independent'
       return {
         group,support:e.support,
         note:(drill ? 'Drill' : 'Standing Watch')+' · '+localTime(e.minute)+' · '+e.note,
-        transfer:independent && (drill ? !s.repeated && e.duty === 'match' : e.duty === 'copy'),
+        transfer:independent && (drill ? !s.repeated && (e.duty === 'match' || (corrected && e.duty==='ack')) : e.duty === 'copy'),
         delayed:independent && drill && spaced,
       }
     }))

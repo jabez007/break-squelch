@@ -1,6 +1,8 @@
 import { wording } from './reception.ts'
 import { stationOf } from './trafficContent.ts'
 
+export const netInvitation = 'Nia at net control. Exercise net open. Stations with traffic, check in.'
+export const drillReadback = 'KEEP NORTH RAMP CLEAR'
 export const assignments = {
   watch:{load:24,limit:20,fault:'feeder',priority:wording('watch'),routine:'TWO LAMPS READY'},
   drill:{load:36,limit:10,fault:'antenna',priority:wording('drill'),routine:'THREE CRATES READY'},
