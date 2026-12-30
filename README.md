@@ -18,6 +18,11 @@ In **Echoes of Yesterday**, Milestone 3B, visit Imani Bell at Bellweather
 Station. Recover a duty register and compare it with local accounts of the
 first days of the Silence.
 
+**Standing Watch**, Milestone 3C, ends the apprenticeship. Check the
+station, take traffic under Nia's direction and run the next round yourself.
+The [Technician audit](docs/technician-2026-2030.md) records the gaps that
+remain after the watch.
+
 The story opens at Northlight Shack eleven months into the Silence. The
 [game design document](docs/break-squelch-game-design-document.md)
 proposes a larger campaign. The chapter plan, technology choices, and
@@ -135,6 +140,40 @@ Typing, reading and switching panels take no simulated time.
 Each ride takes 45 simulated minutes. You can leave early and revisit
 either site. A missed watch repeats. The journal distinguishes the time
 you filed a record from the date on the original.
+
+### Stand watch
+
+1. File the Bellweather chronology. At Northlight, choose **Standing Watch**.
+   Read the kit label before checking the site and supply. Compare the
+   installed system with a test load at both ends of the feeder. Verify
+   the repair before going on air.
+2. Tune the VHF radio. Use the station buttons to change frequency and
+   **Next Riverbend** or **Next Millcross** to advance to a listening window.
+   Listen after changing channels. If someone is speaking, yield and listen
+   again. Include the Northlight ID in your transmissions.
+3. Check in with Nia, record her words and read them back. When Nia hands
+   you control, call Millcross. Decide when to give Rowan the floor. A
+   transmitted message needs a readback before you can confirm delivery.
+4. Return the report to Nia, close the net and sign the log with the time
+   of the priority acknowledgment. Choose **Back to station** at any point
+   to leave the watch. Reopen it to resume.
+5. The **Logbook** retains the first watch. **Start another drill** changes
+   the load, duty limit, fault and messages. Try again after a day for
+   spaced practice. You can also repeat immediately.
+
+### Review Technician practice
+
+Open **Settings** and choose **Technician checkpoint** at any time. Search
+by group or keyword. Expand a group for its US reference and your recorded
+work. After Bellweather, use the links to revisit instruments and practice
+at Northlight. **US operating plan** checks two example HF contacts on
+paper. It never keys the game radio.
+
+**Practice exam** draws one item per group. Select an answer to move on.
+Close to pause, or finish all 35 to see the score, corrections and group
+references. A new form replaces the last result. The exam never unlocks
+a mission. This is rehearsal only. Passing grants no license and does not
+predict an official result.
 
 ### Keep a backup
 
@@ -299,10 +338,49 @@ Repetition preserves that result. The optional dock check has its own record.
 | T7B | Compare noise before and after a change, then troubleshoot a different source at home | Other interference mechanisms and delayed transfer after a longer interval |
 | T8D | Match packet rate and reject a corrupt frame | Other digital modes, networking and error correction |
 | T8B | Track a receive window and compensate for Doppler in both directions | Uplink operation, tracking data and operating procedures |
-| T7C, T2C, T0 | Earlier work includes traffic handling and simulated power isolation | SWR, directed nets and broader safety scenarios |
+| T7C, T2C, T0 | Standing Watch adds a bridge, a directed net and site checks | Complex loads, emergency decisions and installation practice |
 
-Milestone 3C retains the full coverage audit and capstone. A completed
-investigation gives no overall mastery rating.
+### Standing Watch model and limits
+
+The [watch](src/watch.ts) uses the regional radio, operator IDs, traffic
+copy comparison and existing station schedules. This is a fictional
+exercise across two channels with separate listening windows. Northlight
+holds traffic between rounds. Riverbend's first minute carries a local
+report. A successful exchange or a yield costs one simulated minute.
+Waiting jumps to the chosen station's next window. No audio is required.
+The clock abstracts airtime and does not measure compliance. Real US
+operators should use suitable working frequencies and their assigned
+call signs. Do not run a net on a national calling channel.
+
+The [bench](src/watchBench.ts) compares purely resistive equivalents
+on a 50 Ω line at one frequency. For load R, the reflection coefficient
+is `(R − 50) / (R + 50)`. Its square gives the reflected fraction.
+The idealized 1 W test omits reactance, line loss, foldback and radiation.
+All substitutions isolate power automatically. The fictional site card
+specifies a duty limit, fuse and access restrictions. Its ten-minute
+exercise interval is not an FCC exposure calculation or a wiring guide.
+
+The [checkpoint](src/technician/readiness.ts) uses demonstrated actions.
+A hint or a consulted watch reference marks the current task guided.
+Corrective feedback marks a successful retry assisted. Transfer examples
+include copying traffic in a new role and isolating a changed fault.
+A drill started at least 24 real hours after the last signed log can
+record independent delayed retrieval. The device clock affects this
+label only. Missing a day has no penalty. These observations do not
+establish educational effectiveness or full-group proficiency.
+
+The [save reader](src/save.ts) keeps one development format. Watch,
+operating plan and exam records are optional, so a current Bellweather
+checkpoint can continue. The first signed watch stays separate from the
+current drill. New drills replace previous drill evidence. The release
+compatibility policy starts with the first published format.
+
+The [2026 to 2030 NCVEC pool](https://ncvec.org/index.php/2026-2030-technician-question-pool)
+and original diagrams are public domain. The local bank preserves item IDs
+and choice order from the February 19 revision. The [exam](src/technician/exam.ts)
+rotates deterministically through each group. Its score stays separate
+from the practical record. The [coverage matrix](docs/technician-2026-2030.md)
+lists sources, remaining gaps and the proposed follow-up.
 
 ## Verify the slices
 
@@ -327,6 +405,11 @@ The [Bellweather playthrough](tests/echoes.spec.ts) resumes an interrupted
 exchange offline, exports mid-pass and finishes on a phone-sized
 screen. The [journey tests](tests/echoes.test.ts) verify every checkpoint
 along that route, including the source links behind each conclusion.
+The [watch tests](tests/watch.test.ts) check both faults, missed windows,
+delivery order and delayed practice. The [offline watch](tests/watch.spec.ts)
+restores a pending relay and signs the log. The [exam tests](tests/exam.test.ts)
+verify composition, corrections and grading. The [browser run](tests/exam.spec.ts)
+resumes an offline paper, loads a schematic and tests an occupied band edge.
 The [update tests](tests/offline.spec.ts) check that the browser announces a
 waiting update and rejects a stale copy of the page.
 
