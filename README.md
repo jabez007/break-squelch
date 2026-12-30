@@ -31,7 +31,9 @@ expedition format remain open.
 **Full campaign spoilers.** [The True History of the Silence](docs/break-squelch-silence-history.md)
 establishes what happened. The [draft world and narrative bible](docs/break-squelch-world-and-narrative-bible.md)
 proposes how players will discover it. The [settlements and factions draft](docs/break-squelch-settlements-and-factions.md)
-describes the communities in the basin.
+describes the communities in the basin. The [Ashwater Basin settlement
+dossiers](docs/break-squelch-ashwater-basin-settlement-dossiers.md)
+expand on local operators, institutions and relationships.
 
 ## Play locally
 
@@ -157,9 +159,10 @@ you filed a record from the date on the original.
 4. Return the report to Nia, close the net and sign the log with the time
    of the priority acknowledgment. Choose **Back to station** at any point
    to leave the watch. Reopen it to resume.
-5. The **Logbook** retains the first watch. **Start another drill** changes
-   the load, duty limit, fault and messages. Try again after a day for
-   spaced practice. You can also repeat immediately.
+5. The **Logbook** retains the first watch. **Start another drill** loads
+   a standby kit and a second set of messages. The first drill changes
+   the load, duty limit and fault. Later drills repeat the same setup
+   and messages. Try again after a day for spaced practice or repeat now.
 
 ### Review Technician practice
 
@@ -362,8 +365,10 @@ exercise interval is not an FCC exposure calculation or a wiring guide.
 
 The [checkpoint](src/technician/readiness.ts) uses demonstrated actions.
 A hint or a consulted watch reference marks the current task guided.
-Corrective feedback marks a successful retry assisted. Transfer examples
-include copying traffic in a new role and isolating a changed fault.
+Corrective feedback marks a successful retry assisted. The initial SWR
+prediction stays in the log without affecting the diagnosis score.
+The watch can show transfer when you copy traffic in a new role. Only
+the first drill can show transfer for isolating a changed fault.
 A drill started at least 24 real hours after the last signed log can
 record independent delayed retrieval. The device clock affects this
 label only. Missing a day has no penalty. These observations do not
@@ -373,7 +378,10 @@ The [save reader](src/save.ts) keeps one development format. Watch,
 operating plan and exam records are optional, so a current Bellweather
 checkpoint can continue. The first signed watch stays separate from the
 current drill. New drills replace previous drill evidence. The release
-compatibility policy starts with the first published format.
+compatibility policy starts with the first published format. After that
+release, increment the format number for every schema change, including
+new optional fields. A cached build can then recognize a newer save and
+avoid overwriting it.
 
 The [2026 to 2030 NCVEC pool](https://ncvec.org/index.php/2026-2030-technician-question-pool)
 and original diagrams are public domain. The local bank preserves item IDs

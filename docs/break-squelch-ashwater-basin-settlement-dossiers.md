@@ -73,7 +73,7 @@ Do not lock new coordinates, population totals, exact season/day sequence, legal
 
 ## 4. Riverbend — everyone crosses here
 
-**Type:** Established riverside community, landing, transport and storage node, local households and workers.
+**Type:** Established riverside community with a landing and storage facilities. Riverbend coordinates medical care and river transport.
 
 **Before the Silence:** The landing and nearby roads supported agricultural commerce, maintenance, commuting and access to regional services. There were municipal services and local civic organizations as well as commercial operators.
 

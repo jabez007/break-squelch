@@ -12,7 +12,7 @@ The first column is a stable internal key. The [US operating plan](../src/techni
 
 ### T1A · T1A01 to T1A11
 
-The FCC regulates US amateur stations under Part 97. The service develops radio skills and offers voluntary public service. Never cause willful interference. Local coordinators recommend repeater pairs. A beacon sends propagation observations. Use clear phonetics for identification. See §§97.1, 3, 101 and 203.
+The FCC regulates US amateur stations under Part 97. The service develops radio skills and offers voluntary public service. Never cause willful interference. Local coordinators recommend repeater pairs. A beacon transmits a signal so others can observe propagation and reception. Use clear phonetics for identification. See §§97.1, 3, 101 and 203.
 
 | Concept | Syllabus objective | Encounter | Independent opportunity | Reinforcement or gap |
 | --- | --- | --- | --- | --- |
@@ -68,7 +68,7 @@ The station licensee designates a qualified control operator. That operator must
 
 ### T1F · T1F01 to T1F11
 
-US amateur stations generally send their FCC assigned call sign at the end of each communication and at least every ten minutes during it. A tactical name alone does not count. Third-party traffic has separate restrictions, especially across borders. See §§97.117, 119 and 205.
+US amateur stations generally send their FCC assigned call sign at the end of each communication and at least every ten minutes during it. A tactical name alone does not count. Third-party traffic has separate restrictions, especially across borders. See §§97.115, 97.117, 97.119 and 97.205.
 
 | Concept | Syllabus objective | Encounter | Independent opportunity | Reinforcement or gap |
 | --- | --- | --- | --- | --- |
@@ -353,4 +353,4 @@ Of 92 clauses, 38 have at least a partial activity. The other 54 lack a dedicate
 
 The [exam builder](../src/technician/exam.ts) uses the syllabus allocation of 6, 3, 3, 2, 4, 4, 4, 4, 2 and 3 questions in T1 through T9 then T0 order. Each form takes one item per group. [47 CFR §97.503](https://www.law.cornell.edu/cfr/text/47/97.503) sets 26 correct out of 35. Forms cycle each group before repeating. The scored result and selected answers stay separate from operating records. Use the current pool for its stated dates only.
 
-Check real operations against [FCC Part 97](https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97), including [operator duties](https://www.law.cornell.edu/cfr/text/47/97.105), [identification](https://www.law.cornell.edu/cfr/text/47/97.119), [bands](https://www.law.cornell.edu/cfr/text/47/97.301), [emissions](https://www.law.cornell.edu/cfr/text/47/97.305), [power limits](https://www.law.cornell.edu/cfr/text/47/97.313) and [RF exposure](https://www.law.cornell.edu/cfr/text/47/97.13). The [ARRL exposure calculator](https://www.arrl.org/rf-exposure-calculator) illustrates variables omitted from the fictional site card. Consult current codes and qualified help for actual installations.
+Check real operations against [FCC Part 97](https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97), including [beacons](https://www.law.cornell.edu/cfr/text/47/97.3), [third-party traffic](https://www.law.cornell.edu/cfr/text/47/97.115), [operator duties](https://www.law.cornell.edu/cfr/text/47/97.105), [identification](https://www.law.cornell.edu/cfr/text/47/97.119), [bands](https://www.law.cornell.edu/cfr/text/47/97.301), [emissions](https://www.law.cornell.edu/cfr/text/47/97.305), [power limits](https://www.law.cornell.edu/cfr/text/47/97.313) and [RF exposure](https://www.law.cornell.edu/cfr/text/47/97.13). The [ARRL exposure calculator](https://www.arrl.org/rf-exposure-calculator) illustrates variables omitted from the fictional site card. Consult current codes and qualified help for actual installations.
