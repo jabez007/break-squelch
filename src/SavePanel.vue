@@ -55,7 +55,7 @@ async function load() {
   </div>
   <p v-if="error" role="alert">{{ error }}</p>
   <template v-if="preview">
-    <p>Replace progress with "{{ preview.region?.watch ? 'Standing Watch' : preview.region?.echo ? 'Echoes of Yesterday' : preview.region?.traffic ? 'Messages That Matter' : preview.region ? 'The Regional Network' : objectives[preview.step] || 'Mission complete' }}"?</p>
+    <p>Replace progress with "{{ preview.region?.toolkit?.active ? 'Operator’s toolkit' : preview.region?.watch ? 'Standing Watch' : preview.region?.echo ? 'Echoes of Yesterday' : preview.region?.traffic ? 'Messages That Matter' : preview.region ? 'The Regional Network' : objectives[preview.step] || 'Mission complete' }}"?</p>
     <div class="actions">
       <button class="primary" @click="$emit('restore', preview)">Replace progress</button>
       <button @click="preview = undefined">Cancel</button>

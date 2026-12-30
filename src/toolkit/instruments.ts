@@ -69,7 +69,7 @@ export function receive(data:boolean,mode:'FM'|'USB',width:number,offset:number)
   const neighbor = data ? 9 : 4
   const low = offset-width/2
   const high = offset+width/2
-  const outcome = mode !== (data ? 'FM' : 'USB') ? 'mode'
+  const outcome:keyof typeof reports = mode !== (data ? 'FM' : 'USB') ? 'mode'
     : low > -span/2 || high < span/2 ? 'clipped'
     : high >= neighbor ? 'overlap' : 'copy'
   const frame = data && outcome === 'copy'

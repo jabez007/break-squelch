@@ -7,6 +7,7 @@ import {
 import { newGame, play, objectives, mentor, type Command } from './game.ts'
 import { useProgress } from './progress.ts'
 import { useOffline } from './offline.ts'
+import { openJob, leaveShop, work } from './toolkit/book.ts'
 import { standWatch } from './watch.ts'
 import { consultReference } from './technician/readiness.ts'
 import type { Group } from './technician/references.ts'
@@ -57,7 +58,8 @@ async function beginRegion() {
 function open(title: string) {
   if (title === 'Field manual') {
     const r = game.value.region
-    if (r?.watch?.open) regional(standWatch(r,'hint',Date.now()))
+    if (r?.toolkit?.active) regional(work(r,'hint',Date.now()))
+    else if (r?.watch?.open) regional(standWatch(r,'hint',Date.now()))
     else if (r) regional(dispatch(r,'manual'))
     else act('manual')
   }
@@ -68,9 +70,16 @@ function open(title: string) {
 function consult(group:Group) {
   replace(consultReference(game.value,group,Date.now()))
 }
+async function toolkitAt(id:string) {
+  const station = standWatch(game.value.region!,'leave',Date.now())
+  dialog.value?.close()
+  regional(openJob(station,id,Date.now()))
+  await nextTick()
+  document.querySelector<HTMLElement>('.shop h1')?.focus()
+}
 async function practiceAt(place:'bench'|'radio'|'archive'|'watch') {
   const r = game.value.region!
-  const station = standWatch(r,'leave',Date.now())
+  const station = leaveShop(standWatch(r,'leave',Date.now()))
   const next = place === 'watch' ? standWatch(station,'start',Date.now())
     : place === 'archive' ? journey(station,'open')
     : dispatch(station,place === 'bench' ? 'workbench' : 'radio')
@@ -300,7 +309,7 @@ async function restore(next = newGame()) {
       </p>
     </template>
     <Checkpoint v-else-if="panel === 'Technician checkpoint'" :game="game" @consult="consult"
-      @plan="open('US operating plan')" @practice="practiceAt" @exam="open('Element 2')" />
+      @plan="open('US operating plan')" @practice="practiceAt" @toolkit="toolkitAt" @exam="open('Element 2')" />
     <OperatingPlan v-else-if="panel === 'US operating plan'" :record="game.plans ?? {}"
       @back="open('Technician checkpoint')" @change="replace({...game,plans:$event})" />
     <PracticeExam v-else-if="panel === 'Element 2'" :exam="game.exam" @consult="consult" @change="replace({...game,exam:$event})" />
