@@ -40,9 +40,18 @@ export function planResult(record:Planning,id:Case) {
   return supportLevel(entry.guided,entry.missed)
 }
 
-export function tryPlan(record:Planning,id:Case,action:Settings|'hint',at:number):Planning {
+// Both cases use the same privilege and identification references.
+export function guidePlans(record:Planning,at:number):Planning {
+  const next = {...record}
+  for (const id of ['phone','morse'] as const) {
+    if (planResult(record,id) || record[id]?.guided) continue
+    next[id] = {missed:false,...record[id],at,guided:true}
+  }
+  return next
+}
+
+export function tryPlan(record:Planning,id:Case,action:Settings,at:number):Planning {
   if (planResult(record,id)) return record
   const entry = record[id] ?? {guided:false,missed:false}
-  if (action === 'hint') return {...record,[id]:{...entry,at,guided:true}}
   return {...record,[id]:{...entry,at,attempt:action,missed:entry.missed || !!reason(id,action)}}
 }

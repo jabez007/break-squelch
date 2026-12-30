@@ -2,10 +2,10 @@
 import { computed, ref } from 'vue'
 import { supportLabels } from '../learning.ts'
 import { references } from './references.ts'
-import { defaults, occupied, planResult, plans, reason, tryPlan, type Case, type Planning } from './privileges.ts'
+import { defaults, guidePlans, occupied, planResult, plans, reason, tryPlan, type Case, type Planning } from './privileges.ts'
 
 const props = defineProps<{record:Planning}>()
-const emit = defineEmits<{change:[record:Planning]}>()
+const emit = defineEmits<{change:[record:Planning],back:[]}>()
 const id = ref<Case>('phone')
 const settings = ref({...props.record.phone?.attempt ?? defaults})
 const span = computed(() => occupied(settings.value))
@@ -24,7 +24,7 @@ function check() {
 </script>
 
 <template>
-  <h3>US operating plan · offline lab</h3>
+  <button @click="emit('back')">Return to checkpoint</button>
   <p>Plan a contact from a US land station. Assume a clear channel and a 10 W link. The displayed bandwidth is an estimate. No transmission or real authorization.</p>
   <div class="actions">
     <button v-for="key in (['phone','morse'] as const)" :key="key" :aria-pressed="id===key" @click="select(key)">{{ key==='phone' ? 'Voice plan' : 'Morse plan' }}</button>
@@ -49,10 +49,11 @@ function check() {
   </select></label>
   <div class="actions">
     <button @click="check">Check operating plan</button>
-    <button v-if="!support" @click="emit('change',tryPlan(record,id,'hint',Date.now()))">Plan hint</button>
+    <button v-if="!support" @click="emit('change',guidePlans(record,Date.now()))">Plan hint</button>
   </div>
   <p role="status">{{ message }}</p>
   <p v-if="support">First successful plan · {{ supportLabels[support] }}</p>
+  <p v-if="!support">The plan hint guides both unfinished plans.</p>
   <p v-if="record[id]?.guided">{{ references.T1B }} {{ references.T1F }}</p>
 </template>
 

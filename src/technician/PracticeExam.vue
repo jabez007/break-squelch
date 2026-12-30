@@ -12,11 +12,14 @@ const figures:Record<string,{src:string,alt:string}> = {
   3:{src:t3,alt:'Two pairs of adjustable plates in series. 3 a tapped coil from their junction to ground. 4 a triangle with vertical stem at the output.'},
 }
 const props = defineProps<{exam?:Exam}>()
-const emit = defineEmits<{change:[value:Exam]}>()
+const emit = defineEmits<{change:[value:Exam],consult:[group:Group]}>()
 const heading = ref<HTMLElement>()
 const grade = computed(() => props.exam && result(props.exam))
 const item = computed(() => props.exam && paper(props.exam.form)[props.exam.answers.length])
 const diagram = computed(() => figures[figure(item.value?.text ?? '') ?? ''])
+function review(event:Event,id:string) {
+  if ((event.currentTarget as HTMLDetailsElement).open) emit('consult',id.slice(0,3) as Group)
+}
 async function update(form:number,answers:number[]) {
   emit('change',{form,answers})
   await nextTick()
@@ -41,7 +44,8 @@ async function update(form:number,answers:number[]) {
     <template v-else>
       <p v-if="grade" role="status">{{ grade.score }} / 35 · {{ grade.passed ? 'Practice pass' : 'Below practice threshold' }}</p>
       <button @click="update((exam?.form ?? 0)+1,[])">{{ grade ? 'Replace result with next form' : 'Start practice exam' }}</button>
-      <details v-for="q in grade?.missed" :key="q.id">
+      <p v-if="grade?.missed.length">Opening a correction counts as consulting its checkpoint reference.</p>
+      <details v-for="q in grade?.missed" :key="q.id" @toggle="review($event,q.id)">
         <summary>{{ q.id }} · {{ q.text }}</summary>
         <p>Correct answer · {{ q.options[q.answer] }} {{ q.rule }}</p>
         <p>{{ references[q.id.slice(0,3) as Group] }}</p>

@@ -4,7 +4,7 @@ import { pool } from '../src/technician/pool.ts'
 import { groups } from '../src/technician/references.ts'
 import { paper, result, figure } from '../src/technician/exam.ts'
 import { observations } from '../src/technician/readiness.ts'
-import { tryPlan, planResult, reason, type Settings } from '../src/technician/privileges.ts'
+import { guidePlans, tryPlan, planResult, reason, type Settings } from '../src/technician/privileges.ts'
 import { newGame } from '../src/game.ts'
 import { encode, decode } from '../src/save.ts'
 
@@ -15,14 +15,17 @@ test('US planning tests the operator, power, ID and occupied bandwidth independe
   }
   const first = tryPlan({},'phone',phone,10)
   assert.equal(planResult(first,'phone'),'independent')
-  assert.equal(tryPlan(first,'phone','hint',20),first)
+  assert.equal(guidePlans(first,20).phone,first.phone)
   const morse:Settings = {...phone,khz:7100,mode:'CW'}
   assert.ok(reason('morse',{...morse,khz:7125}))
   const plans = tryPlan(first,'morse',morse,20)
   const game = {...newGame(),plans}
   assert.deepEqual(await decode(await encode(game)),game)
   assert.equal(observations(game).filter(o => o.transfer).length,1)
-  assert.equal(planResult(tryPlan(tryPlan({},'morse','hint',1),'morse',morse,2),'morse'),'guided')
+  const helped = tryPlan(tryPlan(guidePlans({},1),'phone',phone,10),'morse',morse,20)
+  assert.equal(planResult(helped,'phone'),'guided')
+  assert.equal(planResult(helped,'morse'),'guided')
+  assert.ok(!observations({...game,plans:helped}).some(o => o.transfer))
 })
 
 test('the revised Element 2 bank covers all groups, figures and February corrections', () => {

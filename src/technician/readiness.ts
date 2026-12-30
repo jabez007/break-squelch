@@ -4,10 +4,22 @@ import { regionalPractice, type Region } from '../region.ts'
 import { demonstrations } from '../trafficPractice.ts'
 import { requestIds } from '../trafficContent.ts'
 import { tasks, type Task } from '../echoPractice.ts'
-import { day, type Entry, type Watch } from '../watchRecord.ts'
-import { planResult, type Planning } from './privileges.ts'
+import { day, nextDuty, type Entry, type Watch } from '../watchRecord.ts'
+import { guidePlans, planResult, type Planning } from './privileges.ts'
 import { localTime } from '../schedule.ts'
 import type { Group } from './references.ts'
+
+export function consultReference(game:Game,group:Group,at:number) {
+  let next = game
+  if (['T1B','T1E','T1F'].includes(group)) next = {...game,plans:guidePlans(game.plans ?? {},at)}
+  const r = game.region
+  const w = r?.watch
+  if (r && w && nextDuty(w.current)) {
+    const watch = {...w,current:{...w.current,guided:true}}
+    return {...next,region:{...r,watch}}
+  }
+  return next
+}
 
 export interface Observation {
   group:string

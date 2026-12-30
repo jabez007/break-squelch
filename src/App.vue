@@ -8,8 +8,9 @@ import { newGame, play, objectives, mentor, type Command } from './game.ts'
 import { useProgress } from './progress.ts'
 import { useOffline } from './offline.ts'
 import { standWatch } from './watch.ts'
-import type { Planning } from './technician/privileges.ts'
-import { nextDuty } from './watchRecord.ts'
+import { consultReference } from './technician/readiness.ts'
+import type { Group } from './technician/references.ts'
+import OperatingPlan from './technician/OperatingPlan.vue'
 import Checkpoint from './technician/Checkpoint.vue'
 import { journey } from './echoes.ts'
 import PracticeExam from './technician/PracticeExam.vue'
@@ -33,6 +34,7 @@ const { game, ready, status, warning, replace, replaceConfirmed } = useProgress(
 const { offline, install } = useOffline()
 const production = import.meta.env.PROD
 const dialog = ref<HTMLDialogElement>()
+const panelTitle = ref<HTMLElement>()
 const mission = ref<HTMLElement>()
 const panel = ref('')
 const account = computed(() => game.value.evidence.find(e => e.id === 'clue.e01'))
@@ -60,15 +62,11 @@ function open(title: string) {
     else act('manual')
   }
   panel.value = title
-  dialog.value?.showModal()
+  if (dialog.value?.open) void nextTick(() => panelTitle.value?.focus())
+  else dialog.value?.showModal()
 }
-function consult(plans?:Planning) {
-  if (plans) replace({...game.value,plans})
-  const r = game.value.region
-  const w = r?.watch
-  if (r && w && nextDuty(w.current)) {
-    regional({...r,watch:{...w,current:{...w.current,guided:true}}})
-  }
+function consult(group:Group) {
+  replace(consultReference(game.value,group,Date.now()))
 }
 async function practiceAt(place:'bench'|'radio'|'archive'|'watch') {
   const r = game.value.region!
@@ -201,9 +199,9 @@ async function restore(next = newGame()) {
     <button v-if="offline.startsWith('Retry')" @click="install">{{ offline }}</button>
     <span v-else role="status">{{ offline }}</span>
   </footer>
-  <dialog ref="dialog" @close="panel = ''" aria-labelledby="panel-title">
+  <dialog ref="dialog" @close="!dialog?.open && (panel = '')" aria-labelledby="panel-title">
     <div class="row">
-      <h2 id="panel-title">{{ panel }}</h2>
+      <h2 id="panel-title" ref="panelTitle" tabindex="-1">{{ panel }}</h2>
       <button aria-label="Close" @click="dialog?.close()"><X /></button>
     </div>
     <template v-if="panel === 'Handwritten log'">
@@ -302,17 +300,19 @@ async function restore(next = newGame()) {
       </p>
     </template>
     <Checkpoint v-else-if="panel === 'Technician checkpoint'" :game="game" @consult="consult"
-      @plan="replace({...game,plans:$event})" @practice="practiceAt" @exam="open('Element 2')" />
-    <PracticeExam v-else-if="panel === 'Element 2'" :exam="game.exam" @change="replace({...game,exam:$event})" />
+      @plan="open('US operating plan')" @practice="practiceAt" @exam="open('Element 2')" />
+    <OperatingPlan v-else-if="panel === 'US operating plan'" :record="game.plans ?? {}"
+      @back="open('Technician checkpoint')" @change="replace({...game,plans:$event})" />
+    <PracticeExam v-else-if="panel === 'Element 2'" :exam="game.exam" @consult="consult" @change="replace({...game,exam:$event})" />
     <template v-else-if="panel === 'Settings'">
       <button @click="open('Technician checkpoint')">Technician checkpoint</button>
       <button @click="open('Element 2')">{{ game.exam ? 'Practice exam · resume or review' : 'Practice exam · optional' }}</button>
       <SavePanel :game="game" @restore="restore" />
       <p>Break-Squelch is a simulation. No radio signals leave your device.</p>
       <p v-if="production"><a href="./licenses.txt" target="_blank" rel="noopener">Third-party notices</a></p>
-      <button @click="panel = 'Restart mission?'"><RotateCcw /> Restart mission</button>
+      <button @click="open('Restart mission?')"><RotateCcw /> Restart mission</button>
     </template>
-    <template v-else>
+    <template v-else-if="panel === 'Restart mission?'">
       <p>This will replace all progress and start First Contact again.</p>
       <button @click="restore()">Restart from the beginning</button>
     </template>
