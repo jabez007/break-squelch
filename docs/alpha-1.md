@@ -2,7 +2,7 @@
 
 ## Watch the same call in two builds
 
-[Before · 21 seconds, silent](https://github.com/user-attachments/assets/56b2c0e9-eba2-48ad-a802-f5967293df09) · [Alpha 1 · 66 seconds, with sound and captions](https://github.com/user-attachments/assets/bf877a78-d47e-4e99-9206-2f7abccc20f7)
+[Before · 21 seconds, silent](https://github.com/user-attachments/assets/56b2c0e9-eba2-48ad-a802-f5967293df09) · [Alpha 1 · 66 seconds, with sound and captions](https://github.com/user-attachments/assets/e28eacb6-cb2c-4927-8246-20c8aaa33a21)
 
 [PR #8](https://github.com/jabez007/break-squelch/pull/8) hosts both recordings. They are outside the deployed site. Both use the production build in Chromium at 1280 × 800, with the network disabled after the first installation. Playwright operates the controls. The second recording uses the [First Contact voices](../src/scene/voice/). The browser captured game audio separately. We matched it to the video using the playback times of the six spoken clips.
 
@@ -44,7 +44,7 @@ The [mixer](../src/scene/audio.ts) waits for a [browser activation gesture](http
 | [Voice files](../src/scene/voice/) · ev, evmap | Ev Calder in the room. Source dialogue in [game.ts](../src/game.ts). |
 | [Procedural effects](../src/scene/audio.ts) | Original Web Audio noise, filtered ambience, clicks, receiver hiss and voice filtering. The playback meter samples the voice bus. Room, trail, wind and rain are illustrative sounds. The mixer does no RF decoding or acoustic modeling. |
 
-The nine MP3s total 421,164 bytes. OpenAI Sound generated two synthetic performances of the game's dialogue using catalog voices. See the [OpenAI terms of use](https://openai.com/policies/terms-of-use/) and [service terms](https://openai.com/policies/service-terms/). Each character has one continuous take. The edits match levels and split the takes at natural pauses for [caption timing](../src/scene/cues.ts). The receiver opens once per transmission and keeps a low hiss between Rowan's phrases. Ev comes through without the radio filter.
+The nine MP3s total 438,444 bytes. OpenAI Sound generated two synthetic performances of the game's dialogue using catalog voices. See the [OpenAI terms of use](https://openai.com/policies/terms-of-use/) and [service terms](https://openai.com/policies/service-terms/). Each character has one continuous take. The edits match levels and split the takes at natural pauses for [caption timing](../src/scene/cues.ts). Rowan's clips play slightly slower and lower than the original take. The edit keeps the laugh after the tea line and shortens the pauses before "Over." The receiver opens once per transmission and keeps a low hiss between Rowan's phrases. Ev comes through without the radio filter.
 
 Only the edited clips ship. Playback needs no model, voice pack or speech service. Later dialogue, including Imani's, remains text. Review casting and pronunciation with listeners before final recording.
 
