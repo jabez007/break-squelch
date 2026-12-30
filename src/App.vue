@@ -7,6 +7,7 @@ import {
 import { newGame, play, objectives, mentor, type Command } from './game.ts'
 import { useProgress } from './progress.ts'
 import { useOffline } from './offline.ts'
+import PracticeExam from './technician/PracticeExam.vue'
 import SavePanel from './SavePanel.vue'
 import BasinMap from './BasinMap.vue'
 import BenchPanel from './BenchPanel.vue'
@@ -264,7 +265,9 @@ async function restore(next = newGame()) {
         <br>{{ entry.note }}
       </p>
     </template>
+    <PracticeExam v-else-if="panel === 'Element 2'" :exam="game.exam" @change="replace({...game,exam:$event})" />
     <template v-else-if="panel === 'Settings'">
+      <button @click="open('Element 2')">{{ game.exam ? 'Practice exam · resume or review' : 'Practice exam · optional' }}</button>
       <SavePanel :game="game" @restore="restore" />
       <p>Break-Squelch is a simulation. No radio signals leave your device.</p>
       <p v-if="production"><a href="./licenses.txt" target="_blank" rel="noopener">Third-party notices</a></p>
