@@ -25,7 +25,8 @@ expedition format remain open.
 
 **Full campaign spoilers.** [The True History of the Silence](docs/break-squelch-silence-history.md)
 establishes what happened. The [draft world and narrative bible](docs/break-squelch-world-and-narrative-bible.md)
-proposes how players will discover it.
+proposes how players will discover it. The [settlements and factions draft](docs/break-squelch-settlements-and-factions.md)
+describes the communities in the basin.
 
 ## Play locally
 
@@ -144,8 +145,9 @@ before clearing site data or changing devices. To load a file, choose **Import s
 the mission step, and confirm replacement.
 
 The [save reader](src/save.ts) accepts one format. Each export and local
-checkpoint contains the current game state and a checksum. The log keeps
-the signal readings recorded during play.
+checkpoint contains a format number, the game state and a checksum. If a
+cached build finds a newer format, it leaves the save untouched. Update
+the game to resume. The log keeps the signal readings recorded during play.
 
 Saves from earlier development builds cannot load. If neither local
 checkpoint opens, use **Restart mission** in Settings or import a save
@@ -276,8 +278,10 @@ modeled error but can miss other errors. Real [AX.25 framing, section 3.7](https
 uses a 16-bit frame check. The exercise models packets only. It omits modem
 waveforms, digital signal processing and error correction.
 
-The fictional pre-storm pass uses nine recorded elevation and range-rate
-samples. The beacon is visible above zero degrees. The model estimates
+The fictional pre-storm pass uses nine one-minute samples. Elevation and
+range rate are simplified independently for tuning practice, so the two
+series do not describe a single calculated orbit. The beacon is visible
+above zero degrees. The model estimates
 the frequency shift as `−frequency × range rate / speed of light`, then
 rounds to the nearest kHz. It accepts tuning within 2 kHz. The direction
 and scale follow [AMSAT's UHF tuning guidance](https://www.amsat.org/wordpress/wp-content/uploads/2014/01/Work_FM_Sats-20131010.pdf).

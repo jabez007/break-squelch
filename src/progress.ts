@@ -1,7 +1,7 @@
 import { openDB } from 'idb'
 import { shallowRef, ref } from 'vue'
 import { newGame, type Game } from './game.ts'
-import { decode, encode } from './save.ts'
+import { decode, encode, NewerSaveError } from './save.ts'
 
 export function useProgress() {
   const game = shallowRef<Game>(newGame())
@@ -15,6 +15,7 @@ export function useProgress() {
 
   function protect(message: string) {
     mode = 'protected'
+    status.value = 'Read only'
     warning.value = message
   }
 
@@ -38,8 +39,11 @@ export function useProgress() {
         backup = raw
         if (raw !== previous) warning.value = 'Damaged save. Restored the previous checkpoint.'
         return
-      } catch {
-        continue
+      } catch (error) {
+        if (error instanceof NewerSaveError) {
+          protect(error.message)
+          return
+        }
       }
     }
     if (mode === 'protected') return
@@ -55,7 +59,7 @@ export function useProgress() {
       previous = await tx.store.get('current')
       backup = await tx.store.get('backup')
       await readCheckpoint()
-      status.value = previous ? 'Saved locally' : 'Autosave on'
+      if (mode !== 'protected') status.value = previous ? 'Saved locally' : 'Autosave on'
     } catch {
       protect('Cannot load local storage. Export progress before leaving.')
     } finally {

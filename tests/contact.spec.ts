@@ -120,7 +120,9 @@ test('save preview, invalid import, clean restore and a stale tab', async ({page
   await choose(fresh, 'Settings')
   const input = fresh.locator('input[type=file]')
   await input.setInputFiles({name:'bad.json', mimeType:'application/json',buffer:Buffer.from('{}')})
-  await expect(fresh.getByRole('alert')).toContainText('unchanged')
+  await expect(fresh.getByRole('alert')).toContainText('Invalid or incompatible')
+  await input.setInputFiles({name:'future.json', mimeType:'application/json',buffer:Buffer.from('{"version":99}')})
+  await expect(fresh.getByRole('alert')).toContainText('newer version')
   await input.setInputFiles(path)
   await expect(fresh.getByText(/Replace progress with/)).toContainText('Find a transmission')
   await expect(fresh.locator('article')).toContainText('Inspect the circuit')
@@ -239,6 +241,17 @@ for (const recovery of ['restart', 'import']) {
     await expect(page.getByRole('alert')).toHaveCount(0)
   })
 }
+
+test('a newer save stays intact even with a usable backup', async ({page}) => {
+  await page.goto('./')
+  await repair(page)
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  await writeCurrent(page, JSON.stringify({version:99}))
+  await expect(page.getByRole('alert')).toContainText('newer version')
+  await choose(page,'Inspect the circuit','Settings','Restart mission','Restart from the beginning')
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('newer version')
+})
 
 test('an older tab releases its database connection during an upgrade', async ({page}) => {
   await page.goto('./')

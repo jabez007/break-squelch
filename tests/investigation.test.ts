@@ -20,3 +20,8 @@ test('only supported, bounded conclusions can enter the chronology', () => {
   assert.match(compare('recovery',inventory,collect('clue.e07',1501)) ?? '',/coordination/)
   assert.equal(compare('recovery',bulletin,inventory),null)
 })
+
+test('Ev records the relay decision after the first days of disruption', () => {
+  const log = collect('clue.e09',1500)
+  assert.match(log.text,/D0 .*D[+]3 .*Month 2 .*relay/)
+})

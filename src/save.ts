@@ -113,7 +113,9 @@ const region = z.strictObject({
 
 const schema = firstContact.safeExtend({region:region.optional()})
   .refine(g => !g.region || (g.step === 7 && g.region.minute >= g.minute))
-const saveFile = z.strictObject({game:schema, checksum:z.string()})
+const version = 1
+export class NewerSaveError extends Error {}
+const saveFile = z.strictObject({version:z.literal(version), game:schema, checksum:z.string()})
 
 async function checksum(game: Game) {
   const bytes = new TextEncoder().encode(JSON.stringify(game))
@@ -123,12 +125,17 @@ async function checksum(game: Game) {
 
 export async function encode(snapshot: Game) {
   const game = schema.parse(snapshot)
-  return JSON.stringify({ game, checksum: await checksum(game) })
+  return JSON.stringify({ version, game, checksum: await checksum(game) })
 }
 
 export async function decode(raw: string): Promise<Game> {
-  if (typeof raw !== 'string' || raw.length > maxBytes) throw Error('Invalid save')
-  const save = saveFile.parse(JSON.parse(raw))
+  if (typeof raw !== 'string') throw Error('Invalid save')
+  const data = JSON.parse(raw)
+  if (Number.isInteger(data?.version) && data.version > version) {
+    throw new NewerSaveError('This save requires a newer version of Break-Squelch. Update the game to resume.')
+  }
+  if (raw.length > maxBytes) throw Error('Invalid save')
+  const save = saveFile.parse(data)
   if (save.checksum !== await checksum(save.game)) throw Error('Invalid checksum')
   return save.game
 }

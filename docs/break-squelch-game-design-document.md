@@ -508,6 +508,8 @@ Compiled content contains only whitelisted evaluator/action IDs plus validated d
 
 ### Persistence
 
+Save compatibility and migration fixtures start with the first publicly released save format.
+
 IndexedDB stores profile/settings, campaign snapshot, active mission and deterministic seed/RNG state, simulated time, inventory, clue and contact log, lab projects, concept evidence and derived mastery. Use transactions and schema versioning. Keep last-known-good checkpoint and a bounded rolling backup, plus a bounded event journal for recovery and evidence; do not retain unlimited raw telemetry.
 
 - Autosave after meaningful transactions, mission milestones, and regrouping. Save on visibility changes as an extra measure, not sole persistence.

@@ -20,7 +20,7 @@ const records = {
   },
   'clue.e09':{
     origin:'Ev Calder',source:'E09 · Northlight operator log',
-    text:'D0 · Storm warning, then the lights went. I shut down our relay to save the battery. D+3 · Copied the Quarry report and answered on the portable.',
+    text:'D0 · Storm warning, then the lights went. D+3 · Copied the Quarry report and answered on the portable. Month 2 · I shut down our relay to save the battery.',
     limit:'Ev recorded local days. We cannot match the exact hour to the duty desk.',
   },
 }

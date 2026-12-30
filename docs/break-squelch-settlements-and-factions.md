@@ -19,7 +19,7 @@ Do not force the settlements into one-to-one faction alignment. Do not introduce
 
 ## 2. The Ashwater Basin as a regional economy
 
-The basin is broadly inspired by Upper Midwest agricultural and industrial landscapes; its exact fictional map is governed by the existing simulation grid and future content audit. Northlight, Millcross, Riverbend, Larch Depot, and Alder Ridge already appear in the game. Quarry Exchange and Bellweather are existing narrative-bible locations, not assertions of implemented content. Preserve actual implemented geography and station semantics.
+The basin is broadly inspired by Upper Midwest agricultural and industrial landscapes; its exact fictional map is governed by the existing simulation grid and future content audit. Northlight, Millcross, Riverbend, Larch Depot, and Alder Ridge already appear in the game. Players visit Bellweather Station in Echoes of Yesterday. Quarry Exchange remains a proposed location. Preserve actual implemented geography and station semantics.
 
 No community has a complete economy. The agricultural settlements need repair materials and medicine. Repair specialists need food, transport and energy. Transport crews need accurate demand forecasts, supplies and skilled maintenance. Archive custodians need preservation capacity and local support. A reliable communications network makes these dependencies visible and helps people coordinate; it does not manufacture supplies or physically deliver them.
 
@@ -82,7 +82,7 @@ In game, avoid tracking every meal, population statistic, or complete supply cha
 
 ## 5. Riverbend — the crossing
 
-**Identity:** A riverside community with a landing, carts and local crossing/transport work; former service and agricultural connections. Nia Serrano is its disciplined net coordinator, not necessarily the head of government. Landing watch is an established operator role in the current game.
+**Identity:** Riverbend coordinates medical care and river transport. Its landing and carts serve local crossings. It has ties to the former service and agricultural sectors. Nia Serrano is its disciplined net coordinator, not necessarily the head of government. Landing watch is an established operator role in the current game.
 
 **Before and during the Silence:** Riverbend once depended on roads, commercial networks and regional transport coordination. Its usual repeater route grew unreliable; nearby communication could fail despite surviving radio equipment. It sustained local organization through people, written messages and some movement along the river. Nia's old roster can document staggered station loss and attempted contact.
 

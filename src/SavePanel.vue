@@ -2,7 +2,7 @@
 import { ref, shallowRef } from 'vue'
 import { Download, Upload } from '@lucide/vue'
 import { type Game, objectives } from './game.ts'
-import { encode, decode, maxBytes } from './save.ts'
+import { encode, decode, maxBytes, NewerSaveError } from './save.ts'
 
 const props = defineProps<{ game: Game }>()
 defineEmits<{ restore: [game: Game] }>()
@@ -37,9 +37,10 @@ async function load() {
     if (file.size > maxBytes) throw Error('File too large')
     const game = await decode(await file.text())
     if (request === latestImport) preview.value = game
-  } catch {
+  } catch (cause) {
     if (request !== latestImport) return
-    error.value = 'Invalid Break-Squelch save. Your progress is unchanged.'
+    error.value = cause instanceof NewerSaveError ? cause.message
+      : 'Invalid or incompatible Break-Squelch save. Your progress is unchanged.'
   }
 }
 </script>
