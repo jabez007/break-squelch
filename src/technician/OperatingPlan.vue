@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue'
 import { supportLabels } from '../learning.ts'
 import { references } from './references.ts'
-import { defaults, guidePlans, occupied, planResult, plans, reason, tryPlan, type Case, type Planning } from './privileges.ts'
+import { defaults, occupied, planResult, plans, reason, tryPlan, type Case, type Planning } from './privileges.ts'
 
 const props = defineProps<{record:Planning}>()
 const emit = defineEmits<{change:[record:Planning],back:[]}>()
@@ -49,7 +49,7 @@ function check() {
   </select></label>
   <div class="actions">
     <button @click="check">Check operating plan</button>
-    <button v-if="!support" @click="emit('change',guidePlans(record,Date.now()))">Plan hint</button>
+    <button v-if="!support" @click="emit('change',tryPlan(record,id,'hint',Date.now()))">Plan hint</button>
   </div>
   <p role="status">{{ message }}</p>
   <p v-if="support">First successful plan · {{ supportLabels[support] }}</p>

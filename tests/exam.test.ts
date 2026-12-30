@@ -15,6 +15,7 @@ test('US planning tests the operator, power, ID and occupied bandwidth independe
   }
   const first = tryPlan({},'phone',phone,10)
   assert.equal(planResult(first,'phone'),'independent')
+  assert.equal(tryPlan(first,'phone','hint',20),first)
   assert.equal(guidePlans(first,20).phone,first.phone)
   const morse:Settings = {...phone,khz:7100,mode:'CW'}
   assert.ok(reason('morse',{...morse,khz:7125}))
@@ -22,7 +23,8 @@ test('US planning tests the operator, power, ID and occupied bandwidth independe
   const game = {...newGame(),plans}
   assert.deepEqual(await decode(await encode(game)),game)
   assert.equal(observations(game).filter(o => o.transfer).length,1)
-  const helped = tryPlan(tryPlan(guidePlans({},1),'phone',phone,10),'morse',morse,20)
+  const guided = tryPlan({},'phone','hint',1)
+  const helped = tryPlan(tryPlan(guided,'phone',phone,10),'morse',morse,20)
   assert.equal(planResult(helped,'phone'),'guided')
   assert.equal(planResult(helped,'morse'),'guided')
   assert.ok(!observations({...game,plans:helped}).some(o => o.transfer))

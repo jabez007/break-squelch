@@ -50,8 +50,9 @@ export function guidePlans(record:Planning,at:number):Planning {
   return next
 }
 
-export function tryPlan(record:Planning,id:Case,action:Settings,at:number):Planning {
+export function tryPlan(record:Planning,id:Case,action:Settings|'hint',at:number):Planning {
   if (planResult(record,id)) return record
+  if (action === 'hint') return guidePlans(record,at)
   const entry = record[id] ?? {guided:false,missed:false}
   return {...record,[id]:{...entry,at,attempt:action,missed:entry.missed || !!reason(id,action)}}
 }
