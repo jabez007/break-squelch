@@ -13,14 +13,15 @@ import type { Group } from './references.ts'
 export function consultReference(game:Game,group:Group,at:number) {
   let next = game
   if (['T1B','T1E','T1F'].includes(group)) next = {...game,plans:guidePlans(game.plans ?? {},at)}
-  const r = game.region && guideJob(game.region,group,at)
-  if (r && r!==game.region) next = {...next,region:r}
-  const w = r?.watch
-  if (r && w && nextDuty(w.current)) {
-    const watch = {...w,current:{...w.current,guided:true}}
-    return {...next,region:{...r,watch}}
-  }
-  return next
+  if (!game.region) return next
+  const region = guideWatch(guideJob(game.region,group,at))
+  return region===game.region ? next : {...next,region}
+}
+
+export function guideWatch(r:Region):Region {
+  const w = r.watch
+  if (!w || !nextDuty(w.current)) return r
+  return {...r,watch:{...w,current:{...w.current,guided:true}}}
 }
 
 export interface Observation {
