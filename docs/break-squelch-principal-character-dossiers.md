@@ -80,6 +80,7 @@ A proposed relative or long-time friend lives in Riverbend. That tie may make th
 
 ### Relationships
 
+- **Rowan's father** counts on them for the details of a crew meeting in [The First Useful Message](break-squelch-technician-campaign-encounters.md#t03--the-first-useful-message). Introduce him as Dad before Nia calls. Rowan can juggle a whole town's schedules, but what matters to them here is saving Dad a morning at the wrong gate. Leave his name, home and occupation open. The proposed Riverbend connection remains a separate possibility.
 - **Ev:** Grateful for restored contact and prior community volunteer work; sometimes impatient with explanations that do not yet solve Millcross's immediate problem.
 - **Nia:** Longstanding acquaintance through supply and crossing schedules. Friendly rivalry about whose paperwork is worse. Rowan's informal arrangements and Nia's insistence on a confirmed time are both valuable.
 - **Tomas:** Had prior repair orders handled by Quarry. Wants a clear repair commitment; Tomas cannot promise what untested inventory allows. They may help negotiate a transparent queue rather than argue about who is more important.

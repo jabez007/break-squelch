@@ -81,11 +81,11 @@ Each card describes intent, playable action and result; it is not a locked scrip
 
 **Setting:** Northlight or the established valid operating position. Nia and Rowan's familiarity predates the crisis.
 
-**Hook:** Nia asks whether the player will pass along a harmless personal message to Rowan when contact is possible. Example draft: “Tell Rowan their chipped blue mug is still on the shelf.” This is consented, noncommercial, low-stakes fictional traffic; no guarantee of which real-world use or jurisdiction applies.
+**Hook.** [Rowan's father](break-squelch-principal-character-dossiers.md#3-rowan-hale--millcross) is due to meet a crew. Introduce him in the request before the player accepts. Nia asks Northlight to pass the meeting point and time to Rowan at Millcross. This is a personal favor under the Basin's fictional operating arrangements.
 
-**Playable actions:** Hear/copy the meaningful fields. A weak or fading signal may obscure the adjective or object; a clean one may be clear. Record unknown rather than guess, use the actual valid path to request a repeat or clarification, read back where useful, then pass the message to Rowan on a valid contact. If the network is unavailable, record it pending and continue when it is possible. Provide matching audio/text access, an explicit assisted way through and no real-world waiting. Do not put the pristine answer above the input.
+**Playable actions.** A dock winch covers the gate letter in Nia's call. The player can mark the gap and replay what came through. To hear the missing letter, they need a two-way path back to Nia for a repeat. The repeat gives the meeting point and time without the introduction. The player checks the details with Nia, then reaches Rowan to relay them. Keep the gap identical in sound and text. Allow a guided reveal and keep the request open across missed watches.
 
-**Character beat:** Rowan: “Of all the things to survive, of course it was that mug.” They can thank Nia through the player; a return message is optional. Dialogue occurs only on the corresponding exchange.
+**Character beat.** Only after Millcross acknowledges the relay does Rowan say, "Good. Now Dad won’t spend the morning at the wrong gate." On a later call Rowan can confirm that Dad has the details. Whether he met the crew remains open.
 
 **Payoff:** A small, memorable human result and a pending/received/delivered log that teaches the difference before it matters to the seed exchange. Establish the player as a useful intermediary, not just someone able to make a radio light up. No new history evidence ID or changes to M3A's seed codes and outcomes. On old saves past M3A this can be optional present-day local traffic, not a forged historical first exchange.
 
@@ -225,7 +225,7 @@ These are optional templates with authored variations, not procedural generated 
 - **A visit:** A familiar person comes by the bench, discusses a completed or pending request or helps with a realistic constraint. Not every encounter must teach a new topic or reveal the mystery.
 - **A record request:** Imani asks for an appropriately source-labelled copy of public material; Nia compares a current roster with an observation. Correctly retaining uncertainty is legitimate success.
 
-Spacing and interleaving: after initial worked examples and supported performance, reintroduce the same concept in a new context with less guidance and later assess transfer; e.g. signal copy for a mug, seed logistics, directed net and an optional fresh report. The optional learning scheduler uses real elapsed time and learning records separately from fictional days. Offer explicit practice when useful, not an obligation to maintain a relationship. Use concept mapping and changed cases, not question-pool recall as the main progression. No validation of retention is claimed until actual learner evaluation.
+Spacing and interleaving: after initial worked examples and supported performance, reintroduce the same concept in a new context with less guidance and later assess transfer; e.g. copying a meeting point, seed logistics, directed net and an optional fresh report. The optional learning scheduler uses real elapsed time and learning records separately from fictional days. Offer explicit practice when useful, not an obligation to maintain a relationship. Use concept mapping and changed cases, not question-pool recall as the main progression. No validation of retention is claimed until actual learner evaluation.
 
 ## 6. Implementation/continuity contract
 
@@ -254,7 +254,7 @@ The simulation, campaign state and learned-concept records remain independent of
 ### Acceptance examples for connective encounters
 
 - A player finishing First Contact and resting returns to a visibly changed shack; the next call is for a reason they understand without reading a curriculum list.
-- A player correctly handles the mug message via tuning/repeat and receives the personal payoff; a silent-mode player can do the same with equivalent uncertainty and actions.
+- With sound on or muted, the player can recover the gate letter and get Rowan's acknowledgment. Local replay preserves the gap.
 - The board shows four requested bags and two retained; it never labels the exchange delivered solely due to the acknowledged message. Honest unknown and delayed follow-up have recoverable states.
 - The Bellweather arrival is a consequence of an earlier question. Its records reveal no more than the existing Technician evidence.
 - Ev can leave a bounded responsibility to the player and the existing first watch remains the single authoritative record.
@@ -264,4 +264,4 @@ The simulation, campaign state and learned-concept records remain independent of
 
 ## 8. Creative decisions still open
 
-All new dialogue, encounter titles, specific props (including the mug), relative day order, optional local repair work, visits and ending staging are proposals. They can be simplified, merged or revised after playtesting. Introduce no new named principal characters in this revision; supporting roles already proposed in the dossiers can be added later when a scene needs them. The official history and later reveal remain fixed. The larger arc of competing rebuilding visions should grow from these ordinary local disagreements rather than a faction choice imposed on the opening apprentice.
+All new dialogue, encounter titles, specific props, relative day order, optional local repair work, visits and ending staging are proposals. They can be simplified, merged or revised after playtesting. Introduce no new named principal characters in this revision; supporting roles already proposed in the dossiers can be added later when a scene needs them. The official history and later reveal remain fixed. The larger arc of competing rebuilding visions should grow from these ordinary local disagreements rather than a faction choice imposed on the opening apprentice.
