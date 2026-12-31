@@ -57,14 +57,15 @@ async function startPhrase(part:Phrase,local:boolean,signal:AbortSignal) {
   const noise = level.value ? .15/level.value : .022
   audio.playbackNoise.value = local ? 0 : part.obscured ? .24 : noise
   const cue = cueFor(part)
-  let duration
+  let playback
   if (cue && !audio.mix.muted) {
-    try { duration = await audio.speak(cue.voice,local,signal,cue) }
+    try { playback = await audio.speak(cue.voice,local,signal,cue) }
     catch { if (!signal.aborted) unavailable.value = true }
   }
   return {
-    ends:cue?.ends ?? [duration ?? Math.max(1.05,part.text.length/14)],
+    ends:cue?.ends ?? [playback?.duration ?? Math.max(1.05,part.text.length/14)],
     offset:cue?.offset ?? 0,
+    playhead:playback?.position,
   }
 }
 
@@ -80,12 +81,12 @@ async function play(source:Playback='replay') {
   let index = 0
   while (index < phrases.value.length) {
     if (signal.aborted) return
-    const {ends,offset} = await startPhrase(phrases.value[index],local,signal)
+    const {ends,offset,playhead} = await startPhrase(phrases.value[index],local,signal)
     let previous = offset
     for (const end of ends) {
       if (signal.aborted) return
       position.value = index++
-      await waitForCue(end-previous,signal)
+      await waitForCue(playhead ? end : end-previous,signal,playhead)
       previous = end
     }
   }

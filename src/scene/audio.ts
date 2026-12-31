@@ -101,7 +101,7 @@ function mixer() {
     const at = ctx.currentTime
     start(voice,local ? buses.Voice : speaker,signal,at,offset)
     if (radio) start(radio,buses.Radio,signal,at,offset)
-    return voice.duration-offset
+    return {duration:voice.duration,position:() => offset + (ctx.currentTime-at)}
   }
   return {ctx, apply, click, speak, level}
 }

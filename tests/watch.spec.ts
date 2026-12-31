@@ -84,6 +84,8 @@ test('Stand watch offline, recover a copy, sign the log and return for a spaced 
   await page.reload()
   await expect(page.getByRole('heading',{name:'Watch complete'})).toBeVisible()
   await expect(page.getByRole('button',{name:'Stop playback'})).not.toBeAttached({timeout:800})
+  await click('Back to station','Reopen Standing Watch')
+  await expect(page.getByRole('button',{name:'Replay recording'})).toBeVisible({timeout:1000})
   await click('Technician checkpoint')
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('A spaced drill is available')

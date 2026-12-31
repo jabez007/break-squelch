@@ -49,6 +49,8 @@ test('an operator recovers the archive offline and returns with a supported chro
   await expect(page.getByRole('region',{name:'Explore Bellweather Station'})).toBeVisible()
   await expect(page.getByRole('button',{name:'Use archive receiver'})).toHaveCount(0)
   await expect(page.getByRole('button',{name:'Stop playback'})).toBeVisible()
+  await choose(page,'Investigation journal','Records room')
+  await expect(page.getByRole('button',{name:'Replay recording'})).toBeVisible({timeout:1000})
   await choose(page,'Read ledger')
   const beforeKit = await exportSave(page)
   await page.reload()

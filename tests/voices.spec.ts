@@ -38,8 +38,17 @@ test('offline audio omits the lost phrase and restores the live receiver on stop
       if (buffer?.duration > 5) {
         // The voice starts before its separate effect. Listen to the erased slot in isolation.
         if (!starts.length) {
-          const gap = buffer.getChannelData(0).slice(5*buffer.sampleRate,5.33*buffer.sampleRate)
+          // Exclude the onset of "at" in the last millisecond of the caption cue.
+          const gap = buffer.getChannelData(0).slice(4.885*buffer.sampleRate,5.379*buffer.sampleRate)
           Object.defineProperty(window,'gapPeak',{value:Math.max(...gap.map(Math.abs))})
+          // Simulate a slow output device while the animation clock continues to run.
+          void self.context.suspend().then(() => setTimeout(() => self.context.resume(),750))
+          const observer = new MutationObserver(() => {
+            if (!document.querySelector('.signal .gap.active')) return
+            Object.defineProperty(window,'gapTime',{value:self.context.currentTime-args[0]})
+            observer.disconnect()
+          })
+          observer.observe(document.body,{subtree:true,childList:true})
         }
         starts.push(args[1] ?? 0)
       }
@@ -73,8 +82,11 @@ test('offline audio omits the lost phrase and restores the live receiver on stop
   expect(await durations()).toHaveLength(2)
   for (const length of await durations()) expect(length).toBeCloseTo(6.25,2)
   const highlight = () => expect.poll(() => page.locator('.signal .active').allTextContents(),
-    {timeout:8000,intervals:[100]})
+    {timeout:12000,intervals:[100]})
   await highlight().toEqual(['[unclear]'])
+  const gapTime = await page.evaluate(() => Reflect.get(window,'gapTime'))
+  expect(gapTime).toBeGreaterThanOrEqual(4.885)
+  expect(gapTime).toBeLessThan(5.38)
   expect(await level()).toBeLessThan(.05)
   await expect(page.getByText(/A dock winch/)).toHaveCount(0)
   await press('Stop playback')
@@ -161,6 +173,10 @@ test.describe('touch and reduced motion',() => {
     await expect(page.locator('.desk')).not.toContainText('wrong gate')
     await tap('Request acknowledgment')
     await expect(page.locator('.signal')).toContainText('wrong gate')
+    await tap('Seed exchange')
+    await tap('The First Useful Message')
+    await expect(page.locator('.signal')).toContainText('Saved recording')
+    await expect(page.getByRole('button',{name:'Stop playback'})).toHaveCount(0)
     await tap('Logbook')
     await expect(page.getByRole('dialog')).toContainText('T2C · Independent')
     await expect(page.getByRole('dialog')).toContainText('Requested a repeat')

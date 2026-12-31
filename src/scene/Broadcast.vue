@@ -11,8 +11,8 @@ const missing = ref(false)
 const stop = new AbortController()
 const level = ref(0)
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-function wait(seconds:number) {
-  return waitForCue(seconds,stop.signal,() => {
+function wait(seconds:number,position?:()=>number) {
+  return waitForCue(seconds,stop.signal,position,() => {
     if (!reduced.matches) level.value = Math.round(props.audio.level()*11)
   })
 }
@@ -29,14 +29,14 @@ async function play() {
       await wait(.35)
       if (stop.signal.aborted) return
     }
-    let length
+    let playback
     try {
-      length = await props.audio.speak(clips['./voice/'+key+'.mp3'],local,stop.signal)
+      playback = await props.audio.speak(clips['./voice/'+key+'.mp3'],local,stop.signal)
     } catch { missing.value = true }
     if (stop.signal.aborted) return
     props.audio.playbackNoise.value = local ? 0 : .022
     caption.value = text
-    await wait(length ?? duration)
+    await wait(playback?.duration ?? duration,playback?.position)
   }
   await wait(.65)
   if (!stop.signal.aborted) finish()
