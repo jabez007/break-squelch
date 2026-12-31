@@ -6,6 +6,10 @@ In **First Contact**, Ev Calder's receiver has gone quiet. Trace the fault at
 her workbench, search the band for a voice, and ride to Larch Depot for
 the equipment you need to reply.
 
+[A Place to Come Home To](docs/alpha-3.md) lets you stay at Northlight
+after First Contact. Claim a page in the log, plan the morning round with
+Rowan and see what changed while you were out on the ridge.
+
 In **The Regional Network**, Rowan asks you to reach Riverbend. Try the
 direct path, compare antennas and investigate the relay on Alder Ridge.
 
@@ -79,8 +83,14 @@ Close all Break-Squelch tabs, then reopen the game to use the update.
 
 ### Operate the regional station
 
-After the first two-way contact, choose **The Regional Network**. The clock
-advances to Riverbend's next watch. Select the transceiver in the painting
+After the first two-way contact, choose **Rest at Northlight** for
+the morning check-in. Open the **Work board** to change your nickname,
+wait for Rowan or defer the call. Use the transceiver to select Millcross
+and make the call. The basin map shows which paths could work with your
+present settings if you change just the frequency.
+
+To go straight to Riverbend's next watch, choose **The Regional Network**.
+Select the transceiver in the painting
 or choose **Radio**. Make a call to reveal antenna, placement and power
 settings. Select **Alder output** to see the offset. A nonzero offset
 reveals the access tone. **Show all controls** opens everything without
@@ -232,14 +242,15 @@ Wait for **Saved locally** before leaving. In **Settings**, choose **Export save
 before clearing site data or changing devices. To load a file, choose **Import save**, review
 the mission step, and confirm replacement.
 
-The [save reader](src/save.ts) accepts one format. Each export and local
-checkpoint contains a format number, the game state and a checksum. If a
-cached build finds a newer format, it leaves the save untouched. Update
-the game to resume. The log keeps the signal readings recorded during play.
+The [save reader](src/save.ts) accepts Technician save versions 1 and 2.
+Alpha 3 writes version 2. Your optional nickname, motivation and experience
+are included in exported files. Keep a copy of your earlier export if you
+need to use an older build. Update the game before loading a newer save.
+See the [compatibility notes](docs/alpha-3.md#save-compatibility).
 
-Alpha 2 reads Alpha 1 saves. An Alpha 1 tab can report a newer traffic
-record as invalid because both builds use the same format number. Close
-all tabs and open the latest build before trying to recover a save.
+After the first published release, increment the format number for
+each schema change, including new optional fields. This lets cached
+builds detect a newer save and avoid overwriting it.
 
 If another tab saves first, this tab stops saving. Export any progress you
 want to keep before reloading. The same advice applies when the browser
@@ -424,14 +435,9 @@ record independent delayed retrieval. The device clock affects this
 label only. Missing a day has no penalty. These observations do not
 establish educational effectiveness or full-group proficiency.
 
-The [save reader](src/save.ts) keeps one development format. Watch,
-operating plan and exam records are optional, so a current Bellweather
-checkpoint can continue. The first signed watch stays separate from the
-current drill. New drills replace previous drill evidence. The release
-compatibility policy starts with the first published format. After that
-release, increment the format number for every schema change, including
-new optional fields. A cached build can then recognize a newer save and
-avoid overwriting it.
+The first signed watch stays separate from the current drill. New
+drills replace previous drill evidence. Rest at Northlight to see
+what Ev found in your log and inspect the work Tomas left for you.
 
 The [2026 to 2030 NCVEC pool](https://ncvec.org/index.php/2026-2030-technician-question-pool)
 and original diagrams are public domain. The local bank preserves item IDs
