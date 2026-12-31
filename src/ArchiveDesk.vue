@@ -11,7 +11,7 @@ import SignalStrip from './scene/SignalStrip.vue'
 import DialogueReplies from './DialogueReplies.vue'
 
 const props = defineProps<{region:Region,account?:Entry,first:boolean}>()
-const emit = defineEmits<{act:[step:Inquiry|'ledger'|'kit'],bench:[]}>()
+const emit = defineEmits<{act:[step:Inquiry|'ledger'|'kit'],bench:[],clear:[]}>()
 const echo = computed(()=>props.region.echo!)
 const book = computed(()=>echo.value.book)
 const ledger = computed(()=>echo.value.records.find(r=>r.id==='clue.e06'))
@@ -21,9 +21,17 @@ const panel = ref<HTMLElement>()
 const comment = ref('')
 const asking = ref(false)
 const opening = ref(props.first)
+const boxes = ref(false)
+function readIndex() {
+  emit('act','ledger')
+  emit('clear')
+  focus()
+}
 
 function show(place:typeof here.value) {
+  emit('clear')
   here.value = place
+  boxes.value = false
   asking.value = place==='imani'
   opening.value = false
   comment.value = ''
@@ -56,12 +64,15 @@ defineExpose({show})
       <p v-else role="status"><strong>Imani Bell</strong> · “{{ answer.line }}”</p>
       <DialogueReplies v-if="asking || !answer" :replies="leads(region)" @choose="ask" />
       <button v-else @click="show('imani')">Ask about another lead</button>
+      <button v-if="!echo.skills.packet.success && !boxes" @click="boxes=true">Ask about the dispatch boxes</button>
+      <SignalStrip v-if="boxes && !echo.skills.packet.success" incoming kind="room" speaker="Imani Bell"
+        :phrases="[{text:'Three boxes survived. This ledger came up from Quarry. The duty register is on a data cartridge. All I get out of the reader is a buzz.',clip:'boxes'}]" />
       <p v-if="!echo.skills.interference.success">Imani · “Something changes while we listen. I can’t tell how much is the recording and how much is us. Could you take a look?”</p>
-      <p v-else>Imani · “I’ve left the bench as you had it. Would you put your readings beside mine?”</p>
+      <p v-else>You have two readings for Imani. The comparison is in the journal.</p>
     </template>
     <template v-else-if="here==='index'">
       <h2>A Receipt With No Delivery</h2>
-      <p>Two cards side by side. The first is yours. Imani puts a finger on the date in the second.</p>
+      <p>Imani puts your notes beside the Quarry file.</p>
       <div class="cards">
         <section><h3>Millcross · This season</h3>
           <small>Agreement acknowledged · {{ localTime(exchangeTime(region)!) }}</small>
@@ -72,7 +83,7 @@ defineExpose({show})
             <small>{{ ledger.source }} · {{ ledger.origin }}</small>
             <p>{{ ledger.text }}</p>
           </template>
-          <button v-else @click="emit('act','ledger')">Read Quarry’s ledger</button>
+          <button v-else @click="readIndex">Read Quarry’s ledger</button>
         </section>
       </div>
       <p v-if="region.neighbors?.memory">Rowan Hale · Millcross recollection · date uncertain<br>“{{ millMemory }}”</p>
@@ -101,7 +112,7 @@ defineExpose({show})
       <button v-if="here!=='index'" @click="show('index')">Compare the seed agreement</button>
       <button v-if="here!=='shelf'" @click="show('shelf')">Browse public manuals</button>
       <button v-if="here!=='imani'" @click="show('imani')">Return to Imani</button>
-      <button @click="emit('act','ledger')">Inspect repair ledger</button>
+      <button v-if="here!=='index'" @click="emit('act','ledger')">Inspect repair ledger</button>
       <button v-if="!echo.kit" class="primary" @click="emit('act','kit')">Recover receiver kit</button>
       <button v-else class="primary" @click="emit('bench')">Examine the receiver</button>
     </div>

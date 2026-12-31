@@ -250,7 +250,7 @@ async function act(action:Operation) {
           <button @click="explore">← Look around</button>
         </div>
         <button v-if="home && room && region.echo?.visited && !region.watch && !region.echo.book.plan"
-          @click="investigate('open')">The Blank Column · {{ region.echo.book.blank ? 'Return to Ev’s log' : 'Sit with Ev' }}</button>
+          @click="investigate('open')">The Blank Column · {{ region.echo.book.blank ? 'Return to Ev’s log' : 'Open Ev’s notebook' }}</button>
         <section v-if="home && region.echo?.completedAt && (!room || !signed(region))" ref="handover" tabindex="-1" class="handover">
           <p v-if="!room && !region.watch">{{ watchNote(region) }}</p>
           <template v-if="!region.watch">

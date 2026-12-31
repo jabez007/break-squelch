@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import type { Echo } from './echoRecord.ts'
 import type { Region } from './region.ts'
 import type { Entry } from './story.ts'
@@ -26,8 +26,19 @@ const chronology = computed(() => [...props.echo.conclusions].sort((a,b) =>
   Number(a.claim === 'recovery') - Number(b.claim === 'recovery')))
 const pair = computed(()=>[first.value,second.value].map(id=>props.echo.records.find(r=>r.id===id)))
 const relation = computed(()=>first.value && second.value && relationship(first.value,second.value))
+const message = ref('')
+const saved = ref<HTMLElement>()
+watch([first,second],()=>{ message.value = '' })
 function mark() {
-  if (first.value && second.value) emit('act',{question:[first.value,second.value]})
+  if (!first.value || !second.value) return
+  if (relation.value==='copy') {
+    emit('act',{note:'copies'})
+    message.value = 'Imani Bell · “We’ve made it harder to lose. Counting both sheets won’t make it more certain.”'
+  } else {
+    emit('act',{question:[first.value,second.value]})
+    message.value = 'Question saved. The link remains open.'
+  }
+  nextTick(()=>saved.value?.focus())
 }
 function link() {
   if (first.value && second.value) emit('act',{claim:claim.value,links:[first.value,second.value]})
@@ -37,7 +48,7 @@ function link() {
 <template>
   <section class="journal">
     <h3>Local chronology</h3>
-    <details v-if="rows.length" class="timeline" open>
+    <details v-if="rows.length" class="timeline" :open="!editable">
       <summary>Dates in the records</summary>
       <small>Intervals can overlap. D0 marks the disruption, not the day you visited.</small>
       <p v-for="([when,entry],i) in rows" :key="i"><strong>{{ when }}</strong> {{ entry }}</p>
@@ -83,8 +94,9 @@ function link() {
         </template>
       </div>
       <p v-if="relation" aria-live="polite">{{ comparisons[relation] }}</p>
-      <button v-if="relation==='copy' && echo.view==='archive' && !book.copies" type="button" @click="emit('act',{note:'copies'})">Two copies are not two witnesses · mark the carbon</button>
-      <button v-if="relation==='unknown'" type="button" @click="mark">Keep this link open in my notes</button>
+      <button v-if="relation==='copy' && echo.view==='archive' && !book.copies" type="button" @click="mark">Two copies are not two witnesses · mark the carbon</button>
+      <button v-if="relation==='unknown'" type="button" @click="mark">Keep this link open in my notes{{ book.question ? ' · replace open question' : '' }}</button>
+      <p v-if="message" ref="saved" tabindex="-1" role="status" class="live">{{ message }}</p>
       <label>Working claim
         <select v-model="claim"><option v-for="(text,id) in titles" :key="id" :value="id">{{ text }}</option></select>
       </label>

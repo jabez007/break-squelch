@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { recordId, type RecordId } from './investigation.ts'
+import { recordId, relationship, type RecordId } from './investigation.ts'
 import { localTime, nextWindow } from './schedule.ts'
 import type { Region } from './region.ts'
 import type { Echo } from './echoRecord.ts'
@@ -68,7 +68,7 @@ export function inquire(e:Echo,r:Region,a:Inquiry) {
   }
   if ('question' in a) {
     const [left,right] = a.question
-    if (left!==right && sources(e,minute,left,right)) b.question = {links:[left,right],minute}
+    if (relationship(left,right)==='unknown' && sources(e,minute,left,right)) b.question = {links:[left,right],minute}
     return
   }
   if (archive) {
@@ -77,13 +77,18 @@ export function inquire(e:Echo,r:Region,a:Inquiry) {
     if (a.note==='reference') b.reference ??= minute
     return
   }
-  if (!e.visited) return
-  if (a.note==='shelf' && b.reference) b.shelf ??= minute
-  if (a.note==='later' && !b.blank) b.blank = {id:'later',minute}
-  if (a.note==='talk' && b.blank?.id!=='talk' && sources(e,minute,'clue.e09')) b.blank = {id:'talk',minute}
+  if (e.visited) atDesk(e,r,a.note)
+}
+
+function atDesk(e:Echo,r:Region,note:Extract<Inquiry,{note:string}>['note']) {
+  const b = e.book
+  const minute = r.minute
+  if (note==='shelf' && b.reference) b.shelf ??= minute
+  if (note==='later' && !b.blank) b.blank = {id:'later',minute}
+  if (note==='talk' && b.blank?.id!=='talk' && sources(e,minute,'clue.e09')) b.blank = {id:'talk',minute}
   if (b.blank?.id!=='talk') return
-  if (a.note==='reflect' && sources(e,minute,'clue.e06')) b.reflection ??= minute
-  if (a.note==='plan') {
+  if (note==='reflect' && sources(e,minute,'clue.e06')) b.reflection ??= minute
+  if (note==='plan') {
     const site = verifiedRoute(r)?.site
     b.plan = site ? {site,minute} : {minute}
   }
@@ -99,7 +104,7 @@ export function validBook(r:Region,e:Echo) {
   if (b.request && !sources(e,b.request,'clue.e06')) return false
   if (b.copies && !sources(e,b.copies,'clue.e07','copy.e07')) return false
   const q = b.question
-  if (q && (q.links[0]===q.links[1] || !sources(e,q.minute,...q.links))) return false
+  if (q && (relationship(...q.links)!=='unknown' || !sources(e,q.minute,...q.links))) return false
   if (b.shelf && (!b.reference || b.shelf<b.reference+45)) return false
   return validReflection(r,e)
 }

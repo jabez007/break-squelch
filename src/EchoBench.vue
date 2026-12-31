@@ -16,6 +16,7 @@ const sample = computed(() => pass(props.echo.index))
 const arc = Array.from({length:endOfPass+1},(_,i) => [20 + i*45,98 - pass(i).elevation*1.36])
 const register = computed(() => props.echo.records.find(r => r.id === 'clue.e07'))
 const fragment = computed(() => props.echo.records.find(r => r.id === 'clue.e08'))
+const hunch = ref('')
 const fresh = ref(false)
 const question = ref('')
 const reception = ref<'decode'|'listen'>()
@@ -67,7 +68,18 @@ function value(event:Event) {
   </template>
   <template v-else>
     <h2><Radio /> Archive receiver</h2>
-    <p>Imani kept a test pickup next to the power converter. Compare noise levels before and after changing the setup. Keep the wanted signal strong enough to read the frame.</p>
+    <p>Imani kept a test pickup next to the power converter. Is the buzz on the recording or coming from the bench? Compare noise readings without losing the wanted signal.</p>
+    <details v-if="!echo.skills.interference.success">
+      <summary>Pencil in a hunch</summary>
+      <label>What might change the noise?
+        <select v-model="hunch">
+          <option value="">Leave open</option>
+          <option>Switch off the converter</option>
+          <option>Move the pickup</option>
+          <option>Reduce the input level</option>
+        </select>
+      </label>
+    </details>
     <section class="scope mono">
       <div v-for="key in (['signal','noise'] as const)" :key="key" class="level">
         {{ key }} <meter min="-125" max="-80" :value="reading[key]" :aria-label="key"></meter> {{ reading[key] }} dBm
@@ -97,6 +109,7 @@ function value(event:Event) {
     <h3>The Ghost in the Receiver</h3>
     <p v-if="echo.skills.interference.success">Imani · “That’s different. Write down what you changed while we can still reproduce it.”</p>
     <p v-else-if="echo.baseline!==undefined">Imani · “Can we put it back the way it was? I want to hear what changes.”</p>
+    <p v-if="hunch">Your hunch · {{ hunch }}. Compare it with the measured result.</p>
     <p v-if="echo.skills.interference.success" class="live">{{ echo.skills.interference.success.note }}</p>
   </template>
   <div id="field-result" tabindex="-1" role="status" class="feedback">

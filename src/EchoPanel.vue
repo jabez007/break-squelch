@@ -119,9 +119,10 @@ async function act(step:Step) {
         <div class="rule"></div>
         <template v-if="tab==='site'">
           <ArchiveDesk v-if="away" ref="desk" :region="region" :account="account" :first="firstVisit"
-            @act="act" @bench="select('packet')" />
+            @act="act" @clear="showNotice=false" @bench="select('packet')" />
           <template v-else>
             <h2 tabindex="-1" class="speaker">Ev Calder <span>Northlight</span></h2>
+            <p v-if="canCheck && !home.record.success">Ev · “We were still answering Quarry three days in. Can you check the noise on the dock?”</p>
             <BlankColumn v-if="echo.visited" :region="region" @act="act" />
             <SignalStrip v-else :incoming="briefing" kind="room" speaker="Ev Calder" :phrases="[{text:'Rowan says Imani Bell kept the dispatch boxes at Bellweather. I have my log from the storm. Maybe we can work out who was still on the air.',clip:'archiveLead'}]" />
             <div class="actions">

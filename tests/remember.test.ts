@@ -44,6 +44,9 @@ test('copies, unresolved pairs and a shelved reference survive a return without 
   assert.equal(relationship('clue.e07','copy.e07'),'copy')
   assert.equal(relationship('clue.e06','clue.e07'),'unknown')
   assert.equal(relationship('clue.e07','clue.e09'),'independent')
+  const linked = {question:['clue.e07','copy.e07']} as const
+  assert.deepEqual(journey(r,{question:[...linked.question]}).echo!.book.question,e.book.question)
+  await assert.rejects(restore({...r,echo:{...e,book:{...e.book,question:{minute:r.minute,links:[...linked.question]}}}}))
   assert.ok(e.book.shelf)
   assert.ok(e.book.copies)
   assert.equal(e.conclusions.length,0)
