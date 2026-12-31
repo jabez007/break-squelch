@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { X } from '@lucide/vue'
 import { appointment, experience, nextMorning, reasons, type Identity, type HomeAction } from './home.ts'
 import { localTime } from './schedule.ts'
@@ -9,6 +9,12 @@ import type { Region } from './region.ts'
 
 const props = defineProps<{region:Region}>()
 const emit = defineEmits<{ act:[action:HomeAction|'radio'], traffic:[id:RequestId] }>()
+const mic = ref<HTMLButtonElement>()
+async function waitForRowan() {
+  emit('act','join')
+  await nextTick()
+  mic.value?.focus()
+}
 const sheet = ref<HTMLDialogElement>()
 const profile = ref<Identity>({name:''})
 const booking = computed(() => appointment(props.region))
@@ -37,8 +43,8 @@ defineExpose({show})
       <p v-if="region.home?.identity?.experience==='New'">Choose Millcross on the rig. Simplex means no transmit offset. Listen before calling.</p>
       <p v-if="region.home?.checkIn">Last check-in · {{ localTime(region.home.checkIn) }}</p>
       <div class="actions">
-        <button v-if="!booking.ready" @click="emit('act','join')">Wait for check-in</button>
-        <button class="primary" @click="sheet?.close(); emit('act','radio')">Take the mic</button>
+        <button v-if="!booking.ready" @click="waitForRowan">Wait for check-in</button>
+        <button ref="mic" class="primary" @click="sheet?.close(); emit('act','radio')">Take the mic</button>
         <button @click="emit('act','postpone')">Defer to {{ localTime(nextMorning(booking.at)) }}</button>
       </div>
     </section>
@@ -76,6 +82,8 @@ defineExpose({show})
 .slip { background:repeating-linear-gradient(#ede2be 0 26px,#cccaac 26px 27px); padding:16px; margin:18px 0; color:#233437; box-shadow:2px 5px 0 #0b151c }
 .slip strong { font:700 24px var(--title) }
 .slip p { margin:5px 0; line-height:27px }
+.slip button:not(.primary) { color:#fff0cd }
+.slip button:focus-visible { outline-color:#00536e }
 .slip .actions { margin-top:12px }
 button { margin:3px 0 }
 label { display:grid; gap:4px; margin-bottom:12px }

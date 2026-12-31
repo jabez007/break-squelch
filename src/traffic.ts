@@ -1,3 +1,4 @@
+import { appointment } from './home.ts'
 import { assess, type Assessment, type Station } from './network.ts'
 import { advance, online, type Action, type Region } from './region.ts'
 import { explain } from './radioReport.ts'
@@ -208,8 +209,15 @@ export function dispatch(r:Region,a:Operation):Region {
   if (a === 'monitor') return r.completedAt && r.view === 'radio' ? discover(r,false) : r
   if (typeof a === 'object' && 'request' in a) return work(r,a)
   const next = refreshStation(r,advance(r,a))
+  if (a === 'call') {
+    // A traffic receipt also logs a two-way path. Only a deliberate call takes Rowan’s round.
+    const reading = next.last?.reading
+    const checkIn = next.site === 'Northlight' && reading?.station === 'Millcross'
+      && reading.reason === 'contact' && appointment(next).ready
+    const station = checkIn ? {...next,home:{...next.home,checkIn:next.minute}} : next
+    return next.completedAt ? discover(station,true) : station
+  }
   if (!next.completedAt) return next
-  if (a === 'call') return discover(next,true)
   if (a === 'manual' && next.traffic) {
     const {seeds,landing,gate} = board(next)
     const guide = (t:Ticket) => t.accepted && phase(t) !== 'complete' ? {...t,guided:true} : t

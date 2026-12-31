@@ -11,7 +11,7 @@ function point<T extends string>(id:T, label:string, icon:typeof Radio, x:number
 }
 export const places = {
   Northlight: {
-    name:'Northlight Shack', art:shack, alt:'Ev Calder sits by a radio overlooking the forest and a distant tower at sunset.',
+    name:'Northlight Shack', art:shack, alt:'Ev Calder sits by a radio overlooking the forest and a distant tower.',
     points:[
       point('bench','Use workbench',Wrench,57,60),
       point('radio','Use transceiver',Radio,39,68),
@@ -22,7 +22,7 @@ export const places = {
       point('storage','Storage cabinet',Boxes,95,31),
       point('exit','Trailhead',Footprints,94,81),
       point('board','Work board',ClipboardList,60,72),
-      point('rest','Rest until morning',Moon,87,68),
+      point('rest','Rest until morning',Moon,90,61),
     ],
   },
   Depot: {

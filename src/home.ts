@@ -81,6 +81,7 @@ export function watchNote(r:Region) {
   const ack = events.find(e => e.duty === 'ack')!
   const reason = r.home?.identity?.reason
   const offer = r.toolkit?.log.bank?.field ? 'The Quarry test notes are filed.' : 'Ev brought a load bank from Tomas at Quarry Exchange. The job slip is in the toolkit.'
+  if (r.minute >= nextMorning(filed.minute)+day) return 'Your first watch is open at the Millcross receipt. '+offer
   return 'The Morning After · Ev turns to the Millcross receipt. “'+localTime(ack.minute)
     +'. You waited for the answer. I got to finish my tea this time. Keep the chair.” '+offer+(reason ? ' '+suggestions[reason] : '')
 }

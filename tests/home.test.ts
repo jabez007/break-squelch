@@ -68,3 +68,14 @@ test('the depot is a round trip and the original signed shift still supplies the
   assert.deepEqual(back.watch,r.watch)
   assert.match(watchNote(dispatch(back,'rest')),/Millcross receipt/)
 })
+
+test('traffic readback does not silently spend the morning check-in',()=>{
+  const r = regional().region
+  const morning = dispatch(dispatch(dispatch(r,'rest'),'radio'),{tune:{khz:146520,offset:0}})
+  const ticket = {request:'seeds'} as const
+  const ready = dispatch(dispatch(morning,{...ticket,op:'accept'}),{...ticket,op:'receive'})
+  const checked = dispatch(dispatch(ready,{...ticket,op:'write',text:'OFFER SIX SEED BAGS AT LANDING'}),{...ticket,op:'record'})
+  assert.ok(checked.traffic?.seeds.messages[0].copy)
+  assert.equal(checked.home?.checkIn,undefined)
+  assert.equal(dispatch(checked,'call').home?.checkIn,morning.minute)
+})

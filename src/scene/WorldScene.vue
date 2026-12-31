@@ -5,11 +5,12 @@ import { dayPart } from '../home.ts'
 import { localTime } from '../schedule.ts'
 import { places, type Place, type Target } from './places.ts'
 
-const props = defineProps<{ place:Place, minute:number, highlight?:Target, hidden?:Target[], settled?:boolean, restLabel?:string, live?:boolean, exitLabel?:string }>()
+const props = defineProps<{ place:Place, minute:number, highlight?:Target, hidden?:Target[], settled?:boolean, signed?:boolean, restLabel?:string, live?:boolean, exitLabel?:string }>()
 const emit = defineEmits<{ use:[id:Target] }>()
 const scene = computed(() => places[props.place])
 const objects = computed(() => scene.value.points
   .filter(p => props.settled || (p.id !== 'rest' && p.id !== 'board'))
+  .map(p => p.id === 'log' && props.signed ? {...p,label:'Your operating log'} : p)
   .map(p => p.id === 'rest' && props.restLabel ? {...p,label:props.restLabel} : p)
   .filter(p => !props.hidden?.includes(p.id))
   .map(p => p.id === 'exit' && props.exitLabel ? {...p,label:props.exitLabel} : p))

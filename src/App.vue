@@ -269,9 +269,9 @@ async function restore(next = newGame()) {
         </div>
         <p v-if="game.step === 7">Ev pins a slip above the receiver. “Rowan keeps a morning round. Stay here tonight. I’ll put the kettle on.”</p>
         <div v-if="game.step === 7" class="actions">
-          <button class="primary" @click="beginRegion(true)">Rest at Northlight · {{ localTime(nextMorning(game.minute)) }}</button>
           <button v-if="!account" class="primary" @click="act('ask-rowan')">Ask Rowan about the Silence</button>
           <button :class="{ primary: account }" class="review" @click="open('Logbook')"><NotebookPen /> Review contact</button>
+          <button class="primary" @click="beginRegion(true)">Rest at Northlight · {{ localTime(nextMorning(game.minute)) }}</button>
           <button @click="beginRegion()">The Regional Network <ArrowRight /></button>
           <button @click="open('Restart mission?')">Play again</button>
         </div>
@@ -384,6 +384,8 @@ async function restore(next = newGame()) {
       <p>In the US, 146.520 MHz is the national 2 meter FM simplex calling frequency. The station names are fictional. This game never transmits.</p>
     </template>
     <template v-else-if="panel === 'Logbook'">
+      <p v-if="game.region?.home?.identity?.name">Operator · {{ game.region.home.identity.name }}</p>
+      <p v-if="game.region?.home?.checkIn">Latest morning check-in · Millcross · {{ localTime(game.region.home.checkIn) }}</p>
       <template v-if="game.region?.watch">
         <h3>Standing Watch · station log</h3>
         <p v-for="e in game.region.watch.first ?? game.region.watch.current.events" :key="e.duty">

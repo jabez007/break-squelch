@@ -28,7 +28,7 @@ const recovery = computed(() => !first.value && props.rx?.recovery)
 const level = computed(() => recovery.value && recovery.value.kind === 'repeat' ? recovery.value.level : props.rx?.level)
 const label = computed(() => {
   if (props.kind === 'archive') return 'Recording · receive only'
-  if (props.kind === 'room') return 'In person'
+  if (props.kind === 'room') return mode.value==='incoming' ? 'In person' : 'Local replay · in person'
   if (mode.value==='saved') return 'Saved recording'
   if (mode.value!=='incoming') return 'Local replay'
   if (recovery.value) return recovery.value.kind === 'guide' ? 'Guided copy' : 'Live repeat'
@@ -105,7 +105,7 @@ onUnmounted(() => session?.abort())
 
 <template>
   <section class="signal" :aria-label="speaker">
-    <div aria-live="polite" class="caption">
+    <div aria-live="polite" aria-atomic="true" class="caption">
       <div class="row mono" aria-atomic="true">
         <strong><i :class="{lit:playing}" /> {{ speaker }}</strong>
         <span><span v-if="level" class="bars" aria-hidden="true"><i v-for="n in 9" :key="n" :class="{on:n<=level}" /></span>{{ label }}<template v-if="level"> · {{ level }}/9</template></span>

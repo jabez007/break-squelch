@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { ArrowUp, ClipboardList, Headphones, Lightbulb } from '@lucide/vue'
 import { online, type Region } from './region.ts'
-import { assess } from './network.ts'
+import { assess, channels, nextWatch } from './network.ts'
 import { explain } from './radioReport.ts'
 import { places } from './scene/places.ts'
 import { mhz } from './radio.ts'
@@ -19,6 +19,11 @@ const tickets = computed(() => board(props.region))
 const rule = computed(() => requests[selected.value])
 const ticket = computed(() => tickets.value[selected.value])
 const stage = computed(() => phase(ticket.value))
+const signal = computed(() => assess(props.region.rig,props.region.site,props.region.minute,online(props.region)))
+function retune(key:'khz'|'offset'|'tone',event:Event) {
+  const value = Number((event.target as HTMLSelectElement).value)
+  emit('act',{tune:{[key]:value}})
+}
 const current = computed(() => ticket.value.messages.at(-1))
 const due = computed(() => nextRound(selected.value,ticket.value))
 const target = computed(() => stationOf(current.value?.recipient ?? rule.value.from))
@@ -108,6 +113,26 @@ function write(text:string) {
         <h3 ref="phaseHeading" tabindex="-1">{{ headingText }}</h3>
         <span class="mono">{{ region.site }} · {{ mhz(region.rig.khz) }} {{ region.rig.mode }} · {{ localTime(region.minute) }}</span>
       </header>
+      <div v-if="stage!=='available' && stage!=='complete'" class="desk-controls">
+        <label>Desk channel
+          <select :value="region.rig.khz" @change="retune('khz',$event)">
+            <option v-if="!channels.some(c=>c.khz===region.rig.khz)" :value="region.rig.khz">{{ mhz(region.rig.khz) }}</option>
+            <option v-for="c in channels" :key="c.khz" :value="c.khz">{{ c.via ? 'Alder' : c.station }} {{ mhz(c.khz) }}</option>
+          </select>
+        </label>
+        <label>Shift
+          <select :value="region.rig.offset" @change="retune('offset',$event)">
+            <option value="0">Simplex</option><option value="-600">−600 kHz</option><option value="600">+600 kHz</option>
+          </select>
+        </label>
+        <label v-if="signal.via">CTCSS
+          <select :value="region.rig.tone" @change="retune('tone',$event)">
+            <option value="0">Off</option><option value="88.5">88.5 Hz</option><option value="100">100 Hz</option>
+          </select>
+        </label>
+        <button @click="emit('act','wait')">Wait · {{ localTime(nextWatch(signal,region.minute)) }}</button>
+        <span class="mono" aria-live="polite">{{ signal.reason==='contact' ? 'Path open' : signal.heard ? 'Receiving only' : 'No readable signal' }} · {{ localTime(region.minute) }}</span>
+      </div>
       <p v-if="stage === 'available'">{{ rule.offer }}</p>
       <p v-else-if="stage === 'accepted'">
         {{ operators[rule.from].name }} at {{ target }} has traffic for {{ stationOf(rule.to) }}.
@@ -151,6 +176,10 @@ function write(text:string) {
 </template>
 
 <style scoped>
+.desk-controls { display:flex; flex-wrap:wrap; align-items:end; gap:6px }
+.desk-controls label { display:grid; flex:auto; font:500 14px var(--mono); gap:3px }
+.desk-controls select { padding:6px; width:100% }
+.desk-controls span { align-self:center; color:var(--green) }
 .desk,.sheet,form { display:grid; gap:12px; min-width:0; overflow-wrap:anywhere }
 .desk { border-block:1px solid #48616b; padding-block:18px }
 h2 svg,.address { color:var(--green) }

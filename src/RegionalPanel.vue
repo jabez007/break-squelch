@@ -40,6 +40,7 @@ const room = ref(props.region.view === 'shack' || !props.region.last && props.re
 const revealed = ref(0)
 const inspection = ref('')
 const highlight = computed<Target>(() => {
+  if (home.value && signed(props.region)) return 'log'
   if (home.value && props.region.echo?.completedAt && !props.region.watch) return 'ev'
   if (home.value) return props.region.trial && !props.region.controller.fixed ? 'exit' : 'radio'
   if (props.region.relay) return 'exit'
@@ -71,6 +72,7 @@ async function trafficDesk() {
 }
 const documents = { log:'Handwritten log', storage:'Storage cabinet', manual:'Field manual', map:'Basin map' }
 function inspect(target:Target) {
+  if (target === 'log' && signed(props.region)) return emit('open','Logbook')
   if (target in documents) return emit('open',documents[target as keyof typeof documents])
   switch (target) {
     case 'board': return board.value?.show()
@@ -79,6 +81,10 @@ function inspect(target:Target) {
     case 'bench': return act('workbench')
     case 'radio': return act('radio')
     case 'ev':
+      if (signed(props.region)) {
+        inspection.value = watchNote(props.region)
+        return
+      }
       if (props.region.echo?.completedAt) return jump(handover.value)
       if (exchangeTime(props.region)) return investigate('open')
       inspection.value = 'Ev · “The old plate lists two frequencies. We kept a copy in the route notes.”'
@@ -143,10 +149,13 @@ async function watchChange(r:Region) {
 }
 
 async function investigate(step:Step) {
-  if (step === 'return' || step === 'close') room.value = true
+  if (step === 'return' || step === 'close') {
+    room.value = true
+    inspection.value = ''
+  }
   firstBriefing.value = step==='open' && !props.region.echo
   const next = journey(props.region,step)
-  emit('change',step === 'close' ? dispatch(next,'shack') : next)
+  emit('change',next.echo?.view === 'closed' ? dispatch(next,'shack') : next)
   await nextTick()
   firstBriefing.value = false
   if (step === 'open') document.querySelector<HTMLElement>('.field h1')?.focus()
@@ -195,7 +204,7 @@ async function act(action:Operation) {
   <main v-else class="wrap regional" :class="{exploring:room}">
     <article>
       <WorldScene v-if="room" :key="region.site" :place="home ? 'Northlight' : 'Ridge'" :minute="region.minute"
-        :settled="home" :rest-label="'Rest until '+localTime(nextMorning(region.minute))"
+        :signed="signed(region)" :settled="home" :rest-label="'Rest until '+localTime(nextMorning(region.minute))"
         :exit-label="home ? 'Trailhead to Alder Ridge · 30 min' : 'Downhill trail to Northlight · 30 min'"
         :highlight="highlight" :live="home || online(region)" @use="inspect">
         <template v-if="home" #layers><DeskMarks :region="region" /></template>
@@ -218,21 +227,22 @@ async function act(action:Operation) {
           <span class="mono">{{ localTime(region.minute) }}</span>
           <button @click="explore">← Look around</button>
         </div>
-        <section v-if="home && region.echo?.completedAt" ref="handover" tabindex="-1" class="handover">
+        <section v-if="home && region.echo?.completedAt && (!room || !signed(region))" ref="handover" tabindex="-1" class="handover">
           <p v-if="!room && !region.watch">{{ watchNote(region) }}</p>
           <template v-if="!region.watch">
             <p>Nia’s next round · {{ localTime(nextWindow('Riverbend',region.minute)) }}. Check the supply and feed line first. If the relay is quiet, try simplex or wait for another round.</p>
             <button @click="takeWatch(true)">Ask Ev for a guided safety check</button>
           </template>
-          <button v-else-if="signed(region)" @click="emit('open','Logbook')">Read your signed log</button>
+          <p v-else-if="!signed(region)">Ev’s pencil is still tucked into the unfinished watch card.</p>
+          <button v-else-if="!room" @click="emit('open','Logbook')">Read your signed log</button>
         </section>
         <div class="actions">
           <button :aria-pressed="!room && region.view === 'radio'" @click="act('radio')"><RadioTower /> Radio</button>
           <button v-if="!room || !home" :aria-pressed="!room && region.view !== 'radio'" @click="act('workbench')"><Wrench /> {{ home ? 'Workbench' : 'Controller' }}</button>
-          <button v-if="region.completedAt && (room || region.view === 'radio')" class="primary" @click="trafficDesk">
+          <button v-if="region.completedAt && (room || region.view === 'radio')" :class="{primary:!region.echo}" @click="trafficDesk">
             <RadioTower /> Traffic desk
           </button>
-          <button v-if="home && region.echo?.completedAt" class="primary" @click="takeWatch()">
+          <button v-if="home && region.echo?.completedAt" :class="{primary:!signed(region)}" @click="takeWatch()">
             {{ region.watch ? 'Reopen Standing Watch' : 'Standing Watch' }}
           </button>
           <button v-if="home && signed(region)" class="primary" @click="shopChange(openShop(region))"><Wrench /> Operator’s toolkit</button>

@@ -20,7 +20,14 @@ defineProps<{region:Region}>()
       <circle cx="337" cy="166" r="3" fill="#a43918" stroke="#52281a"/>
       <path v-if="region.home?.checkIn" d="M340 187l4 3 9 -9" stroke="#1b5239" fill="none"/>
     </g>
-    <g v-if="signed(region)" transform="translate(288 202) skewX(-32) rotate(-4)">
+    <g v-if="region.echo?.kit" transform="translate(42 175) rotate(-6)">
+      <rect width="57" height="28" rx="3" fill="#162838" stroke="#0f1517"/>
+      <rect width="56" height="20" rx="2" fill="#2a5369" stroke="#122a36"/>
+      <path d="M5 3h46v14H5Z" fill="none" stroke="#75a0a8"/>
+      <path d="M11 19h5v6h-5zm29 0h5v6h-5z" fill="#bc9551"/>
+      <text x="13" y="12" fill="#f7daa6">RX KIT</text>
+    </g>
+    <g v-if="signed(region)" transform="translate(279 208) skewX(-32) rotate(-4)">
       <rect width="59" height="23" rx="2" fill="#151e1d"/>
       <rect width="59" height="20" fill="#295047" stroke="#aa7746"/>
       <path d="M6 0v20M14 6h35v8H14z" fill="#dcba76" stroke="#39231d"/>

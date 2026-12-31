@@ -1,4 +1,4 @@
-import { appointment, atHome, type Home, type HomeAction } from './home.ts'
+import { atHome, type Home, type HomeAction } from './home.ts'
 import type { Toolkit } from './toolkit/book.ts'
 import type { Watch } from './watchRecord.ts'
 import type { Echo } from './echoRecord.ts'
@@ -66,9 +66,6 @@ function call(r: Region): Region {
     reading:{station, via, reason, dbm:down.dbm, obstruction:down.obstruction},
   }
   const next = {...r, last}
-  if (station === 'Millcross' && reason === 'contact' && r.site === 'Northlight' && appointment(r).ready) {
-    return {...next,home:{...r.home,checkIn:r.minute}}
-  }
   if (signal.station !== 'Riverbend' || !signal.active) return next
   if (signal.heard && !next.heardAt) next.heardAt = r.minute
   if (signal.reason === 'contact') {
