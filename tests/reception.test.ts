@@ -1,3 +1,4 @@
+import { demonstrations } from '../src/trafficPractice.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { regional } from './checkpoints.ts'
@@ -32,6 +33,7 @@ test('a clipped call stays clipped on replay, retune, import and a lucky guess',
   assert.deepEqual(project('gate',copy(live).rx).flatMap(p=>p.clip ?? []),['gate-clear'])
   const checked = run(live,note('record'))
   assert.equal(copy(checked).copy?.support,'feedback')
+  assert.equal(demonstrations('gate',copy(checked)).find(e=>e.note.includes('phonetic'))?.group,'T2C')
   const sent = run(checked,{tune:{khz:146520,offset:0}},'wait',note('send'))
   assert.equal(phase(board(sent).gate),'sent')
   const done = run(sent,note('ack'))

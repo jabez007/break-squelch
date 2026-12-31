@@ -3,7 +3,7 @@ import { exchangeTime, readyToReturn, type Echo } from './echoRecord.ts'
 import { collect, compare, claims, type Claim, type RecordId } from './investigation.ts'
 import { beacon, center, endOfPass, meter, packet, pass } from './echoRadio.ts'
 import { demonstrate, observe, tasks, type Task } from './echoPractice.ts'
-import type { Region } from './region.ts'
+import { atStation, type Region } from './region.ts'
 import { refreshStation } from './traffic.ts'
 
 type Bench = 'measure'|'battery'|'remote'|'attenuator'|'decode'|'listen'|'next'|'reset'
@@ -164,7 +164,7 @@ function work(e:Echo,step:Exclude<Step,'open'|'close'|'visit'|'return'>,minute:n
 }
 
 export function journey(r:Region,step:Step):Region {
-  if (r.watch?.open || r.site !== 'Northlight' || !exchangeTime(r)) return r
+  if (!atStation(r) || r.watch?.open || !exchangeTime(r)) return r
   if (!r.echo || r.echo.view === 'closed') {
     if (step !== 'open') return r
     const echo = r.echo ? {...r.echo,view:'shack' as const,notice:''} : start(r.minute)

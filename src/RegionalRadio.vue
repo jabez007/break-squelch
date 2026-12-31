@@ -7,6 +7,8 @@ import { assess, band, channels, initialRig, repeater, nextWatch, type Rig } fro
 import { online, type Action, type Region } from './region.ts'
 import { mhz } from './radio.ts'
 import { clockTime } from './schedule.ts'
+import { morningReply } from './mornings.ts'
+import { appointment } from './home.ts'
 import { followUps } from './traffic.ts'
 import { explain } from './radioReport.ts'
 import PathProfile from './PathProfile.vue'
@@ -48,11 +50,18 @@ watchEffect(() => {
 onUnmounted(() => { audio.receiverNoise.value = 0 })
 // Traffic receipts also update the last call, sometimes in the same simulated minute.
 const conversation = shallowRef<Region['last']>(null)
+const checkIn = ref('')
+const early = ref(false)
 const replies = computed(() => conversation.value === props.region.last ? followUps(props.region) : [])
 async function makeCall() {
+  const before = props.region
   emit('act','call')
   await nextTick()
   conversation.value = props.region.last
+  checkIn.value = props.region.home?.checkIn !== before.home?.checkIn ? morningReply(before) : ''
+  const last = conversation.value
+  early.value = last?.site === 'Northlight' && last.reading.station === 'Millcross'
+    && last.reading.reason === 'contact' && appointment(props.region).deferred
 }
 const next = computed(() => clockTime(nextWatch(signal.value,props.region.minute)))
 const preview = computed(() => channels.map(channel =>
@@ -66,7 +75,7 @@ function value(event: Event) {
 
 <template>
   <section class="instrument">
-    <div class="row face" :class="{shack:region.site==='Northlight'}" :style="{backgroundImage:'linear-gradient(90deg,#081318ec,var(--fade,#08131833 70%),#081318a6),url('+places[region.site].art+')'}">
+    <div class="row face site-banner" :class="{shack:region.site==='Northlight'}" :style="{backgroundImage:'linear-gradient(90deg,#081318ec,var(--fade,#08131833 70%),#081318a6),url('+places[region.site].art+')'}">
       <h2><Radio /> VHF station</h2>
       <span class="mono">{{ places[region.site].name }}</span>
       <button :disabled="silent" :aria-pressed="monitor && !silent" @click="monitor=!monitor">Hiss</button>
@@ -111,6 +120,15 @@ function value(event: Event) {
     <p v-if="!onWatch && region.last" class="response" :class="{live:region.last.reading.reason==='contact'}" role="status">
       <span class="mono">Last call · {{ clockTime(region.last.minute) }} · {{ mhz(region.last.rig.khz) }} MHz</span>
       {{ explain(region.last.reading) }}
+    </p>
+    <p v-if="early && conversation === region.last" role="status" class="response live">
+      Rowan · “Good to hear you early. I’ll still listen for you on the round we planned.”
+    </p>
+    <p v-else-if="checkIn && conversation === region.last" role="status" class="response live">
+      {{ checkIn }}
+    </p>
+    <p v-else-if="!onWatch && region.site==='Northlight' && appointment(region).ready" class="response">
+      Rowan’s morning round · Millcross, 146.520 FM, simplex. Select the channel and make a call.
     </p>
     <p v-for="reply in replies" :key="reply" class="response">{{ reply }}</p>
     <div v-if="revealed < 3" class="row">

@@ -23,6 +23,7 @@ import RegionalPanel from './RegionalPanel.vue'
 import InvestigationJournal from './InvestigationJournal.vue'
 import TrafficLog from './TrafficLog.vue'
 import { dispatch } from './traffic.ts'
+import { dayPart, nextMorning, reviewLog } from './home.ts'
 import { regionalPractice, startRegion, type Region } from './region.ts'
 import { practice, supportLabels } from './learning.ts'
 import { circuit } from './bench.ts'
@@ -46,7 +47,8 @@ const trail = ref('')
 watch(place,(to,from) => {
   if (ready.value) trail.value = places[from].name+' → '+places[to].name
 },{flush:'sync'})
-const audio = useAudio(place)
+const daylight = computed(() => ['Morning','Afternoon'].includes(dayPart(game.value.region?.minute ?? game.value.minute)))
+const audio = useAudio(place,daylight)
 provide(mixerKey,audio)
 const { mix, choosing, unavailable } = audio
 const cue = ref<Cue>()
@@ -108,8 +110,9 @@ const powered = computed(() => game.value.bench.fixed && game.value.bench.on)
 function regional(next: Region) {
   replace({ ...game.value, region:next })
 }
-async function beginRegion() {
-  regional(startRegion(game.value.minute, game.value.bench))
+async function beginRegion(rest = false) {
+  const station = startRegion(game.value.minute, game.value.bench)
+  regional(rest ? dispatch({...station,minute:game.value.minute},'rest') : station)
   await nextTick()
   document.querySelector<HTMLElement>('.regional h2')?.focus()
 }
@@ -120,16 +123,19 @@ async function startAudio(muted:boolean) {
   target?.focus()
 }
 function open(title: string) {
-  if (title === 'Field manual') {
-    const r = game.value.region
+  const r = game.value.region
+  if (title === 'Logbook' && r) {
+    const reviewed = reviewLog(r,stationPanel.value?.reviewShown === true)
+    if (reviewed !== r) regional(reviewed)
+  } else if (title === 'Field manual') {
     if (!r) act('manual')
     else if (r.watch?.open) regional(standWatch(r,'hint',Date.now()))
     else if (r.completedAt) {
       const next = dispatch(r,'manual')
       regional(guideWatch(work(next,'hint',Date.now())))
     }
-  } else if (title === 'Repeater help' && game.value.region) {
-    regional(dispatch(game.value.region,'manual'))
+  } else if (title === 'Repeater help' && r) {
+    regional(dispatch(r,'manual'))
   }
   panel.value = title
   if (dialog.value?.open) void nextTick(() => panelTitle.value?.focus())
@@ -264,10 +270,12 @@ async function restore(next = newGame()) {
             <button :class="{primary: game.microphone}" @click="act('return')">Return to shack</button>
           </template>
         </div>
+        <p v-if="game.step === 7">Ev pins a slip above the receiver. “Rowan keeps a morning round. Stay here tonight. I’ll put the kettle on.”</p>
         <div v-if="game.step === 7" class="actions">
           <button v-if="!account" class="primary" @click="act('ask-rowan')">Ask Rowan about the Silence</button>
           <button :class="{ primary: account }" class="review" @click="open('Logbook')"><NotebookPen /> Review contact</button>
-          <button class="primary" @click="beginRegion">The Regional Network <ArrowRight /></button>
+          <button class="primary" @click="beginRegion(true)">Rest at Northlight · {{ localTime(nextMorning(game.minute)) }}</button>
+          <button @click="beginRegion()">The Regional Network <ArrowRight /></button>
           <button @click="open('Restart mission?')">Play again</button>
         </div>
       </section>
@@ -329,10 +337,11 @@ async function restore(next = newGame()) {
     <p v-else-if="panel === 'Workbench'">Receiver supply · {{ powered ? '12 V' : 'No power' }}. {{ mentor(game) }}</p>
     <p v-else-if="panel === 'Transceiver'">{{ powered ? 'Receiver online. ' + mentor(game) : 'The dial is dark. Check the power supply on the workbench.' }}</p>
     <template v-else-if="panel === 'Basin map'">
-      <BasinMap :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
+      <BasinMap :region="game.region" @pack="regional(dispatch(game.region!,'pack-meter'))" :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
       <button v-if="game.region" @click="dialog?.close(); stationPanel?.depart()">
         {{ game.region.site === 'Ridge' ? 'Return to Northlight' : 'Depart for Alder Ridge' }} · 30 min
       </button>
+      <button v-if="game.region?.site==='Northlight'" @click="dialog?.close(); stationPanel?.depot()">Revisit Larch Depot · 25 min each way</button>
       <button v-if="game.step === 5 && !game.away" @click="dialog?.close(); act(game.packed ? 'travel' : 'pack')">{{ game.packed ? 'Depart for Larch Depot' : 'Pack for the trail' }}</button>
     </template>
     <template v-else-if="panel === 'Field manual' && game.region && !game.region.completedAt">
@@ -378,6 +387,8 @@ async function restore(next = newGame()) {
       <p>In the US, 146.520 MHz is the national 2 meter FM simplex calling frequency. The station names are fictional. This game never transmits.</p>
     </template>
     <template v-else-if="panel === 'Logbook'">
+      <p v-if="game.region?.home?.identity?.name">Operator · {{ game.region.home.identity.name }}</p>
+      <p v-if="game.region?.home?.checkIn">Latest morning check-in · Millcross · {{ localTime(game.region.home.checkIn) }}</p>
       <template v-if="game.region?.watch">
         <h3>Standing Watch · station log</h3>
         <p v-for="e in game.region.watch.first ?? game.region.watch.current.events" :key="e.duty">

@@ -1,5 +1,6 @@
+import { appointment } from './home.ts'
 import { assess, type Assessment, type Station } from './network.ts'
-import { advance, online, type Action, type Region } from './region.ts'
+import { advance, blockedAtDepot, online, type Action, type Region } from './region.ts'
 import { explain } from './radioReport.ts'
 import { capture, clarify, missing, readbackMatches, transcript } from './reception.ts'
 import { scriptFor, operators, requestIds, requests, stationOf, type RequestId } from './trafficContent.ts'
@@ -202,13 +203,23 @@ function work(r:Region,action:Task):Region {
   return {...station,traffic:{...traffic,[action.request]:next}}
 }
 
+// A traffic receipt also logs a two-way path. Only a deliberate call takes Rowan’s round.
+function finishCall(r:Region) {
+  const reading = r.last?.reading
+  const checkIn = r.site === 'Northlight' && reading?.station === 'Millcross'
+    && reading.reason === 'contact' && appointment(r).ready
+  const station = checkIn ? {...r,home:{...r.home,checkIn:r.minute}} : r
+  return r.completedAt ? discover(station,true) : station
+}
+
 export function dispatch(r:Region,a:Operation):Region {
+  if (blockedAtDepot(r,a)) return r
   if (r.watch?.open || (r.echo && r.echo.view !== 'closed')) return r
   if (a === 'monitor') return r.completedAt && r.view === 'radio' ? discover(r,false) : r
   if (typeof a === 'object' && 'request' in a) return work(r,a)
   const next = refreshStation(r,advance(r,a))
+  if (a === 'call') return finishCall(next)
   if (!next.completedAt) return next
-  if (a === 'call') return discover(next,true)
   if (a === 'manual' && next.traffic) {
     const {seeds,landing,gate} = board(next)
     const guide = (t:Ticket) => t.accepted && phase(t) !== 'complete' ? {...t,guided:true} : t

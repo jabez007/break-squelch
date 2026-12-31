@@ -19,7 +19,7 @@ async function openDesk(page:Page) {
 }
 
 async function simplex(page:Page) {
-  await page.getByLabel('TX offset').selectOption('0')
+  await page.locator('.desk-controls').getByLabel('TX offset').selectOption('0')
 }
 
 test('offline exchange recovers a bad copy, a missed watch and a pending receipt after export',async ({page}) => {
@@ -31,7 +31,7 @@ test('offline exchange recovers a bad copy, a missed watch and a pending receipt
   await expect(desk.getByRole('heading',{name:'Ready to receive'})).toBeFocused()
   await choose(page,'Millcross')
   await simplex(page)
-  await choose(page,'Next watch','Receive message')
+  await choose(page,'Next watch · Day','Receive message')
   const copy = page.getByRole('textbox',{name:'Copy message'})
   await copy.fill('OFFER TWO')
   await choose(page,'Record copy')
@@ -39,7 +39,7 @@ test('offline exchange recovers a bad copy, a missed watch and a pending receipt
   await copy.fill('OFFER SIX SEED BAGS AT LANDING')
   await choose(page,'Record copy','Riverbend','Call and relay')
   await expect(desk).toContainText('off watch')
-  await choose(page,'Next watch')
+  await choose(page,'Next watch · Day')
   await expect(desk).not.toContainText('off watch')
   await choose(page,'Alder output','Call and relay')
   await expect(desk).toContainText('simplex only')
@@ -61,7 +61,7 @@ test('offline exchange recovers a bad copy, a missed watch and a pending receipt
   await expect(desk).toContainText('SEND FOUR KEEP TWO FOR MILL')
   await expect(page.getByRole('group',{name:'Build your readback'})).toBeFocused()
   await copy.fill('SEND FOUR KEEP TWO FOR MILL')
-  await choose(page,'Record copy','Millcross','Next watch','Call and relay')
+  await choose(page,'Record copy','Millcross','Next watch · Day','Call and relay')
   await expect(desk).not.toContainText('split the seed')
   await choose(page,'Request acknowledgment')
   await expect(desk).toContainText('split the seed')
@@ -103,7 +103,7 @@ test('a phone operator takes a concurrent direct request to the ridge and return
   await choose(page,'Landing watch')
   await expect(copy).toHaveValue('LOAD AT EAST')
   await copy.fill('LOAD AT EAST STEPS AFTER DAWN')
-  await choose(page,'Record copy','Millcross','Next watch','Call and relay','Request acknowledgment')
+  await choose(page,'Record copy','Millcross','Next watch · Day','Call and relay','Request acknowledgment')
   await expect(page.getByText(/posted the landing instructions/)).toBeVisible()
   await expect(page.getByText(/The cart crew has the new directions/)).toHaveCount(0)
   await choose(page,'Make call')

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import { location } from '../scene/places.ts'
 import type { Game } from '../game.ts'
 import { supportLabels } from '../learning.ts'
 import { dueAt, nextDuty } from '../watchRecord.ts'
@@ -14,7 +15,8 @@ const log = computed(() => observations(props.game))
 const r = computed(() => props.game.region)
 const review = computed(() => r.value?.watch && dueAt(r.value.watch))
 const active = computed(() => r.value?.watch && nextDuty(r.value.watch.current))
-const available = computed(() => r.value?.site === 'Northlight' && r.value.echo?.view === 'closed')
+const away = computed(() => location(props.game)!=='Northlight')
+const available = computed(() => !away.value && r.value?.echo?.view === 'closed')
 const unlocked = computed(()=>available.value && r.value && signed(r.value))
 const practice = computed(()=>recommend(r.value?.toolkit ?? {log:{}},Date.now()))
 const selected = ref<Group>()
@@ -48,7 +50,9 @@ function choose(group:Group) {
       <button v-if="r?.echo?.completedAt" @click="emit('practice','watch')">Watch and drills</button>
     </template>
   </div>
-  <p v-if="!available">Return to the Northlight station after Bellweather for direct practice links.</p>
+  <p v-if="away">Return to Northlight first.</p>
+  <p v-else-if="r?.echo?.view==='shack'">Close the investigation to use station practice links.</p>
+  <p v-else-if="!available">Station practice links open at Northlight after Bellweather.</p>
   <p v-if="review" class="live">{{ Date.now() >= review ? 'A spaced drill is available.' : 'Try a spaced drill after '+new Date(review).toLocaleString()+'.' }} Take as long as you need.</p>
   <template v-if="unlocked">
     <h3>Toolkit practice</h3>

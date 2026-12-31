@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watchPostEffect } from 'vue'
 import { Check, Map, MapPin, RadioTower, Truck, Wrench } from '@lucide/vue'
 import { online, type Region } from './region.ts'
 import { dispatch, stationStatus, type Operation } from './traffic.ts'
@@ -12,17 +12,24 @@ import EchoPanel from './EchoPanel.vue'
 import { exchangeTime } from './echoRecord.ts'
 import { journey, type Step } from './echoes.ts'
 import TrafficPanel from './TrafficPanel.vue'
-import { localTime, simplexWindowText, windowText } from './schedule.ts'
+import { localTime, nextWindow, simplexWindowText, windowText } from './schedule.ts'
 import { repeater } from './network.ts'
 import { mhz } from './radio.ts'
 import BenchPanel from './BenchPanel.vue'
 import ControllerPanel from './ControllerPanel.vue'
+import { appointment, dayPart, nextMorning, reasons, reviewAvailable, watchNote } from './home.ts'
+import { stationNote } from './mornings.ts'
+import WorkBoard from './WorkBoard.vue'
+import DeskMarks from './scene/DeskMarks.vue'
 import WorldScene from './scene/WorldScene.vue'
 import type { Target } from './scene/places.ts'
 import RegionalRadio from './RegionalRadio.vue'
 
 const props = defineProps<{ region:Region }>()
 const emit = defineEmits<{ change:[next:Region], open:[title:string], checkpoint:[] }>()
+const board = ref<InstanceType<typeof WorkBoard>>()
+const schedule = computed(() => appointment(props.region))
+const identity = computed(() => props.region.home?.identity)
 const title = ref<HTMLElement>()
 const notes = ref<HTMLElement>()
 const firstBriefing = ref(false)
@@ -30,10 +37,12 @@ const desk = ref<InstanceType<typeof TrafficPanel>>()
 const selected = ref<RequestId>(props.region.traffic?.seeds.accepted || props.region.traffic?.gate?.messages[0]?.ack ? 'seeds' : 'gate')
 const home = computed(() => props.region.site === 'Northlight')
 // Resume an in-progress instrument. Travel always lands in the painting.
-const room = ref(!props.region.last && props.region.view === 'radio' && !props.region.controller.fixed)
+const room = ref(props.region.view === 'shack' || !props.region.last && props.region.view === 'radio' && !props.region.controller.fixed)
 const revealed = ref(0)
 const inspection = ref('')
 const highlight = computed<Target>(() => {
+  if (home.value && signed(props.region)) return 'log'
+  if (home.value && props.region.echo?.completedAt && !props.region.watch) return 'ev'
   if (home.value) return props.region.trial && !props.region.controller.fixed ? 'exit' : 'radio'
   if (props.region.relay) return 'exit'
   return online(props.region) ? 'radio' : 'bench'
@@ -42,12 +51,19 @@ const arrival = computed(() => {
   if (inspection.value) return inspection.value
   if (!home.value) return online(props.region)
     ? 'The relay holds. On the case beside the trail, the portable set is ready for a call.'
-    : 'Wind tugs at the tower stays. The relay is silent. A service plate hangs inside the open cabinet.'
-  if (props.region.completedAt) return 'Back at Northlight. The path through Alder is in your log. Check the traffic desk for calls.'
-  if (props.region.controller.fixed) return 'The mast rises above the trees again. Check the relay from this end of the valley.'
-  return 'Rowan needs a route to Riverbend. You can try their direct channel from here.'
+    : 'Wind tugs at the tower stays. The relay is silent. '+(props.region.home?.meter ? 'Your bench meter is in the pack.' : 'Borrow the meter in the cabinet.')
+  return stationNote(props.region)
+})
+// A due review can still be hidden by an instrument or the work board.
+// A restored game mounts a fresh panel. Only the acknowledged review is saved.
+const arrivalLine = ref<HTMLElement>()
+const reviewShown = ref(false)
+watchPostEffect(() => {
+  if (!arrivalLine.value || !home.value || inspection.value || board.value?.visible) return
+  if (reviewAvailable(props.region)) reviewShown.value = true
 })
 function explore() {
+  if (home.value) emit('change',dispatch(props.region,'shack'))
   inspection.value = ''
   room.value = true
   nextTick(() => document.querySelector<HTMLButtonElement>('.world .target')?.focus())
@@ -58,12 +74,23 @@ async function trafficDesk() {
 }
 const documents = { log:'Handwritten log', storage:'Storage cabinet', manual:'Field manual', map:'Basin map' }
 function inspect(target:Target) {
+  if (target === 'log' && signed(props.region)) {
+    inspection.value = ''
+    return emit('open','Logbook')
+  }
   if (target in documents) return emit('open',documents[target as keyof typeof documents])
   switch (target) {
+    case 'board': return board.value?.show()
+    case 'rest': return act('rest')
     case 'exit': return act('travel')
     case 'bench': return act('workbench')
     case 'radio': return act('radio')
     case 'ev':
+      if (signed(props.region)) {
+        inspection.value = ''
+        return
+      }
+      if (props.region.echo?.completedAt) return jump(handover.value)
       if (exchangeTime(props.region)) return investigate('open')
       inspection.value = 'Ev · “The old plate lists two frequencies. We kept a copy in the route notes.”'
       break
@@ -80,7 +107,13 @@ function inspect(target:Target) {
   }
 }
 function showInstrument() { room.value = false }
-defineExpose({depart:() => act('travel'), showInstrument})
+const handover = ref<HTMLElement>()
+function takeWatch(guided = false) {
+  const now = Date.now()
+  const shift = standWatch(props.region,'start',now)
+  return watchChange(guided ? standWatch(shift,'hint',now) : shift)
+}
+defineExpose({reviewShown, depot:() => act('depot'), depart:() => act('travel'), showInstrument})
 const tasks = computed(() => [
   { name:'Try Riverbend direct', done:!!props.region.trial, optional:true },
   { name:'Restore the ridge relay', done:props.region.controller.fixed && (online(props.region) || !!props.region.relay) },
@@ -108,6 +141,11 @@ async function shopChange(r:Region) {
 
 async function watchChange(r:Region) {
   const moved = r.watch?.open !== props.region.watch?.open
+  if (moved && !r.watch?.open && signed(r)) {
+    r = dispatch(r,'shack')
+    room.value = true
+    inspection.value = ''
+  }
   emit('change',r)
   if (!moved) return
   await nextTick()
@@ -116,9 +154,13 @@ async function watchChange(r:Region) {
 }
 
 async function investigate(step:Step) {
-  if (step === 'return' || step === 'close') room.value = true
+  if (step === 'return' || step === 'close') {
+    room.value = true
+    inspection.value = ''
+  }
   firstBriefing.value = step==='open' && !props.region.echo
-  emit('change',journey(props.region,step))
+  const next = journey(props.region,step)
+  emit('change',next.echo?.view === 'closed' ? dispatch(next,'shack') : next)
   await nextTick()
   firstBriefing.value = false
   if (step === 'open') document.querySelector<HTMLElement>('.field h1')?.focus()
@@ -128,11 +170,17 @@ async function act(action:Operation) {
   const focused = document.activeElement
   const next = dispatch(props.region,action)
   const wasRoom = room.value
+  if (action === 'rest' || action === 'join' || action === 'postpone') inspection.value = ''
   if (action === 'travel') {
     room.value = true
     inspection.value = ''
   } else if (action === 'radio' || action === 'workbench') room.value = false
-  const moved = wasRoom !== room.value || next.view !== props.region.view || next.site !== props.region.site
+  if (action === 'depot' || action === 'shack') {
+    room.value = true
+    inspection.value = ''
+  }
+  const moved = wasRoom !== room.value || (!room.value && next.view !== props.region.view)
+    || action === 'depot' || action === 'shack' || next.site !== props.region.site
   const resultId = next.prediction !== props.region.prediction ? 'mast-result'
     : next.guided !== props.region.guided ? 'repeater-hint' : null
   emit('change',next)
@@ -148,33 +196,58 @@ async function act(action:Operation) {
 </script>
 
 <template>
-  <Toolkit v-if="region.toolkit?.active" :region="region" @change="shopChange" @checkpoint="emit('checkpoint')" />
+  <main v-if="region.view==='depot'" class="wrap exploring">
+    <WorldScene place="Depot" :minute="region.minute" :hidden="['mic']" highlight="tester"
+      @use="$event==='exit' ? act('shack') : inspection='The tester still lights. A loop of wire holds the replacement lead away from the hinge.'">
+      <template #name><h2 ref="title" tabindex="-1">Larch Depot</h2></template>
+    </WorldScene>
+    <section class="station-bar"><p role="status">{{ inspection || 'The hook where you found the microphone is empty. The tool case is still here.' }}</p></section>
+  </main>
+  <Toolkit v-else-if="region.toolkit?.active" :region="region" @change="shopChange" @checkpoint="emit('checkpoint')" />
   <WatchPanel v-else-if="region.watch?.open" :region="region" @change="watchChange" @checkpoint="emit('checkpoint')" />
   <EchoPanel :briefing="firstBriefing" v-else-if="region.echo && region.echo.view !== 'closed'" :echo="region.echo" :minute="region.minute" @act="investigate" />
-  <main v-else class="wrap regional" :class="{exploring:room}">
+  <main v-else class="wrap regional" :class="[{exploring:room},region.site,dayPart(region.minute)]">
     <article>
       <WorldScene v-if="room" :key="region.site" :place="home ? 'Northlight' : 'Ridge'" :minute="region.minute"
+        :signed="signed(region)" :settled="home" :rest-label="'Rest until '+localTime(nextMorning(region.minute))"
         :exit-label="home ? 'Trailhead to Alder Ridge · 30 min' : 'Downhill trail to Northlight · 30 min'"
         :highlight="highlight" :live="home || online(region)" @use="inspect">
+        <template v-if="home" #layers><DeskMarks :region="region" /></template>
+        <span class="mono" aria-live="polite">{{ dayPart(region.minute) }} · {{ localTime(region.minute) }}</span>
         <template #name><h2 ref="title" tabindex="-1">{{ home ? 'Northlight Shack' : 'Alder Ridge' }}</h2></template>
       </WorldScene>
+      <WorkBoard v-if="home && room" ref="board" :region="region" @act="act" @traffic="selected=$event; trafficDesk()" />
       <section class="station-bar">
         <template v-if="room">
-          <div class="eyebrow">{{ current }} · {{ online(region) ? 'Relay online' : 'Relay offline' }}</div>
-          <p aria-live="polite">{{ arrival }}</p>
+          <div class="eyebrow">{{ identity?.name || 'Northlight' }} · {{ current }} · {{ online(region) ? 'Relay online' : 'Relay offline' }}</div>
+          <p ref="arrivalLine" aria-live="polite">{{ arrival }}</p>
+          <p v-if="home" class="slate">
+            <button @click="board?.show()">View schedule &amp; operator page</button>
+            <span role="status">{{ schedule.ready ? 'Rowan on watch now' : 'Rowan · '+localTime(schedule.at) }}</span>
+            <span v-if="identity?.reason">{{ reasons[identity.reason] }}</span>
+          </p>
         </template>
         <div v-else class="row">
           <h2 ref="title" tabindex="-1"><MapPin /> {{ home ? 'Northlight Shack' : 'Alder Ridge' }}</h2>
           <span class="mono">{{ localTime(region.minute) }}</span>
           <button @click="explore">← Look around</button>
         </div>
+        <section v-if="home && region.echo?.completedAt && (!room || !signed(region))" ref="handover" tabindex="-1" class="handover">
+          <p v-if="!room && !region.watch">{{ watchNote(region) }}</p>
+          <template v-if="!region.watch">
+            <p>Nia’s next round · {{ localTime(nextWindow('Riverbend',region.minute)) }}. Check the supply and feed line first. If the relay is quiet, try simplex or wait for another round.</p>
+            <button @click="takeWatch(true)">Ask Ev for a guided safety check</button>
+          </template>
+          <p v-else-if="!signed(region)">Ev’s pencil is still tucked into the unfinished watch card.</p>
+          <button v-else-if="!room" @click="emit('open','Logbook')">Read your signed log</button>
+        </section>
         <div class="actions">
           <button :aria-pressed="!room && region.view === 'radio'" @click="act('radio')"><RadioTower /> Radio</button>
           <button v-if="!room || !home" :aria-pressed="!room && region.view !== 'radio'" @click="act('workbench')"><Wrench /> {{ home ? 'Workbench' : 'Controller' }}</button>
-          <button v-if="region.completedAt && (room || region.view === 'radio')" class="primary" @click="trafficDesk">
+          <button v-if="region.completedAt && (room || region.view === 'radio')" :class="{primary:!region.echo}" @click="trafficDesk">
             <RadioTower /> Traffic desk
           </button>
-          <button v-if="home && region.echo?.completedAt" class="primary" @click="watchChange(standWatch(region,'start',Date.now()))">
+          <button v-if="home && region.echo?.completedAt" :class="{primary:!signed(region)}" @click="takeWatch()">
             {{ region.watch ? 'Reopen Standing Watch' : 'Standing Watch' }}
           </button>
           <button v-if="home && signed(region)" class="primary" @click="shopChange(openShop(region))"><Wrench /> Operator’s toolkit</button>
@@ -213,6 +286,8 @@ async function act(action:Operation) {
         <p v-else-if="region.completedAt" class="live">Link confirmed. <template v-if="!region.traffic?.gate?.messages[0]?.ack">Nia has a short message for Rowan. Open the traffic desk to hear it on Riverbend’s watch.</template> Rowan needs help with a seed exchange.</p>
         <p v-else-if="region.relay">Riverbend heard you through Alder. Bring the station back to Northlight.</p>
         <p v-else-if="region.direct">Direct contact logged. Can the relay carry the same traffic at lower power?</p>
+        <p v-else-if="region.controller.fixed">Controller repaired. Test the route through Alder.</p>
+        <p v-else-if="schedule.ready && !region.trial">Morning check-in · Millcross. The rig is free for your own calls.</p>
         <p v-else>Rowan asks, “Can you reach Riverbend? Try their direct channel and check the route through Alder.”</p>
         <ol>
           <li v-for="task in tasks.filter(t => !t.optional || t.done || !region.completedAt)" :key="task.name" :class="{past:task.done}" :aria-current="task.name===current ? 'step' : undefined">
@@ -246,6 +321,9 @@ async function act(action:Operation) {
 </template>
 
 <style scoped>
+.handover { margin-block:12px; padding-left:16px; border-left:3px solid #be9254 }
+.handover button { margin-top:8px }
+.slate { display:flex; flex-wrap:wrap; gap:12px; align-items:center; color:var(--green) }
 .regional { align-items:start }
 .world h2 { font-size:clamp(22px,2.8vw,42px); scroll-margin-top:24px }
 .exploring .station-bar { background:linear-gradient(#152630,#111c24); border-top:2px solid #ca924f }

@@ -1,4 +1,4 @@
-import { Archive, BookOpen, BookMarked, Boxes, Cable, ClipboardList, Footprints, Map, MessageCircle, Radio, Satellite, Wrench, RadioTower } from '@lucide/vue'
+import { Moon, Archive, BookOpen, BookMarked, Boxes, Cable, ClipboardList, Footprints, Map, MessageCircle, Radio, Satellite, Wrench, RadioTower } from '@lucide/vue'
 import shack from '../art/shack.png'
 import depot from '../art/depot.png'
 import ridge from '../art/alder.webp'
@@ -11,7 +11,7 @@ function point<T extends string>(id:T, label:string, icon:typeof Radio, x:number
 }
 export const places = {
   Northlight: {
-    name:'Northlight Shack', art:shack, alt:'Ev Calder sits by a radio overlooking the forest and a distant tower at sunset.',
+    name:'Northlight Shack', art:shack, alt:'Ev Calder sits by a radio overlooking the forest and a distant tower.',
     points:[
       point('bench','Use workbench',Wrench,57,60),
       point('radio','Use transceiver',Radio,39,68),
@@ -21,6 +21,8 @@ export const places = {
       point('manual','Read handbook',BookOpen,8,84),
       point('storage','Storage cabinet',Boxes,95,31),
       point('exit','Trailhead',Footprints,94,81),
+      point('board','Work board',ClipboardList,60,72),
+      point('rest','Rest until morning',Moon,90,61),
     ],
   },
   Depot: {
@@ -56,6 +58,7 @@ export const places = {
 } as const
 export type Place = keyof typeof places
 export function location(game:Readonly<Game>):Place {
+  if (game.region?.view === 'depot') return 'Depot'
   if (game.region?.echo?.view === 'archive') return 'Bellweather'
   if (game.region?.site === 'Ridge') return 'Ridge'
   return game.away ? 'Depot' : 'Northlight'

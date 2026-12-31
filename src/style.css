@@ -13,6 +13,14 @@
   color:#f6f4ec;
 }
 * { box-sizing:border-box }
+/* Crop the Ridge instrument headers to the portable set outside sunset hours. */
+.regional.Ridge:not(.Evening) .site-banner {
+  background-position:center bottom;
+  background-size:100% 100%,auto 250%;
+  background-color:#527793;
+  background-blend-mode:normal,luminosity;
+}
+.regional.Ridge.Night .site-banner { background-color:#20334d; background-blend-mode:normal,soft-light }
 body,h1,h2,h3,p,ol { margin:0 }
 body { min-height:100vh; background:radial-gradient(ellipse at 35% 25%, #1d2b36, transparent 65%) }
 svg { width:20px; height:20px; stroke-width:1.8; flex-shrink:0 }
