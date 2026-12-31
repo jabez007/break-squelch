@@ -126,9 +126,9 @@ const region = z.strictObject({
 
 const schema = firstContact.safeExtend({region:region.optional(),exam:examRecord.optional(),plans:planning.optional()})
   .refine(g => !g.region || (g.step === 7 && g.region.minute >= g.minute))
-const version = 2
+const version = 3
 export class NewerSaveError extends Error {}
-const saveFile = z.strictObject({version:z.literal([1,version]), game:schema, checksum:z.string()})
+const saveFile = z.strictObject({version:z.literal([1,2,version]), game:schema, checksum:z.string()})
 
 async function checksum(game: Game) {
   const bytes = new TextEncoder().encode(JSON.stringify(game))

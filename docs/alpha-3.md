@@ -10,7 +10,7 @@ Inspect the basin map before departure. Its lines record past routes and leads. 
 
 **The Chair Beside the Bench.** File the Bellweather chronology and return home. Speak to Ev to review Nia's next window and the fallback. Start Standing Watch independently or ask Ev to guide the safety check. The latter calls the existing hint action for the current duty. Later duties still start without assistance. Leave and reopen the shift if you need more time.
 
-**The Morning After.** Return to the station after signing. Rest until the morning round. Ev reads the time of Millcross's priority receipt in the first watch log. A practice drill cannot change that entry. Ev keeps the review open until you select the green notebook to read the original log. Later [morning conversations](../src/mornings.ts) can refer to yesterday's work. Every third day, Rowan can ask for a signal check from the mill floor during the regular round. Tomas's loan equipment is available through Ev at the Northlight bench. Take the load bank job, call Rowan again or return to the air without a work order.
+**The Morning After.** Return to the station after signing. Rest until the morning round. Ev reads the time of Millcross's priority receipt in the first watch log. A practice drill cannot change that entry. Ev keeps the review open until you read the signed log through the green notebook, the header Logbook or the radio. Later [morning conversations](../src/mornings.ts) can refer to yesterday's work. Every third day, Rowan can ask for a signal check from the mill floor during the regular round. Tomas's loan equipment is available through Ev at the Northlight bench. Take the load bank job, call Rowan again or return to the air without a work order.
 
 ## Implementation choices
 
@@ -21,9 +21,9 @@ Inspect the basin map before departure. Its lines record past routes and leads. 
 
 ## Save compatibility
 
-[The codec](../src/save.ts) accepts the integrated Technician version 1 schema and version 2. Both validate the saved state and checksum. Missing home fields mean no identity, no postponement and no recorded morning call. Existing timestamps, measurements, first agreements, historical entries and signed logs stay intact. An old visit with no surviving record cannot always be inferred. The map leaves that trail open without claiming a visit.
+[The codec](../src/save.ts) accepts versions 1 through 3. It validates each saved state and checksum. Missing home fields mean no identity, no postponement and no recorded morning call. Existing timestamps, measurements, first agreements, historical entries and signed logs stay intact. An old visit with no surviving record cannot always be inferred. The map leaves that trail open without claiming a visit.
 
-The next save or export writes version 2, including the optional identity. The optional `home.reviewed` flag records opening the notebook once Ev's review is due. If absent, even a late return after several days can trigger the review. Newer numbered saves trigger an update message. Alpha 2 cannot read a version 2 save. Keep the original export to return to an older build. This policy covers the integrated Technician saves, excluding discarded development formats.
+The next save or export writes version 3, including the optional identity. The optional `home.reviewed` flag records opening the signed log once Ev's review is due. If absent, even a late return after several days can trigger the review. Newer numbered saves trigger an update message. Early Alpha 3 builds wrote version 2. Some wrote the review flag and some rejected it. The same reader accepts both variants. Version 3 makes older builds display their update message before checking individual fields. Keep the original export to return to an older build. This policy covers the integrated Technician saves, excluding discarded development formats.
 
 ## Playthrough and observations
 
@@ -38,7 +38,7 @@ The route uses Playwright input. I reviewed the rendered scenes and ran separate
 
 ## Verification
 
-The [unit tests](../tests/home.test.ts) cover missed and deferred calls, radio failures, duplicate calls, travel and save round trips. The suite loads [two original Alpha 2 exports](../tests/fixtures/alpha-2) with a pending receipt and a signed watch. The full check used five exports made with the actual [Alpha 2 merge](https://github.com/jabez007/break-squelch/commit/0b2a2792cd3fdfdbb95a95f668180fa0cbbf73b9) covering First Contact, the regional link, a pending receipt, Bellweather and the signed watch. Each decoded unchanged and survived a version 2 export and reload. The old reader rejected each updated file with its newer-version message.
+The [unit tests](../tests/home.test.ts) cover missed and deferred calls, radio failures, duplicate calls, travel and save round trips. The suite loads [two original Alpha 2 exports](../tests/fixtures/alpha-2) with a pending receipt and a signed watch. The full check used five exports made with the actual [Alpha 2 merge](https://github.com/jabez007/break-squelch/commit/0b2a2792cd3fdfdbb95a95f668180fa0cbbf73b9) covering First Contact, the regional link, a pending receipt, Bellweather and the signed watch. Each decoded unchanged and survived a version 2 export and reload in the initial playthrough. Both Alpha 2 fixtures and two exports from `dad8be4`, before and [after the review](../tests/fixtures/alpha-3/reviewed.json), survived a version 3 round trip unchanged. The reader at `4224397` gave the update message for all four new exports.
 
 The [project scripts](../package.json) passed 97 unit tests and 58 Chromium scenarios. Type checking, the production build, [workflow](../.github/workflows/test.yaml) lint and whitespace checks passed. There is no configured application linter, formatter or complexity threshold. Vite reported 618.55 kB for the main script, 204.32 kB compressed, with the existing large chunk and Zod annotation warnings.
 

@@ -242,8 +242,8 @@ Wait for **Saved locally** before leaving. In **Settings**, choose **Export save
 before clearing site data or changing devices. To load a file, choose **Import save**, review
 the mission step, and confirm replacement.
 
-The [save reader](src/save.ts) accepts Technician save versions 1 and 2.
-Alpha 3 writes version 2. Your optional nickname, motivation and experience
+The [save reader](src/save.ts) accepts Technician save versions 1 through 3.
+Alpha 3 writes version 3. Your optional nickname, motivation and experience
 are included in exported files. Keep a copy of your earlier export if you
 need to use an older build. Update the game before loading a newer save.
 See the [compatibility notes](docs/alpha-3.md#save-compatibility).
