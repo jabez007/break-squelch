@@ -22,6 +22,12 @@ include later story ideas and spoilers.
 Milestone 3A (**Messages That Matter**) introduces repeatable traffic requests.
 Carry a seed offer to Riverbend and bring its reply back to Millcross.
 The landing crew also needs a direct radio check.
+
+[Neighbors Across the Basin](docs/alpha-4a.md) opens two roads on the
+**Basin map** after Rowan acknowledges the seed count. Visit either
+settlement first. Compare the blue tags with the stores board at Millcross.
+At Riverbend, ask Nia what the crew will do if Alder goes quiet.
+You can keep exploring or go to Bellweather at any time after the agreement.
 The local dialogue and terrain are provisional.
 
 In **Echoes of Yesterday**, Milestone 3B, visit Imani Bell at Bellweather
@@ -242,11 +248,11 @@ Wait for **Saved locally** before leaving. In **Settings**, choose **Export save
 before clearing site data or changing devices. To load a file, choose **Import save**, review
 the mission step, and confirm replacement.
 
-The [save reader](src/save.ts) accepts Technician save versions 1 through 3.
-Alpha 3 writes version 3. Your optional nickname, motivation and experience
+The [save reader](src/save.ts) accepts Technician save versions 1 through 4.
+Alpha 4A writes version 4. Your optional nickname, motivation and experience
 are included in exported files. Keep a copy of your earlier export if you
 need to use an older build. Update the game before loading a newer save.
-See the [compatibility notes](docs/alpha-3.md#save-compatibility).
+See the [compatibility notes](docs/alpha-4a.md#save-compatibility).
 
 After the first published release, increment the format number for
 each schema change, including new optional fields. This lets cached
@@ -553,10 +559,11 @@ The [update tests](tests/offline.spec.ts) check that the browser announces a
 waiting update and rejects a stale copy of the page.
 
 OpenAI image generation produced the [paintings](src/art) of Northlight,
-Larch Depot, Alder Ridge and Bellweather for this game. Ev and Rowan's
+Larch Depot, Alder Ridge, Bellweather, Millcross and Riverbend for this game. Ev and Rowan's
 [First Contact recordings](src/scene/voice) use synthetic voices generated
-with OpenAI Sound. The [Alpha 1 manifest](docs/alpha-1.md#asset-manifest)
-and [Alpha 2 manifest](docs/alpha-2.md#asset-manifest) list the scripts
+with OpenAI Sound. The [Alpha 1 manifest](docs/alpha-1.md#asset-manifest),
+[Alpha 2 manifest](docs/alpha-2.md#asset-manifest) and
+[settlement manifest](docs/alpha-4a.md#asset-manifest) list the scripts
 and sources. The build bundles
 fonts and icons locally and includes third-party notices in `dist/licenses.txt`.
 
