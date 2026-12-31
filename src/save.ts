@@ -7,7 +7,7 @@ import { echoRecord, validEcho } from './echoRecord.ts'
 import { z } from 'zod'
 import type { Game } from './game.ts'
 import { band, millcross, riverbend, repeater } from './network.ts'
-import type { Region } from './region.ts'
+import { atDepot, type Region } from './region.ts'
 import { trafficRecord, validTicket } from './trafficRecord.ts'
 import { requestIds } from './trafficContent.ts'
 import { ids } from './story.ts'
@@ -89,7 +89,7 @@ const controller = z.strictObject({
 function validRegion(r: Region) {
   if (r.home?.checkIn && r.home.checkIn > r.minute) return false
   if (r.view === 'repair' && r.site !== 'Ridge') return false
-  if (r.view === 'depot' && (r.watch?.open || r.toolkit?.active || (r.echo && r.echo.view !== 'closed'))) return false
+  if (atDepot(r) && (r.watch?.open || r.toolkit?.active || (r.echo && r.echo.view !== 'closed'))) return false
   if (['shack','depot','lab'].includes(r.view) && r.site !== 'Northlight') return false
   if (r.completedAt !== null && (!r.relay || r.completedAt < r.relay.minute || r.completedAt > r.minute)) return false
   if (r.relay && r.site === 'Northlight' && !r.completedAt) return false

@@ -99,11 +99,27 @@ function equipment(r: Region, action: Equipment): Region {
   return {...r,controller:repair(r.controller, action)}
 }
 
+// Larch is a walking trip. The rig stays at the Northlight radio site.
+export function atDepot(r:Region) {
+  return r.view === 'depot'
+}
+
+export function atStation(r:Region) {
+  return r.site === 'Northlight' && !atDepot(r)
+}
+
+export function blockedAtDepot(r:Region,action:unknown) {
+  return atDepot(r) && action !== 'shack'
+}
+
+function homeAction(action:Action):action is HomeAction {
+  return action === 'shack' || action === 'depot' || action === 'rest' || action === 'join'
+    || action === 'postpone' || action === 'pack-meter' || (typeof action === 'object' && 'identity' in action)
+}
+
 export function advance(r: Region, action: Action): Region {
-  if (r.view === 'depot' && action !== 'shack') return r
-  if (action === 'shack' || action === 'depot') return atHome(r,action)
-  if (action === 'rest' || action === 'join' || action === 'postpone' || action === 'pack-meter'
-    || (typeof action === 'object' && 'identity' in action)) return atHome(r,action)
+  if (blockedAtDepot(r,action)) return r
+  if (homeAction(action)) return atHome(r,action)
   if (action === 'radio') return {...r,view:'radio'}
   if (action === 'workbench') return {...r,view:r.site === 'Ridge' ? 'repair' : 'lab'}
   // The manual covers both open circuits and repeater access, regardless of the current panel.

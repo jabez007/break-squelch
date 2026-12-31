@@ -1,6 +1,6 @@
 import { assess, type Rig } from './network.ts'
 import { scheduled, nextWindow, localTime } from './schedule.ts'
-import { online, type Region } from './region.ts'
+import { atStation, online, type Region } from './region.ts'
 import { refreshStation } from './traffic.ts'
 import { capture, clarify, missing, readbackMatches, transcript } from './reception.ts'
 import { supportLevel } from './learning.ts'
@@ -186,7 +186,7 @@ function perform(s:Shift,a:WatchAction,r:Region,now:number) {
 }
 
 export function standWatch(r:Region,a:WatchAction,now:number):Region {
-  if (r.view === 'depot' || r.site !== 'Northlight' || !r.echo?.completedAt || r.echo.view !== 'closed') return r
+  if (!atStation(r) || !r.echo?.completedAt || r.echo.view !== 'closed') return r
   if (a === 'start') {
     const current = r.watch?.current ?? begin(r,'watch',now)
     return {...r,watch:{...r.watch,open:true,current}}
