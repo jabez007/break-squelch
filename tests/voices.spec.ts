@@ -169,6 +169,7 @@ test.describe('touch and reduced motion',() => {
     await tap('Millcross')
     await page.locator('.desk-controls').getByLabel('TX offset').selectOption('0')
     await tap('Next watch · Day')
+    await tap('Listen on desk channel')
     await tap('Call and relay')
     await expect(page.locator('.desk')).not.toContainText('wrong gate')
     await tap('Request acknowledgment')

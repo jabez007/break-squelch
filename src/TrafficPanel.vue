@@ -45,11 +45,12 @@ const receipt = computed(() => {
   return words
 })
 const monitor = ref('')
+const outgoing = computed(() => stage.value === 'recorded' || (stage.value === 'accepted' && rule.value.directOnly))
 // An imported checkpoint can predate discovery of the selected request.
 watch(tickets, next => {
   if (!next[selected.value].found) selected.value = 'seeds'
 },{immediate:true})
-watch([() => props.region.rig,() => props.region.minute], () => { monitor.value = '' })
+watch([stage,selected,() => props.region.rig,() => props.region.minute,() => props.region.site], () => { monitor.value = '' })
 const labels = {
   available:'Available', accepted:'Ready to receive', received:'Received', recorded:'Copy verified',
   sent:'Awaiting acknowledgment',complete:'Confirmed',undiscovered:'Off the log',
@@ -60,10 +61,10 @@ const call = computed(() => target.value + ', this is Northlight. Traffic from '
 defineExpose({focus:() => heading.value?.focus()})
 
 async function listen() {
-  const r = props.region
-  const s = assess(r.rig,r.site,r.minute,online(r))
-  monitor.value = s.heard ? s.station + ' heard. No new requests here.' : explain(s)
+  const s = signal.value
+  monitor.value = s.heard ? s.station + ' heard on this channel.' : explain(s)
   emit('act','monitor')
+  if (outgoing.value) return
   await nextTick()
   choices.value.find(button => button.value === 'landing')?.focus()
 }
@@ -101,9 +102,9 @@ function write(text:string) {
         :aria-pressed="selected === id" @click="selected=id">
         {{ requests[id].title }} <span class="mono">{{ labels[phase(tickets[id])] }}</span>
       </button>
-      <button v-if="!tickets.landing.found" @click="listen"><Headphones /> Listen for traffic</button>
+      <button v-if="!tickets.landing.found && !outgoing" @click="listen"><Headphones /> Listen for traffic</button>
     </div>
-    <template v-if="!tickets.landing.found">
+    <template v-if="!tickets.landing.found && !outgoing">
       <p class="muted">Listen on either Riverbend channel for landing traffic, or ask during a call.</p>
       <p v-if="monitor" role="status">{{ monitor }}</p>
     </template>
@@ -148,17 +149,20 @@ function write(text:string) {
         <blockquote v-else>{{ current.content }}</blockquote>
         <p v-if="stage === 'recorded' || stage === 'sent'">“{{ call }} {{ stage === 'sent' ? current.copy?.text : ticket.draft }}. Over.”</p>
       </template>
-      <form v-if="stage === 'recorded'" @submit.prevent="act('send')">
+      <p v-if="outgoing && monitor" role="status">{{ monitor }}</p>
+      <form v-if="stage === 'recorded'" @submit.prevent="monitor ? act('send') : listen()">
         <label for="message-copy">Outgoing text</label>
         <input id="message-copy" ref="field" type="text" autocomplete="off" :spellcheck="false"
           maxlength="90" :value="ticket.draft" @input="write(($event.target as HTMLInputElement).value)" aria-describedby="traffic-result">
         <div class="actions">
           <button type="button" class="quiet" @click="emit('controls')"><ArrowUp /> Station controls</button>
-          <button class="primary">Call and relay</button>
+          <button class="primary">{{ monitor ? 'Call and relay' : 'Listen on desk channel' }}</button>
         </div>
       </form>
       <button v-if="stage === 'available'" class="primary" @click="act('accept')">Accept request</button>
-      <button v-if="stage === 'accepted'" class="primary" @click="act('receive')">{{ rule.directOnly ? 'Check in direct' : 'Receive message' }}</button>
+      <button v-if="stage === 'accepted'" class="primary" @click="outgoing && !monitor ? listen() : act('receive')">
+        {{ !rule.directOnly ? 'Receive message' : monitor ? 'Check in direct' : 'Listen on desk channel' }}
+      </button>
       <button v-if="stage === 'sent'" class="primary" @click="act('ack')">Request acknowledgment</button>
       <div id="traffic-result" ref="status" tabindex="-1" aria-live="polite" v-show="ticket.notice || ticket.guided">
         <span v-if="ticket.notice" class="sr">{{ headingText }}</span>

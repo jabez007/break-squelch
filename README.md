@@ -137,9 +137,10 @@ two-way contact from First Contact.
    plays the original gaps. **Reveal missing words** counts as guidance.
    **Record copy** checks your readback with the sender before you switch
    channels. You can use digits and common shorthand.
-3. Tune to the recipient. Compare the outgoing text with the recorded
-   message and choose **Call and relay**. If you miss a watch, use **Next
-   watch**. Riverbend sometimes monitors only simplex. Try a direct path
+3. Tune to the recipient and choose **Listen on desk channel**. Compare the
+   outgoing text with the recorded message before you **Call and relay**.
+   If you miss a watch, use **Next watch** and listen again.
+   Riverbend sometimes monitors only simplex. Try a direct path
    from the shack or the ridge, or wait for the next relay watch.
 4. Choose **Request acknowledgment**. A sent message stays unconfirmed until
    the recipient answers. For seed traffic, record the reply and carry it
@@ -147,7 +148,8 @@ two-way contact from First Contact.
 
 While Riverbend is audible, choose **Listen for traffic** or **Make call**
 to discover **Landing watch**. The landing crew wants to know whether
-direct contact works without Alder. You can take requests in any order,
+direct contact works without Alder. Listen on the desk channel before you
+**Check in direct**. You can take requests in any order,
 switch between them, visit the workbench and resume your draft later.
 
 Open **Logbook** to revisit receipts. Later calls to Millcross reflect
