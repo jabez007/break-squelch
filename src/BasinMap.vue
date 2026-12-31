@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { town, towns } from './settlementRecord.ts'
+import { openingTime } from './home.ts'
+import { localTime } from './schedule.ts'
+import { town, towns, type Town } from './settlementRecord.ts'
 import { roadsOpen, journeyTime, type Destination } from './neighbors.ts'
 import { signed } from './toolkit/book.ts'
 import { online, type Region } from './region.ts'
@@ -21,6 +23,13 @@ async function pack() {
 const props = defineProps<{ region?:Region, evidence: Entry[], recovered: boolean, linked?: Location, direct?: Location }>()
 const heard = computed(() => props.evidence.some(item => item.id === 'observation.millcross.first-reception'))
 const contact = computed(() => props.evidence.some(item => item.id === 'clue.e03'))
+
+function trip(r:Region,to:Town) {
+  const travel = journeyTime(r,to)
+  const arrival = r.minute+travel
+  const open = openingTime(arrival)
+  return travel+' min'+(open === arrival ? '' : ' + wait until '+localTime(open))
+}
 
 const routes = computed(() => {
   const r = props.region
@@ -89,16 +98,16 @@ const depot = plot({x:9/Math.SQRT2, y:-9/Math.SQRT2})
     <h3>Trail notes</h3>
     <template v-if="roadsOpen(region)">
       <h3>Settlement roads</h3>
-      <p>Your radio stays at Northlight. The mill and landing have public records to compare.</p>
+      <p>On settlement visits your radio stays at Northlight. The mill and landing have public records to compare.</p>
       <div class="actions">
         <template v-for="to in towns" :key="to">
-          <button v-if="town(region)!==to" @click="emit('travel',to)">{{ region.neighbors?.[to] ? 'Revisit' : 'Visit' }} {{ to }} · {{ journeyTime(region,to) }} min</button>
+          <button v-if="town(region)!==to" @click="emit('travel',to)">{{ region.neighbors?.[to] ? 'Revisit' : 'Visit' }} {{ to }} · {{ trip(region,to) }}</button>
           <span v-else>{{ to }} · Here</span>
         </template>
         <button v-if="town(region)" @click="emit('travel','Northlight')">Return to Northlight · {{ journeyTime(region,'Northlight') }} min</button>
       </div>
     </template>
-    <p>Northlight and Larch Depot visited. Alder Ridge · {{ region.home?.ridge || region.controller.fixed || region.site === 'Ridge' || region.trial?.site==='Ridge' ? 'Visited' : 'Trail open' }}. Check the controller circuit with a meter. The portable radio travels with you.</p>
+    <p>Northlight and Larch Depot visited. Alder Ridge · {{ region.home?.ridge || region.controller.fixed || region.site === 'Ridge' || region.trial?.site==='Ridge' ? 'Visited' : 'Trail open' }}. Check the controller circuit with a meter. Take the portable radio on the ridge trail.</p>
     <button v-if="!town(region) && region.site==='Northlight' && !region.home?.meter" @click="pack">Pack bench meter</button>
     <p ref="packed" tabindex="-1" role="status">{{ region.home?.meter ? 'Bench meter packed.' : 'A loan meter is available in the cabinet at Alder.' }}</p>
     <p v-if="region.echo">Bellweather Station · {{ region.echo.visited ? 'Visited' : 'Lead from Ev' }}. Take the archive trail through the investigation at Northlight.</p>

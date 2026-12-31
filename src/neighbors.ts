@@ -1,3 +1,4 @@
+import { openingTime } from './home.ts'
 import { exchangeTime } from './echoRecord.ts'
 import { refreshStation } from './traffic.ts'
 import { cartMinutes, landingProof, nextCart, town, type Town, type Neighbors } from './settlementRecord.ts'
@@ -22,7 +23,8 @@ export function journeyTime(r:Region,to:Destination) {
 function visit(r:Region,to:Destination):Region {
   const travel = journeyTime(r,to)
   if (!travel) return r
-  const minute = r.minute+travel
+  const arrival = r.minute+travel
+  const minute = to === 'Northlight' ? arrival : openingTime(arrival)
   const neighbors = {...r.neighbors}
   if (to !== 'Northlight') neighbors[to] ??= {first:minute}
   return refreshStation(r,{...r,minute,neighbors,view:to === 'Northlight' ? 'shack' : to})

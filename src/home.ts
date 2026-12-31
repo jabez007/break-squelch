@@ -38,6 +38,12 @@ export function dayPart(minute:number) {
   return local < 1080 ? 'Afternoon' : 'Evening'
 }
 
+export function openingTime(minute:number) {
+  const local = minute % day
+  if (dayPart(minute) !== 'Night') return minute
+  return minute - local + dawn + (local < dawn ? 0 : day)
+}
+
 // Rowan keeps the first Millcross slot after seven, then each normal window until noon.
 export function nextMorning(minute:number) {
   const today = minute - minute % day + morningSlot

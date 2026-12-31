@@ -1,5 +1,4 @@
 import { test, expect, type Page } from '@playwright/test'
-
 import { afterWatch } from './signed.ts'
 import { saveFile } from './checkpoints.ts'
 
@@ -77,4 +76,20 @@ test.describe('settlement roads at phone width',()=>{
     await expect(page.locator('.ledger')).toContainText('Slot confirmed by Nia')
     await expect(page.locator('.ledger')).toContainText('Delivery unverified')
   })
+})
+
+test('a signed shift explains the hold and keyboard focus follows the conversation',async ({page})=>{
+  await open(page)
+  const key = async (name:string) => page.getByRole('button',{name}).press('Enter')
+  await key('Visit Millcross')
+  await key('Speak to Rowan')
+  await key('finally meet')
+  const sheet = page.locator('.town .speech')
+  await key('Keep talking')
+  await expect.soft(sheet).toBeFocused({timeout:500})
+  await key('Check public tally')
+  await expect.soft(sheet).toBeFocused({timeout:500})
+  await expect.soft(sheet).toContainText('The North Landing hold belongs to the watch log',{timeout:500})
+  await key('Check blue tags')
+  await expect(sheet).toBeFocused({timeout:500})
 })

@@ -160,3 +160,52 @@ test('A missed slot and rebooking at the dock preserve the first assisted readba
   const restored = await decode(await encode({...g,region:changed}))
   assert.deepEqual(regionalPractice(restored.region!).at(-1),proof)
 })
+
+test('Off-watch calls and incorrect settings cannot resolve a path check',()=>{
+  const ready = onAir(follow(start(),'Riverbend','hello','plan','Northlight'))
+  for (const r of [{...ready,minute:ready.minute+12},dispatch(ready,{tune:{mode:'AM'}}),
+    dispatch(ready,{tune:{squelch:10}}),dispatch(ready,{tune:{offset:-600}})]) {
+    const attempt = operateVisit(r,'probe')
+    assert.equal(attempt.neighbors?.limit,undefined,attempt.last?.reading.reason)
+    const dock = settle(attempt,'Riverbend')
+    assert.equal(settle(dock,'file'),dock)
+  }
+  const weak = operateVisit(dispatch(ready,{tune:{placement:'low'}}),'probe')
+  assert.equal(weak.neighbors?.limit?.reason,'weak-rx')
+})
+
+test('An in-person slot cannot erase a reveal or correction before a later radio booking',async()=>{
+  const g = pendingReceipt()
+  const heard = operateVisit(onAir(follow(mill(complete(g.region)),'Northlight')),'ask')
+  for (const help of ['guide','confirm'] as const) {
+    const dock = follow(operateVisit(heard,help),'Riverbend','hello','book')
+    const resumed = (await decode(await encode({...g,region:dock}))).region!
+    const late = {...resumed,minute:resumed.neighbors!.booking!.at+30}
+    const ridge = onAir(dispatch(settle(late,'Northlight'),'travel'))
+    const asked = operateVisit(ridge,'ask')
+    const booked = operateVisit(operateVisit(asked,{write:'four bags mill yard noon'}),'confirm')
+    assert.equal(booked.neighbors?.firstCopy?.site,'Ridge')
+    assert.equal(booked.neighbors?.firstCopy?.support,help==='guide' ? 'guided' : 'feedback')
+  }
+})
+
+test('Night journeys reach open counters in the morning and the manual still guides accepted traffic',()=>{
+  const active = dispatch(dispatch(onAir(start()),'monitor'),{request:'landing',op:'accept'})
+  const town = settle({...active,minute:1340},'Millcross')
+  assert.equal(town.minute,1440+360)
+  assert.equal(dispatch(town,'manual').traffic?.landing.guided,true)
+  assert.equal(dispatch(town,'call'),town)
+  assert.equal(settle({...town,minute:1440+1240},'Riverbend').minute,2880+360)
+})
+
+test('Bad settlement records cannot invent visits, signed tallies, routes or readbacks',async()=>{
+  const g = pendingReceipt()
+  const r = mill(complete(g.region))
+  const n = r.neighbors!
+  for (const patch of [
+    {Millcross:undefined},{tags:r.minute+1},{proposed:1},{receipt:r.minute},
+    {plan:r.minute},{fallback:{minute:r.minute,site:'Ridge' as const}},
+    {booking:{confirmed:r.minute,by:'radio' as const,at:2160}},
+    {firstCopy:{minute:1,khz:146550,site:'Ridge' as const,support:'independent' as const}},
+  ]) await assert.rejects(encode({...g,region:{...r,neighbors:{...n,...patch}}}))
+})

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { signed } from './toolkit/book.ts'
 import { explain } from './radioReport.ts'
 import { landingProof } from './settlementRecord.ts'
 import { routePlan, collection } from './encounters.ts'
@@ -20,7 +21,7 @@ const job = computed(() => collection(props.region))
     <p>Agreement acknowledged · {{ localTime(exchangeTime(region)!) }}</p>
     <p v-if="n?.proposed">Mill yard proposed · {{ localTime(n.proposed) }}</p>
     <p v-if="n?.booking">Slot confirmed by {{ n.booking.by==='radio' ? 'readback' : 'Nia at the landing' }} · {{ localTime(n.booking.at) }}</p>
-    <p v-if="region.watch?.first">The North Landing hold belongs to the watch log. This cart uses the mill yard.</p>
+    <p v-if="signed(region)">The North Landing hold belongs to the watch log. This cart uses the mill yard.</p>
     <p v-if="n?.loaded">Witnessed pickup · {{ localTime(n.loaded) }}</p>
     <p v-if="n?.receipt" class="live">Delivery verified · Landing tally · {{ localTime(n.receipt) }}</p>
     <p v-else>Delivery unverified{{ n?.loaded ? '' : ' · No witnessed pickup' }}</p>

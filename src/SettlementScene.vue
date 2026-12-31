@@ -37,20 +37,27 @@ const highlight = computed(() => {
   return 'tally'
 })
 
+function focusSpeech() {
+  nextTick(() => {
+    sheet.value?.focus({preventScroll:true})
+    sheet.value?.scrollIntoView({block:'nearest'})
+  })
+}
+
 function inspect(id:Target) {
   if (id === 'map') return emit('map')
   response.value = ''
   if (id === 'agreement') object.value = 'ledger'
   if (id === 'tags' || id === 'tally') emit('change',settle(props.region,id))
   if (id === 'person' || id === 'set' || id === 'tags' || id === 'tally' || id === 'dock') object.value = id
-  nextTick(() => sheet.value?.scrollIntoView({block:'nearest'}))
+  focusSpeech()
 }
 
 function act(action:VisitAction,reply='',show?:Inspection) {
   if (show) object.value = show
   response.value = reply
   emit('change',settle(props.region,action))
-  nextTick(() => sheet.value?.focus({preventScroll:true}))
+  focusSpeech()
 }
 </script>
 
@@ -71,7 +78,7 @@ function act(action:VisitAction,reply='',show?:Inspection) {
         <p v-else role="status"><strong>{{ story.speaker }}</strong> · “{{ response || line.text }}”</p>
         <div class="actions">
           <button v-for="reply in line.replies" :key="reply.id" @click="act(reply.id,reply.line)">{{ reply.label }}</button>
-          <button v-if="response" @click="response=''">Keep talking</button>
+          <button v-if="response" @click="inspect('person')">Keep talking</button>
         </div>
       </template>
       <p v-else role="status">{{ line.text }}</p>

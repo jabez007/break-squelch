@@ -1,4 +1,3 @@
-import { supportLevel } from './learning.ts'
 import { cartState } from './encounters.ts'
 import { riverbend, assess } from './network.ts'
 import { capture, clarify, missing, readbackMatches, wording } from './reception.ts'
@@ -32,12 +31,8 @@ function probe(r:Region,n:Neighbors):Region {
     return {...called,neighbors:{...n,...evidence}}
   }
   // A failed optional check never invalidates the first verified position.
-  if (n.second) return called
-  switch (result) {
-    case 'quiet': case 'mode': case 'weak-rx': case 'muted': case 'offset': case 'weak-tx':
-      return {...called,neighbors:{...n,limit:{...point,reason:result}}}
-    default: return called
-  }
+  if (n.second || r.rig.offset !== 0 || (result !== 'weak-rx' && result !== 'weak-tx')) return called
+  return {...called,neighbors:{...n,limit:{...point,reason:result}}}
 }
 
 function arrange(r:Region,n:Neighbors,a:Exclude<ContactAction,'probe'>):Region {
@@ -49,8 +44,7 @@ function arrange(r:Region,n:Neighbors,a:Exclude<ContactAction,'probe'>):Region {
     // Every crew slot uses the same words. Midnight can't turn a reveal into independent work.
     const neighbors = {...n}
     delete neighbors.booking
-    neighbors.slip = {minute:r.minute,rx:capture(signal),draft:'',
-      corrected:!!n.slip?.corrected,guided:!!n.slip?.guided}
+    neighbors.slip = {minute:r.minute,rx:capture(signal),draft:''}
     return {...dispatch(r,'call'),neighbors}
   }
   if (typeof a === 'object') return {...r,neighbors:{...n,slip:{...slip,draft:a.write.slice(0,90)}}}
@@ -59,12 +53,14 @@ function arrange(r:Region,n:Neighbors,a:Exclude<ContactAction,'probe'>):Region {
     if (slip.rx.recovery || (a === 'guide' ? !gap : !linked)) return r
     const rx = clarify(slip.rx,r.minute,a === 'repeat' ? signal : undefined)
     const station = a === 'repeat' ? dispatch(r,'call') : r
-    return {...station,neighbors:{...n,slip:{...slip,rx,guided:slip.guided || a === 'guide'}}}
+    const neighbors = {...n,slip:{...slip,rx}}
+    if (a === 'guide') neighbors.cartHelp = 'guided'
+    return {...station,neighbors}
   }
   if (a !== 'confirm' || !linked) return r
-  if (gap || !readbackMatches(wording('cart'),slip.draft)) return {...r,neighbors:{...n,slip:{...slip,corrected:true}}}
+  if (gap || !readbackMatches(wording('cart'),slip.draft)) return {...r,neighbors:{...n,cartHelp:n.cartHelp ?? 'feedback'}}
   const booking = {at:nextCart(r.minute),confirmed:r.minute,by:'radio' as const}
-  const firstCopy = n.firstCopy ?? {minute:r.minute,site:r.site,khz:r.rig.khz,support:supportLevel(slip.guided,slip.corrected)}
+  const firstCopy = n.firstCopy ?? {minute:r.minute,site:r.site,khz:r.rig.khz,support:n.cartHelp ?? 'independent'}
   return {...dispatch(r,'call'),neighbors:{...n,booking,firstCopy}}
 }
 

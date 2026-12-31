@@ -111,7 +111,7 @@ export function atStation(r:Region) {
 }
 
 export function awayFromRig(r:Region,action:unknown) {
-  if (town(r)) return true
+  if (town(r)) return action !== 'manual'
   return atDepot(r) && action !== 'shack' && action !== 'manual'
 }
 
