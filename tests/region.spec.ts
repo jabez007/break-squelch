@@ -75,6 +75,8 @@ test('from the first fuse to free exploration without a network connection',asyn
   await expect(log).toContainText('Two-way contact via Alder Ridge')
   await choose(page,'Close','Traffic desk','Seed exchange','Accept request','Receive message')
   await expect(page.getByRole('group',{name:'Build your readback'})).toBeFocused()
+  await expect(page.locator('.signal')).toContainText('We have seed for Riverbend')
+  await choose(page,'Stop playback')
   await expect(page.locator('.signal')).toContainText('OFFER SIX SEED BAGS AT LANDING')
 })
 

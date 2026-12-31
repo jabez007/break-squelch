@@ -6,12 +6,12 @@ import { clips, mixerKey } from './audio.ts'
 
 const props = defineProps<{
   speaker:string, intro?:Phrase, phrases:Phrase[], original?:Phrase[], rx?:Reception,
-  kind?:'room'|'archive'|'radio', autoplay?:boolean
+  kind?:'room'|'archive'|'radio', incoming?:boolean
 }>()
 const audio = inject(mixerKey)!
 const position = ref(-1)
-type Playback = 'incoming'|'replay'|'original'
-const mode = ref<Playback>('incoming')
+type Playback = 'saved'|'incoming'|'replay'|'original'
+const mode = ref<Playback>('saved')
 const first = computed(() => mode.value === 'original')
 const unavailable = ref(false)
 const playing = computed(() => position.value !== -1)
@@ -20,11 +20,15 @@ const phrases = computed(() => {
   if (mode.value==='incoming' && props.intro && !props.rx?.recovery) return [props.intro,...props.phrases]
   return props.phrases
 })
+const receiving = computed(() => playing.value && mode.value==='incoming')
+const caption = computed(() => playing.value
+  ? phrases.value.slice(0,Math.max(0,position.value+1)) : phrases.value)
 const recovery = computed(() => !first.value && props.rx?.recovery)
 const level = computed(() => recovery.value && recovery.value.kind === 'repeat' ? recovery.value.level : props.rx?.level)
 const label = computed(() => {
   if (props.kind === 'archive') return 'Recording · receive only'
   if (props.kind === 'room') return 'In person'
+  if (mode.value==='saved') return 'Saved recording'
   if (mode.value!=='incoming') return 'Local replay'
   if (recovery.value) return recovery.value.kind === 'guide' ? 'Guided copy' : 'Live repeat'
   return 'Reception'
@@ -105,22 +109,25 @@ async function play(source:Playback='replay') {
 }
 
 // Edits to the draft and retuning the live rig must not restart a recorded signal.
-watch(() => JSON.stringify([props.speaker,props.phrases,props.rx]),(_,previous) => {
+watch(() => JSON.stringify([props.speaker,props.phrases,props.rx]),() => {
   session?.abort()
-  mode.value = !previous && props.rx?.recovery ? 'replay' : 'incoming'
-  if (props.autoplay) void play(mode.value)
+  if (props.incoming) void play('incoming')
+  else mode.value = 'saved'
 },{immediate:true})
+defineExpose({receiving})
 onUnmounted(() => session?.abort())
 </script>
 
 <template>
   <section class="signal" :aria-label="speaker">
-    <div class="row mono">
-      <strong><i :class="{lit:playing}" /> {{ speaker }}</strong>
-      <span><span v-if="level" class="bars" aria-hidden="true"><i v-for="n in 9" :key="n" :class="{on:n<=level}" /></span>{{ label }}<template v-if="level"> · {{ level }}/9</template></span>
+    <div aria-live="polite" class="caption">
+      <div class="row mono" aria-atomic="true">
+        <strong><i :class="{lit:playing}" /> {{ speaker }}</strong>
+        <span><span v-if="level" class="bars" aria-hidden="true"><i v-for="n in 9" :key="n" :class="{on:n<=level}" /></span>{{ label }}<template v-if="level"> · {{ level }}/9</template></span>
+      </div>
+      <p><template v-for="(part,i) in caption" :key="i"><span
+        :class="{gap:part.obscured,active:position===i}">{{ part.text }}</span>{{ i+1 < caption.length ? ' ' : '' }}</template></p>
     </div>
-    <p aria-live="polite" aria-atomic="true"><template v-for="(part,i) in phrases" :key="i"><span
-      :class="{gap:part.obscured,active:position===i}">{{ part.text }}</span>{{ i+1 < phrases.length ? ' ' : '' }}</template></p>
     <div class="actions">
       <button type="button" @click="playing ? session?.abort() : play()">
         <Square v-if="playing" /><RotateCcw v-else />{{ playing ? 'Stop playback' : original ? 'Replay '+(rx?.recovery?.kind==='guide' ? 'guided copy' : 'repeat') : 'Replay recording' }}
@@ -134,13 +141,14 @@ onUnmounted(() => session?.abort())
 
 <style scoped>
 .signal { background:linear-gradient(120deg,#102827,#07161b); color:#c2f1d4; border:1px solid #456961; border-radius:6px; padding:14px; box-shadow:inset 0 2px 9px #0006; display:grid; gap:10px; min-width:0 }
+.caption { display:grid; gap:10px }
 strong { color:var(--green) }
 i { display:inline-block; height:8px; width:8px; background:#536864; border-radius:50% }
 .bars { display:inline-flex; gap:3px; margin-right:10px }
 .bars i { border-radius:0; width:5px; height:11px; background:#34524b }
 .bars i.on { background:#80edaf }
 .lit { background:#96ffba; box-shadow:0 0 8px #8bffc9 }
-p { font:500 clamp(16px,1.6vw,20px)/1.65 var(--mono); overflow-wrap:anywhere; white-space:pre-wrap }
+p { min-height:1.65em; font:500 clamp(16px,1.6vw,20px)/1.65 var(--mono); overflow-wrap:anywhere; white-space:pre-wrap }
 .active { color:#07161b; background:#b2f6d2; box-shadow:0 0 0 2px #b2f6d2 }
 .gap { color:var(--gold); border-bottom:1px dashed }
 .gap.active { background:var(--gold); color:#07161b; box-shadow:none }

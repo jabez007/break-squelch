@@ -25,6 +25,7 @@ const props = defineProps<{ region:Region }>()
 const emit = defineEmits<{ change:[next:Region], open:[title:string], checkpoint:[] }>()
 const title = ref<HTMLElement>()
 const notes = ref<HTMLElement>()
+const firstBriefing = ref(false)
 const desk = ref<InstanceType<typeof TrafficPanel>>()
 const selected = ref<RequestId>(props.region.traffic?.seeds.accepted || props.region.traffic?.gate?.messages[0]?.ack ? 'seeds' : 'gate')
 const home = computed(() => props.region.site === 'Northlight')
@@ -116,8 +117,10 @@ async function watchChange(r:Region) {
 
 async function investigate(step:Step) {
   if (step === 'return' || step === 'close') room.value = true
+  firstBriefing.value = step==='open' && !props.region.echo
   emit('change',journey(props.region,step))
   await nextTick()
+  firstBriefing.value = false
   if (step === 'open') document.querySelector<HTMLElement>('.field h1')?.focus()
   if (step === 'close' || step === 'return') title.value?.focus()
 }
@@ -147,7 +150,7 @@ async function act(action:Operation) {
 <template>
   <Toolkit v-if="region.toolkit?.active" :region="region" @change="shopChange" @checkpoint="emit('checkpoint')" />
   <WatchPanel v-else-if="region.watch?.open" :region="region" @change="watchChange" @checkpoint="emit('checkpoint')" />
-  <EchoPanel v-else-if="region.echo && region.echo.view !== 'closed'" :echo="region.echo" :minute="region.minute" @act="investigate" />
+  <EchoPanel :briefing="firstBriefing" v-else-if="region.echo && region.echo.view !== 'closed'" :echo="region.echo" :minute="region.minute" @act="investigate" />
   <main v-else class="wrap regional" :class="{exploring:room}">
     <article>
       <WorldScene v-if="room" :key="region.site" :place="home ? 'Northlight' : 'Ridge'" :minute="region.minute"

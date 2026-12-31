@@ -28,6 +28,7 @@ const call = computed(() => {
 const control = computed(() => shift.value.events.some(e => e.duty === 'receipt'))
 const heading = ref<HTMLElement>()
 const task = ref<HTMLElement>()
+const incoming = ref(false)
 const signed = computed(() => shift.value.events.every(e => e.support === 'independent'))
 const prompts:Record<Call,string> = {
   check:'Riverbend runs the first round. Wait for Nia to invite check-ins.',
@@ -43,8 +44,13 @@ const prompts:Record<Call,string> = {
 async function act(action:WatchAction) {
   const before = duty.value
   const focused = document.activeElement
-  emit('change',standWatch(props.region,action,Date.now()))
+  const next = standWatch(props.region,action,Date.now())
+  const current = next.watch!.current
+  const clarified = current.rx?.recovery && !shift.value.rx?.recovery
+  incoming.value = nextDuty(current)!==before || action==='listen' || !!clarified
+  emit('change',next)
   await nextTick()
+  incoming.value = false
   if (before !== duty.value || (focused && !focused.isConnected)) (task.value ?? heading.value)?.focus()
 }
 function radio(action:Action) {
@@ -76,16 +82,16 @@ function radio(action:Action) {
             <h2 v-if="call" ref="task" tabindex="-1"><Headphones />{{ operators[roster[call].peer].name }} · {{ destination(call) }}</h2>
             <h2 v-else ref="task" tabindex="-1">Riverbend to Millcross · Priority</h2>
             <template v-if="readback">
-              <SignalStrip speaker="Rowan Hale" :phrases="[{text:readback}]" autoplay />
+              <SignalStrip :incoming="incoming" speaker="Rowan Hale" :phrases="[{text:readback}]" />
               <p class="mono">Northlight sent · {{ shift.draft }}</p>
             </template>
             <p v-else-if="call">{{ prompts[call] }}</p>
-            <SignalStrip v-if="invitation" speaker="Nia Serrano"
-              :phrases="[{text:netInvitation,clip:'net'}]" autoplay />
-            <Readback v-if="duty==='copy'" priority speaker="Nia Serrano" :script="shift.scenario" :rx="shift.rx" :draft="shift.draft"
+            <SignalStrip :incoming="incoming" v-if="invitation" speaker="Nia Serrano"
+              :phrases="[{text:netInvitation,clip:'net'}]" />
+            <Readback :incoming="incoming" v-if="duty==='copy'" priority speaker="Nia Serrano" :script="shift.scenario" :rx="shift.rx" :draft="shift.draft"
               @write="act({draft:$event})" @clarify="act('clarify')" @reveal="act('reveal')" @record="act('copy')" />
-            <SignalStrip v-if="call==='open'" speaker="Nia Serrano"
-              :phrases="[{text:'Northlight, copy complete. Thanks for checking that.',clip:'niaAck'}]" autoplay />
+            <SignalStrip :incoming="incoming" v-if="call==='open'" speaker="Nia Serrano"
+              :phrases="[{text:'Northlight, copy complete. Thanks for checking that.',clip:'niaAck'}]" />
             <p class="mono">Northlight · {{ localTime(region.minute) }}</p>
             <p v-if="call==='relay' || call==='receipt'" class="mono">{{ shift.draft }}</p>
             <p v-if="call==='routine'" class="mono">{{ job.routine }}</p>
@@ -127,8 +133,8 @@ function radio(action:Action) {
         <h2 class="live">{{ shift.scenario==='watch' ? 'Watch complete' : 'Drill complete' }}</h2>
         <p v-if="shift.scenario==='watch'">Ev runs a finger down the log. “{{ signed ? 'You took both shifts on your own.' : 'You kept both stations in the loop.' }} I used to stay up for that last receipt. Tonight I can sleep.”</p>
         <p v-if="shift.scenario==='watch'">She opens the map past its usual fold.</p>
-        <SignalStrip v-if="shift.scenario==='watch'" kind="room" speaker="Ev Calder"
-          :phrases="[{text:'I wonder who keeps watch beyond Ashwater Basin.',clip:'beyond'}]" autoplay />
+        <SignalStrip :incoming="incoming" v-if="shift.scenario==='watch'" kind="room" speaker="Ev Calder"
+          :phrases="[{text:'I wonder who keeps watch beyond Ashwater Basin.',clip:'beyond'}]" />
         <p>Repeat with a standby kit now, or come back after a day for a spaced check. There is no deadline.</p>
         <button @click="act('drill')">Start another drill</button>
       </div>

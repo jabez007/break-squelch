@@ -27,14 +27,10 @@ const choices = ref<HTMLButtonElement[]>([])
 const status = ref<HTMLElement>()
 const phaseHeading = ref<HTMLElement>()
 const field = ref<HTMLInputElement | InstanceType<typeof Readback>>()
+// Only a newly received signal can start playback. Selecting or loading a ticket stays quiet.
+const incoming = ref(false)
 const script = computed(() => scriptFor(selected.value,ticket.value.round,ticket.value.messages.length===2))
-// Only a fresh reception includes the operator's opening request.
-const fresh = ref(false)
-watch([stage,selected],([next,id],[previous,prior]) => {
-  fresh.value = id===prior && previous==='accepted' && next==='received'
-})
 const intro = computed(() => {
-  if (!fresh.value) return
   if (script.value==='gate') return {clip:'gate-ask',text:'Northlight, this is Riverbend. Please relay to Rowan at Millcross.'}
   if (script.value==='seeds') return {clip:'offer',text:'We have seed for Riverbend. Can you bring back their count?'}
 })
@@ -69,8 +65,10 @@ async function listen() {
 
 async function act(op:'hint'|'accept'|'receive'|'record'|'send'|'ack'|'repeat'|'reveal'|'clarify') {
   const before = stage.value
+  incoming.value = ['receive','ack','clarify','reveal'].includes(op)
   emit('act',{request:selected.value,op})
   await nextTick()
+  incoming.value = false
   if ((before !== stage.value || op === 'clarify' || op === 'reveal') && field.value) {
     if (before === stage.value && !current.value?.rx?.recovery) status.value?.focus()
     else field.value.focus()
@@ -91,7 +89,7 @@ function write(text:string) {
   <section class="desk" aria-labelledby="traffic-title">
     <div class="row">
       <h2 id="traffic-title" ref="heading" tabindex="-1"><ClipboardList /> Messages That Matter</h2>
-      <button class="quiet" @click="emit('controls')"><ArrowUp /> Station controls</button>
+      <button v-if="stage!=='recorded'" class="quiet" @click="emit('controls')"><ArrowUp /> Station controls</button>
     </div>
     <div class="requests">
       <button v-for="id in requestIds.filter(id => tickets[id].found)" :key="id" ref="choices" :value="id"
@@ -119,9 +117,9 @@ function write(text:string) {
         <p class="address">{{ operators[current.origin].name }} · {{ stationOf(current.origin) }} → {{ operators[current.recipient].name }} · {{ target }}</p>
         <span class="mono">Received · {{ mhz(current.received.khz) }} MHz · {{ localTime(current.received.minute) }}</span>
         <Readback v-if="stage==='received'" ref="field" :key="script" :script="script" :draft="ticket.draft" :rx="current.rx"
-          :intro="intro" :speaker="operators[current.origin].name"
+          :incoming="incoming" :intro="intro" :speaker="operators[current.origin].name"
           @write="write" @clarify="act('clarify')" @reveal="act('reveal')" @record="act('record')" />
-        <SignalStrip v-else-if="stage==='complete'" speaker="Rowan Hale" :phrases="receipt" autoplay />
+        <SignalStrip v-else-if="stage==='complete'" :incoming="incoming" speaker="Rowan Hale" :phrases="receipt" />
         <blockquote v-else>{{ current.content }}</blockquote>
         <p v-if="stage === 'recorded' || stage === 'sent'">“{{ call }} {{ stage === 'sent' ? current.copy?.text : ticket.draft }}. Over.”</p>
       </template>
@@ -129,7 +127,10 @@ function write(text:string) {
         <label for="message-copy">Outgoing text</label>
         <input id="message-copy" ref="field" type="text" autocomplete="off" :spellcheck="false"
           maxlength="90" :value="ticket.draft" @input="write(($event.target as HTMLInputElement).value)" aria-describedby="traffic-result">
-        <button class="primary">Call and relay</button>
+        <div class="actions">
+          <button type="button" class="quiet" @click="emit('controls')"><ArrowUp /> Station controls</button>
+          <button class="primary">Call and relay</button>
+        </div>
       </form>
       <button v-if="stage === 'available'" class="primary" @click="act('accept')">Accept request</button>
       <button v-if="stage === 'accepted'" class="primary" @click="act('receive')">{{ rule.directOnly ? 'Check in direct' : 'Receive message' }}</button>
@@ -153,7 +154,7 @@ function write(text:string) {
 .desk,.sheet,form { display:grid; gap:12px; min-width:0; overflow-wrap:anywhere }
 .desk { border-block:1px solid #48616b; padding-block:18px }
 h2 svg,.address { color:var(--green) }
-header { background-size:cover; background-position:center 57%; padding:15px; text-shadow:0 2px 3px #000; border-radius:5px }
+header { background-size:cover; background-position:center 9%; padding:15px; text-shadow:0 2px 3px #000; border-radius:5px }
 header .mono { color:#ffe0a9; background:#091922a6; padding:2px }
 h3 { font-size:28px; margin:4px 0 }
 .requests { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr)); gap:10px }

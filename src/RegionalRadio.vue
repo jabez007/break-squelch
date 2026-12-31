@@ -66,7 +66,7 @@ function value(event: Event) {
 
 <template>
   <section class="instrument">
-    <div class="row face" :style="{backgroundImage:'linear-gradient(90deg,#081318ec,#08131833 70%,#081318a6),url('+places[region.site].art+')'}">
+    <div class="row face" :class="{shack:region.site==='Northlight'}" :style="{backgroundImage:'linear-gradient(90deg,#081318ec,var(--fade,#08131833 70%),#081318a6),url('+places[region.site].art+')'}">
       <h2><Radio /> VHF station</h2>
       <span class="mono">{{ places[region.site].name }}</span>
       <button :disabled="silent" :aria-pressed="monitor && !silent" @click="monitor=!monitor">Hiss</button>
@@ -178,6 +178,16 @@ label input { height:44px }
 .response span { display:block; color:var(--muted); margin-bottom:4px }
 .explanation { color:#bdcbd3; font-size:16px }
 .actions { margin-top:10px }
+@media(min-width:681px){
+  .face.shack {
+    --fade:#081318 calc(100% - 360px),#08131833 calc(100% - 110px);
+    padding-right:clamp(140px,22%,210px);
+    background-size:100% 100%,auto 210%;
+    background-position:center,right 6%;
+    background-repeat:no-repeat;
+    background-color:#081318;
+  }
+}
 @media(max-width:680px){
   .controls:not(.station),.controls { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .station label:first-child { grid-column:1/-1 }

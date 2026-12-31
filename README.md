@@ -68,9 +68,9 @@ Close all Break-Squelch tabs, then reopen the game to use the update.
   the negative terminal. The field manual explains the readings.
 - Tap the spectrum or use the tuning slider. The arrow keys change frequency
   in 5 kHz steps. Select **Listen** to read what comes through. The optional
-  hiss models receiver noise. **Play with sound** enables Ev and Rowan's
-  recorded First Contact lines. **Play muted** keeps the captions. Replay
-  logged calls from the **Logbook**. Later dialogue uses text.
+  hiss models receiver noise. **Play with sound** enables recorded lines
+  from Ev, Rowan, Nia and Imani. Some exchanges use text only.
+  **Play muted** keeps the captions. Replay logged calls from the **Logbook**.
 - Millcross calls for ten minutes every half hour. Use **Skip to next window**
   to advance simulated time. You never need to wait in real time.
 - Check the logbook for frequencies, witness accounts, and practice records.
@@ -237,9 +237,9 @@ checkpoint contains a format number, the game state and a checksum. If a
 cached build finds a newer format, it leaves the save untouched. Update
 the game to resume. The log keeps the signal readings recorded during play.
 
-Saves from earlier development builds cannot load. If neither local
-checkpoint opens, use **Restart mission** in Settings or import a save
-from the current build.
+Alpha 2 reads Alpha 1 saves. An Alpha 1 tab can report a newer traffic
+record as invalid because both builds use the same format number. Close
+all tabs and open the latest build before trying to recover a save.
 
 If another tab saves first, this tab stops saving. Export any progress you
 want to keep before reloading. The same advice applies when the browser
@@ -324,10 +324,10 @@ measurement strategy to another fault without coaching.
 
 The [traffic log](src/trafficPractice.ts) maps actions to the
 [NCVEC 2026–2030 Technician curriculum](https://ncvec.org/index.php/2026-2030-technician-question-pool).
-T1A includes phonetic identifiers. T2A covers choosing a channel and
-calling. T2B covers VHF operating
-practices, including repeater access. T2C covers message handling. The
-landing check asks players to apply station setup to a different problem.
+T2A covers channel selection and calling. T2B covers VHF operating practices,
+including repeater access. T2C covers message handling, including the phonetic
+gate letter. The landing check asks players to apply station setup to a
+different problem.
 A successful check records the site, antenna and power. It cannot establish
 long-term retention.
 

@@ -29,9 +29,20 @@ test('offline audio omits the lost phrase and restores the live receiver on stop
     }})
     const starts:number[] = []
     Object.defineProperty(window,'starts',{value:starts})
+    const durations:number[] = []
+    Object.defineProperty(window,'durations',{value:durations})
     AudioBufferSourceNode.prototype.start = new Proxy(AudioBufferSourceNode.prototype.start,{apply(target,self,args){
-      // Only the full call and its matching winch track run longer than five seconds.
-      if (self.buffer?.duration > 5) starts.push(args[1] ?? 0)
+      const buffer:AudioBuffer = self.buffer
+      // The noise generator also supplies short clicks using an explicit duration.
+      if (buffer && !self.loop && args.length===2) durations.push(buffer.duration)
+      if (buffer?.duration > 5) {
+        // The voice starts before its separate effect. Listen to the erased slot in isolation.
+        if (!starts.length) {
+          const gap = buffer.getChannelData(0).slice(5*buffer.sampleRate,5.33*buffer.sampleRate)
+          Object.defineProperty(window,'gapPeak',{value:Math.max(...gap.map(Math.abs))})
+        }
+        starts.push(args[1] ?? 0)
+      }
       return Reflect.apply(target,self,args)
     }})
     AudioNode.prototype.connect = new Proxy(AudioNode.prototype.connect,{apply(target,self,args){
@@ -42,6 +53,7 @@ test('offline audio omits the lost phrase and restores the live receiver on stop
   })
   const clips = () => page.evaluate(() => Reflect.get(window,'clips') as string[])
   const starts = () => page.evaluate(() => Reflect.get(window,'starts') as number[])
+  const durations = () => page.evaluate(() => Reflect.get(window,'durations') as number[])
   const level = () => page.evaluate(() => Reflect.get(window,'level') as number)
   const press = (name:string) => page.getByRole('button',{name}).press('Enter')
   await arrive(page,true)
@@ -50,16 +62,25 @@ test('offline audio omits the lost phrase and restores the live receiver on stop
   const prior = await level()
   await press('Receive message')
   await expect(page.locator('.signal .active')).toHaveText(opening)
-  await expect(page.locator('.signal')).toContainText('MEET AT GATE [unclear] AT NOON')
+  await expect(page.locator('.signal')).not.toContainText('[unclear]')
+  await expect(page.getByText(/A dock winch/)).toHaveCount(0)
+  await expect(page.getByRole('textbox',{name:'Copy message'})).toHaveCount(0)
   const played = () => expect.poll(async () => (await clips()).map(url =>
     url.match(/(?:gate-)?(faded|clear|winch)-/)?.[1]),{timeout:8000,intervals:[100]})
   await played().toEqual(['faded','winch'])
   expect(await starts()).toEqual([0,0])
+  expect(await page.evaluate(() => Reflect.get(window,'gapPeak'))).toBeLessThan(.001)
+  expect(await durations()).toHaveLength(2)
+  for (const length of await durations()) expect(length).toBeCloseTo(6.25,2)
   const highlight = () => expect.poll(() => page.locator('.signal .active').allTextContents(),
     {timeout:8000,intervals:[100]})
   await highlight().toEqual(['[unclear]'])
   expect(await level()).toBeLessThan(.05)
+  await expect(page.getByText(/A dock winch/)).toHaveCount(0)
   await press('Stop playback')
+  await expect(page.locator('.signal')).toContainText('MEET AT GATE [unclear] AT NOON')
+  await expect(page.getByText(/A dock winch/)).toBeVisible()
+  await expect(page.getByRole('textbox',{name:'Copy message'})).toBeVisible()
   await expect.poll(level).toBeCloseTo(prior,2)
   await press('Replay recording')
   await expect(page.locator('.signal')).toContainText('Local replay')
@@ -76,6 +97,9 @@ test('offline audio omits the lost phrase and restores the live receiver on stop
   await expect(page.locator('.signal')).not.toContainText(opening)
   await played().toEqual(['faded','winch','faded','winch','clear'])
   await highlight().toEqual(['BRAVO'])
+  expect((await durations()).at(-1)).toBeCloseTo(1.98,2)
+  await expect(page.locator('.signal [aria-live]')).toContainText('Nia Serrano')
+  await expect(page.locator('.signal [aria-live]')).toContainText('Live repeat')
   await press('Replay original')
   await expect(page.locator('.signal')).toContainText('[unclear]')
   await played().toEqual(['faded','winch','faded','winch','clear','faded','winch'])
@@ -92,6 +116,8 @@ test.describe('touch and reduced motion',() => {
     await arrive(page,false)
     await tap('Receive message')
     await expect(page.locator('.signal')).toContainText(opening)
+    await expect(page.locator('.signal')).not.toContainText('[unclear]')
+    await tap('Stop playback')
     await tap('MEET AT GATE')
     await tap('Mark phrase 2 uncertain')
     await tap('AT NOON')
@@ -100,6 +126,7 @@ test.describe('touch and reduced motion',() => {
     await expect(page.getByText('Saved locally')).toBeVisible()
     await page.reload()
     await expect(input).toHaveValue('MEET AT GATE ? AT NOON')
+    await expect(page.getByRole('button',{name:'Stop playback'})).toHaveCount(0)
     await tap('Logbook')
     await expect(page.getByRole('dialog')).toContainText('[unclear]')
     await expect(page.locator('body')).not.toContainText(/bravo/i)
@@ -117,7 +144,16 @@ test.describe('touch and reduced motion',() => {
     await expect(page.locator('.signal')).toContainText('Live repeat')
     await tap('BRAVO')
     await expect(input).toHaveValue('MEET AT GATE BRAVO AT NOON')
+    await input.fill('Meet at gate B at noon')
+    await tap('BRAVO')
+    await expect(input).toHaveValue('MEET AT GATE BRAVO AT NOON')
+    await input.fill('Meet at gate B at noon tomorrow')
+    await expect(page.getByRole('button',{name:'BRAVO'})).toBeDisabled()
+    await input.fill('Gate Bravo at noon')
+    await expect(page.getByRole('button',{name:'AT NOON'})).toHaveAttribute('aria-pressed','true')
     await tap('Record copy')
+    await tap('Station controls')
+    await expect(page.getByRole('heading',{name:'Northlight Shack'})).toBeFocused()
     await tap('Millcross')
     await page.getByLabel('TX offset').selectOption('0')
     await tap('Next watch')
@@ -128,7 +164,8 @@ test.describe('touch and reduced motion',() => {
     await tap('Logbook')
     await expect(page.getByRole('dialog')).toContainText('T2C · Independent')
     await expect(page.getByRole('dialog')).toContainText('Requested a repeat')
-    await expect(page.getByRole('dialog')).toContainText('T1A · Independent')
+    await expect(page.getByRole('dialog')).toContainText('Read back a phonetic gate identifier')
+    await expect(page.getByRole('dialog')).not.toContainText('T1A · Independent')
     await tap('Close')
     expect(await page.evaluate(() => document.body.scrollWidth)).toBe(390)
   })

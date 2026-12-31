@@ -51,11 +51,11 @@ export const meetingReceipt = 'Good. Now Dad won’t spend the morning at the wr
 export const requests: Record<RequestId,Request> = {
   gate: {
     title:'The First Useful Message', from:'nia', to:'rowan', discovery:'link', directOnly:false,
-    offer:'Nia has a short note for Millcross. Listen for the meeting point and time.',
+    offer:'Rowan’s dad is heading out to meet the crew. Nia needs you to pass the meeting point and time to Rowan at Millcross.',
     texts:['gate'],
     outcome:'Rowan · “'+meetingReceipt+'”',
     followUp:'Dad has the meeting point. Thanks for getting it right.',
-    hint:'Tune to Riverbend. A winch cut across Nia’s call. Mark the gap, then ask Nia to say it again on a two-way path. Read it back before switching to Millcross simplex.',
+    hint:'Tune to Riverbend. Mark any gaps, then ask Nia to say it again on a two-way path. Read it back before switching to Millcross simplex.',
   },
   seeds: {
     title:'Seed exchange', from:'rowan', to:'nia', discovery:'link', directOnly:false,
