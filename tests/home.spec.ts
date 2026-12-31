@@ -1,4 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
+import { afterWatch } from './signed.ts'
+import { dispatch } from '../src/traffic.ts'
 import { afterEchoes, firstContact, saveFile } from './checkpoints.ts'
 
 async function click(page:Page,...names:string[]) {
@@ -229,3 +231,42 @@ test('shack controls stay separate at the tablet breakpoint',async({page})=>{
     await expect(page.getByRole('status').getByRole('button',{name:/View schedule/})).toHaveCount(0)
   }
 })
+
+test('Enter moves focus from Defer to the option to keep the call',async({page})=>{
+  await firstMorning(page)
+  await click(page,'Work board')
+  await page.getByRole('button',{name:'Defer to Day 3'}).press('Enter')
+  const keep = page.getByRole('button',{name:'Keep today'})
+  await expect(keep).toBeFocused()
+  await keep.press('Enter')
+  await expect(page.getByRole('button',{name:'Take the mic'})).toBeFocused()
+})
+
+test('the checkpoint at home before Bellweather explains when practice opens',async({page})=>{
+  await firstMorning(page)
+  await click(page,'Settings','Technician checkpoint')
+  await expect(page.getByRole('dialog')).toContainText('after Bellweather')
+  await expect(page.getByRole('dialog')).not.toContainText('Return to Northlight')
+})
+
+for (const entry of ['Logbook','Read your signed log']) {
+  test(entry+' records the morning review once it is due',async({page})=>{
+    const game = afterWatch()
+    await page.goto('./')
+    await click(page,'Play muted','Settings')
+    await page.locator('input[type=file]').setInputFiles(await saveFile({...game,region:dispatch(game.region,'rest')}))
+    await click(page,'Replace progress')
+    await expect(page.locator('.station-bar')).toContainText('The Morning After')
+    if (entry==='Logbook') await click(page,'Speak to Ev')
+    else await click(page,'Use transceiver')
+    await click(page,entry)
+    await expect(page.getByRole('dialog')).toContainText('Signed at Northlight')
+    await click(page,'Close')
+    if (entry!=='Logbook') await click(page,'Look around')
+    await expect(page.locator('.station-bar')).not.toContainText('The Morning After')
+    await expect(page.getByText('Saved locally')).toBeVisible()
+    await page.reload()
+    await expect(page.locator('.station-bar')).toBeVisible()
+    await expect(page.locator('.station-bar')).not.toContainText('The Morning After')
+  })
+}

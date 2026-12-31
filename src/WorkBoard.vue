@@ -11,15 +11,12 @@ import type { Region } from './region.ts'
 const props = defineProps<{region:Region}>()
 const emit = defineEmits<{ act:[action:HomeAction|'radio'], traffic:[id:RequestId] }>()
 const mic = ref<HTMLButtonElement>()
-async function waitForRowan() {
-  emit('act','join')
+const undo = ref<HTMLButtonElement>()
+async function changeRound(action:'join'|'keep'|'postpone') {
+  emit('act',action)
   await nextTick()
-  mic.value?.focus()
-}
-async function keepRound() {
-  emit('act','keep')
-  await nextTick()
-  mic.value?.focus()
+  const target = action==='postpone' ? undo : mic
+  target.value?.focus()
 }
 const sheet = ref<HTMLDialogElement>()
 const profile = ref<Identity>({name:''})
@@ -49,10 +46,10 @@ defineExpose({show})
       <p v-if="region.home?.identity?.experience==='New'">Choose Millcross on the rig. Simplex means no transmit offset. Listen before calling.</p>
       <p v-if="region.home?.checkIn">Last check-in · {{ localTime(region.home.checkIn) }}</p>
       <div class="actions">
-        <button :disabled="booking.ready" @click="waitForRowan">Wait for check-in</button>
+        <button :disabled="booking.ready" @click="changeRound('join')">Wait for check-in</button>
         <button ref="mic" class="primary" @click="sheet?.close(); emit('act','radio')">Take the mic</button>
-        <button :disabled="booking.deferred" @click="emit('act','postpone')">Defer to {{ localTime(nextMorning(booking.normal)) }}</button>
-        <button v-if="booking.deferred" @click="keepRound">{{ booking.today ? 'Keep today’s call' : 'Keep original call' }}</button>
+        <button :disabled="booking.deferred" @click="changeRound('postpone')">Defer to {{ localTime(nextMorning(booking.normal)) }}</button>
+        <button v-if="booking.deferred" ref="undo" @click="changeRound('keep')">{{ booking.today ? 'Keep today’s call' : 'Keep original call' }}</button>
       </div>
     </section>
     <p v-if="millRequest(region)">Mill floor check · Rowan needs to hear how the set carries over the machinery. Call during this morning’s round.</p>

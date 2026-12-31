@@ -10,6 +10,14 @@ function ridgeLead(r:Region) {
     const rowan = r.direct ? 'You got through direct. Does the repaired relay carry that far too?' : 'How’s that relay doing since the repair?'
     return {ev,rowan}
   }
+  if (r.controller.diagnosed) return {
+    ev:'You found the open return at Alder. Switch off the supply before fitting the spare strap.',
+    rowan:'How’s the repair coming along at Alder?',
+  }
+  if (r.direct?.site === 'Ridge') return {
+    ev:'Riverbend heard you from Alder. Let’s see if the relay can get us through from here.',
+    rowan:'You got through from Alder. Can you reach them from Northlight too?',
+  }
   if (r.direct) return {
     ev:'You made it over the ridge direct. Take the meter up and see if Alder can carry the weaker sets.',
     rowan:'You reached Riverbend. We could use that relay for the smaller sets here.',
@@ -31,7 +39,9 @@ export function millRequest(r:Region) {
     && !round.deferred && round.today
 }
 
+// Four greetings keep every line in rotation around the three-day mill check.
 const greetings = [
+  'Just opened the shutters. You’re the first voice in here today.',
   'I’ve put a pencil on a string by the set. Let’s see how long that lasts.',
   'Got you, Northlight. I can hear you over the mill this time.',
   'Copy, Northlight. I like hearing that set come up while the mill’s still quiet.',
@@ -45,15 +55,15 @@ export function morningReply(r:Region) {
   if (millRequest(r)) return 'Rowan · “That’s the check I needed. I can hear you from the mill floor. Thanks for waiting.”'
   const receipt = r.traffic?.seeds.messages.at(-1)?.ack
   if (yesterday(r,receipt?.minute)) return 'Rowan · “I’ve still got yesterday’s bag count pinned above the set. Thanks for checking it with me.”'
-  const again = yesterday(r,r.home?.checkIn) ? 'Two mornings running. ' : ''
+  const again = yesterday(r,r.home?.checkIn) ? 'Good to hear you again this morning. ' : ''
   return 'Rowan · “'+again+greetings[Math.floor(r.minute/1440)%greetings.length]+'”'
 }
 
 export function stationNote(r:Region) {
   if (r.echo?.completedAt) return watchNote(r)
   if (r.completedAt) return 'Back at Northlight. The path through Alder is in your log. Check the traffic desk for calls.'
-  if (!r.controller.fixed && !r.trial && !r.home?.checkIn && appointment(r).ready)
+  if (!r.controller.diagnosed && !r.trial && !r.home?.checkIn && appointment(r).ready)
     return 'The First Morning · Ev slides you a mug. “Let’s see who else is still within reach.” Rowan is listening on Millcross. Leave your name on the work board if you like.'
-  if (r.home?.checkIn || r.trial || r.controller.fixed) return 'Ev · “'+ridgeLead(r).ev+'”'
+  if (r.home?.checkIn || r.trial || r.controller.diagnosed) return 'Ev · “'+ridgeLead(r).ev+'”'
   return 'Rowan needs a route to Riverbend. You can try their direct channel from here.'
 }

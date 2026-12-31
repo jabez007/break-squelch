@@ -5,7 +5,7 @@ import { firstContact, regional } from './checkpoints.ts'
 import { afterWatch } from './signed.ts'
 import { startRegion } from '../src/region.ts'
 import { dispatch } from '../src/traffic.ts'
-import { dayPart, appointment, nextMorning, watchNote } from '../src/home.ts'
+import { dayPart, appointment, nextMorning, reviewLog, watchNote } from '../src/home.ts'
 import { decode, encode } from '../src/save.ts'
 import { millRequest, morningReply, stationNote } from '../src/mornings.ts'
 import { standWatch } from '../src/watch.ts'
@@ -99,10 +99,11 @@ test('reading repeater help at Larch guides both tasks without enabling the rig'
 test('a late first review waits for the operator and stays acknowledged across a drill',async()=>{
   const game = afterWatch()
   const before = game.region.watch
-  assert.equal(dispatch(game.region,'review-log').home?.reviewed,undefined)
+  assert.equal(reviewLog(game.region).home?.reviewed,undefined)
   const late = {...game.region,minute:game.region.minute+6*1440}
   assert.match(watchNote(late),/The Morning After/)
-  const reviewed = dispatch(late,'review-log')
+  const reviewed = reviewLog(late)
+  assert.equal(reviewLog(reviewed),reviewed)
   const resumed = (await decode(await encode({...game,region:reviewed}))).region!
   assert.doesNotMatch(watchNote(resumed),/The Morning After/)
   assert.deepEqual(resumed.watch,before)
@@ -128,7 +129,7 @@ test('both operators remember a direct contact and a repair even before the firs
 
 test('a mill floor check waits for a real contact and later rounds remember yesterday',()=>{
   const r = afterWatch().region
-  const morning = dispatch(dispatch(dispatch(r,'rest'),'review-log'),'rest')
+  const morning = dispatch(reviewLog(dispatch(r,'rest')),'rest')
   const check = dispatch(morning,'rest')
   assert.equal(millRequest(check),true)
   const wrong = dispatch(check,'call')
@@ -137,5 +138,37 @@ test('a mill floor check waits for a real contact and later rounds remember yest
   assert.match(morningReply(tuned),/mill floor/)
   const answered = dispatch(tuned,'call')
   assert.equal(millRequest(answered),false)
-  assert.match(morningReply(dispatch(answered,'rest')),/Two mornings running/)
+  assert.match(morningReply(dispatch(answered,'rest')),/Good to hear you again this morning/)
+})
+
+test('Rowan can still talk about the pencil between mill checks',()=>{
+  let r = reviewLog(dispatch(afterWatch().region,'rest'))
+  const replies = []
+  for (let day=0;day<9;day++) {
+    const tuned = dispatch(r,{tune:{khz:146520,offset:0}})
+    replies.push(morningReply(tuned))
+    r = dispatch(dispatch(tuned,'call'),'rest')
+  }
+  assert.equal(replies.filter(reply=>reply.includes('mill floor')).length,3)
+  assert.ok(replies.some(reply=>reply.includes('pencil')))
+  assert.ok(replies.every(reply=>!reply.includes('Two mornings running')))
+})
+
+test('Ev remembers an open controller return before a spare has been fitted',()=>{
+  let r = dispatch(startRegion(firstContact().minute),'travel')
+  r = dispatch(dispatch(dispatch(r,{probe:2}),{probe:3}),{diagnose:'Return'})
+  assert.ok(r.controller.diagnosed && !r.controller.fixed)
+  const home = dispatch(dispatch(r,'travel'),'rest')
+  assert.match(stationNote(home),/open return/)
+  assert.match(morningReply(home),/open return/)
+})
+
+test('a direct call from the ridge does not establish a path over it from home',()=>{
+  const ridge = dispatch(startRegion(firstContact().minute),'travel')
+  const call = dispatch(dispatch(dispatch(ridge,'radio'),'wait'),'call')
+  assert.equal(call.direct?.site,'Ridge')
+  const home = dispatch(dispatch(call,'travel'),'rest')
+  assert.match(stationNote(home),/from Alder/)
+  assert.match(morningReply(home),/from Alder/)
+  assert.doesNotMatch(morningReply(home),/over the ridge direct/)
 })

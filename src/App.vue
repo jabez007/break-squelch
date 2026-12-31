@@ -23,7 +23,7 @@ import RegionalPanel from './RegionalPanel.vue'
 import InvestigationJournal from './InvestigationJournal.vue'
 import TrafficLog from './TrafficLog.vue'
 import { dispatch } from './traffic.ts'
-import { dayPart, nextMorning } from './home.ts'
+import { dayPart, nextMorning, reviewLog } from './home.ts'
 import { regionalPractice, startRegion, type Region } from './region.ts'
 import { practice, supportLabels } from './learning.ts'
 import { circuit } from './bench.ts'
@@ -123,16 +123,19 @@ async function startAudio(muted:boolean) {
   target?.focus()
 }
 function open(title: string) {
-  if (title === 'Field manual') {
-    const r = game.value.region
+  const r = game.value.region
+  if (title === 'Logbook' && r) {
+    const reviewed = reviewLog(r)
+    if (reviewed !== r) regional(reviewed)
+  } else if (title === 'Field manual') {
     if (!r) act('manual')
     else if (r.watch?.open) regional(standWatch(r,'hint',Date.now()))
     else if (r.completedAt) {
       const next = dispatch(r,'manual')
       regional(guideWatch(work(next,'hint',Date.now())))
     }
-  } else if (title === 'Repeater help' && game.value.region) {
-    regional(dispatch(game.value.region,'manual'))
+  } else if (title === 'Repeater help' && r) {
+    regional(dispatch(r,'manual'))
   }
   panel.value = title
   if (dialog.value?.open) void nextTick(() => panelTitle.value?.focus())

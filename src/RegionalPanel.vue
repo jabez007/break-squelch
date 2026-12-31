@@ -68,7 +68,6 @@ const documents = { log:'Handwritten log', storage:'Storage cabinet', manual:'Fi
 function inspect(target:Target) {
   if (target === 'log' && signed(props.region)) {
     inspection.value = ''
-    emit('change',dispatch(props.region,'review-log'))
     return emit('open','Logbook')
   }
   if (target in documents) return emit('open',documents[target as keyof typeof documents])
@@ -80,7 +79,7 @@ function inspect(target:Target) {
     case 'radio': return act('radio')
     case 'ev':
       if (signed(props.region)) {
-        inspection.value = watchNote(props.region)
+        inspection.value = ''
         return
       }
       if (props.region.echo?.completedAt) return jump(handover.value)

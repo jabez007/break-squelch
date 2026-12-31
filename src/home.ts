@@ -19,7 +19,7 @@ export const homeRecord = z.strictObject({
   ridge:z.boolean().optional(), meter:z.boolean().optional(),
 })
 export type Home = z.infer<typeof homeRecord>
-const homeActions = ['shack','depot','rest','join','postpone','keep','pack-meter','review-log'] as const
+const homeActions = ['shack','depot','rest','join','postpone','keep','pack-meter'] as const
 export type HomeAction = typeof homeActions[number] | {identity:Identity}
 
 export function isHomeAction(action:Action):action is HomeAction {
@@ -66,10 +66,7 @@ export function atHome(r:Region,a:HomeAction):Region {
   }
   const home = {...r.home}
   if (typeof a === 'object') home.identity = a.identity
-  else if (a === 'review-log') {
-    if (!reviewAvailable(r)) return r
-    home.reviewed = true
-  } else if (a === 'pack-meter') home.meter = true
+  else if (a === 'pack-meter') home.meter = true
   else if (a === 'keep') delete home.deferred
   else if (a === 'postpone') {
     const slot = appointment(r)
@@ -90,6 +87,12 @@ const suggestions = {
 export function reviewAvailable(r:Region) {
   const filed = (r.watch?.first ?? r.watch?.current.events)?.at(-1)
   return filed?.duty === 'file' && r.minute >= nextMorning(filed.minute)
+}
+
+// The signed record is readable even away from the shack or during a drill.
+export function reviewLog(r:Region):Region {
+  if (r.home?.reviewed || !reviewAvailable(r)) return r
+  return {...r,home:{...r.home,reviewed:true}}
 }
 
 export function yesterday(r:Region,minute?:number) {
