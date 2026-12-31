@@ -123,11 +123,11 @@ test('a new operator returns for a morning round, takes the watch and resumes at
   await copy.fill('OFFER SIX SEED BAGS AT LANDING')
   await take('Record copy')
   await send('146940','-600')
-  await take('Call and relay','Request acknowledgment','Request repeat')
+  await take('Listen on desk channel','Call and relay','Request acknowledgment','Request repeat')
   await copy.fill('SEND FOUR KEEP TWO FOR MILL')
   await take('Record copy')
   await send('146520','0')
-  await take('Call and relay','Request acknowledgment','Talk to Ev','Read Ev','Ride to Bellweather','Read ledger',
+  await take('Listen on desk channel','Call and relay','Request acknowledgment','Talk to Ev','Read Ev','Ride to Bellweather','Read ledger',
     'Open blue case','Use archive receiver','Measure levels','Battery power','Measure levels')
   await set('Data rate','1200')
   await take('Decode packet','File as archive','Inspect carbon copy','Investigation journal')

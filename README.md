@@ -24,6 +24,12 @@ Carry a seed offer to Riverbend and bring its reply back to Millcross.
 The landing crew also needs a direct radio check.
 The local dialogue and terrain are provisional.
 
+[Neighbors Across the Basin](docs/alpha-4a.md) opens two roads on the
+**Basin map** after Rowan acknowledges the seed count. Visit either
+settlement first. Compare the blue tags with the stores board at Millcross.
+At Riverbend, ask Nia what the crew will do if Alder goes quiet.
+You can keep exploring or go to Bellweather at any time after the agreement.
+
 In **Echoes of Yesterday**, Milestone 3B, visit Imani Bell at Bellweather
 Station. Recover a duty register and compare it with local accounts of the
 first days of the Silence.
@@ -131,9 +137,10 @@ two-way contact from First Contact.
    plays the original gaps. **Reveal missing words** counts as guidance.
    **Record copy** checks your readback with the sender before you switch
    channels. You can use digits and common shorthand.
-3. Tune to the recipient. Compare the outgoing text with the recorded
-   message and choose **Call and relay**. If you miss a watch, use **Next
-   watch**. Riverbend sometimes monitors only simplex. Try a direct path
+3. Tune to the recipient and choose **Listen on desk channel**. Compare the
+   outgoing text with the recorded message before you **Call and relay**.
+   If you miss a watch, use **Next watch** and listen again.
+   Riverbend sometimes monitors only simplex. Try a direct path
    from the shack or the ridge, or wait for the next relay watch.
 4. Choose **Request acknowledgment**. A sent message stays unconfirmed until
    the recipient answers. For seed traffic, record the reply and carry it
@@ -141,7 +148,8 @@ two-way contact from First Contact.
 
 While Riverbend is audible, choose **Listen for traffic** or **Make call**
 to discover **Landing watch**. The landing crew wants to know whether
-direct contact works without Alder. You can take requests in any order,
+direct contact works without Alder. Listen on the desk channel before you
+**Check in direct**. You can take requests in any order,
 switch between them, visit the workbench and resume your draft later.
 
 Open **Logbook** to revisit receipts. Later calls to Millcross reflect
@@ -242,15 +250,9 @@ Wait for **Saved locally** before leaving. In **Settings**, choose **Export save
 before clearing site data or changing devices. To load a file, choose **Import save**, review
 the mission step, and confirm replacement.
 
-The [save reader](src/save.ts) accepts Technician save versions 1 through 3.
-Alpha 3 writes version 3. Your optional nickname, motivation and experience
-are included in exported files. Keep a copy of your earlier export if you
-need to use an older build. Update the game before loading a newer save.
-See the [compatibility notes](docs/alpha-3.md#save-compatibility).
-
-After the first published release, increment the format number for
-each schema change, including new optional fields. This lets cached
-builds detect a newer save and avoid overwriting it.
+The [save reader](src/save.ts) accepts only the current development format.
+Unreleased builds can break saves. Your optional nickname, motivation and
+experience are included in exported files.
 
 If another tab saves first, this tab stops saving. Export any progress you
 want to keep before reloading. The same advice applies when the browser
@@ -553,10 +555,11 @@ The [update tests](tests/offline.spec.ts) check that the browser announces a
 waiting update and rejects a stale copy of the page.
 
 OpenAI image generation produced the [paintings](src/art) of Northlight,
-Larch Depot, Alder Ridge and Bellweather for this game. Ev and Rowan's
+Larch Depot, Alder Ridge, Bellweather, Millcross and Riverbend for this game. Ev and Rowan's
 [First Contact recordings](src/scene/voice) use synthetic voices generated
-with OpenAI Sound. The [Alpha 1 manifest](docs/alpha-1.md#asset-manifest)
-and [Alpha 2 manifest](docs/alpha-2.md#asset-manifest) list the scripts
+with OpenAI Sound. The [Alpha 1 manifest](docs/alpha-1.md#asset-manifest),
+[Alpha 2 manifest](docs/alpha-2.md#asset-manifest) and
+[settlement manifest](docs/alpha-4a.md#asset-manifest) list the scripts
 and sources. The build bundles
 fonts and icons locally and includes third-party notices in `dist/licenses.txt`.
 

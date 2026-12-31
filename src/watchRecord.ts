@@ -44,7 +44,7 @@ function validCopy(s:Shift,end:number) {
   const copy = s.events.find(e => e.duty === 'copy')
   if (copy && (missing(s.scenario,s.rx) || !readbackMatches(assignments[s.scenario].priority,s.draft))) return false
   const check = s.events.find(e => e.duty === 'check')
-  if (s.rx && !check) return false
+  if (!!s.rx !== !!check) return false
   const recovery = s.rx?.recovery
   if (!recovery) return true
   if (recovery.minute < check!.minute || recovery.minute > (copy?.minute ?? end)) return false

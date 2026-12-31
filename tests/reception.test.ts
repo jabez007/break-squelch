@@ -79,15 +79,14 @@ test('readbacks keep the useful information, including direction and quantities'
   assert.equal(readbackMatches('SEND FOUR KEEP TWO FOR MILL','send 2 keep 4 for mill'),false)
 })
 
-test('a saved clear Alpha 1 copy needs no new evidence or bridge',async () => {
+test('traffic saves require the current gate ticket and reception',async () => {
   const g = regional()
   const task = (op:'accept'|'receive'|'record') => ({request:'seeds' as const,op})
   const r = run(g.region,{tune:{khz:146520,offset:0}},'wait',task('accept'),task('receive'),
     {request:'seeds',op:'write',text:'OFFER SIX SEED BAGS AT LANDING'},task('record'))
-  delete r.traffic!.gate
-  delete r.traffic!.seeds.messages[0].rx
-  const resumed = (await decode(await encode({...g,region:r}))).region!
-  assert.deepEqual(resumed,r)
-  assert.equal(phase(board(resumed).seeds),'recorded')
-  assert.equal(phase(board(resumed).gate),'available')
+  const incomplete = structuredClone(r)
+  Reflect.deleteProperty(incomplete.traffic!,'gate')
+  await assert.rejects(encode({...g,region:incomplete}))
+  Reflect.deleteProperty(r.traffic!.seeds.messages[0],'rx')
+  await assert.rejects(encode({...g,region:r}))
 })

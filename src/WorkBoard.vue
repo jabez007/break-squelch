@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
+import SettlementLog from './SettlementLog.vue'
 import { X } from '@lucide/vue'
 import { appointment, experience, nextMorning, reasons, type Identity, type HomeAction } from './home.ts'
 import { millRequest } from './mornings.ts'
@@ -58,6 +59,7 @@ defineExpose({show,visible})
     <p>Ev · “Here we use 146.520 for the round. In the US that’s the national FM simplex calling frequency. Make contact, then move routine traffic to a clear simplex channel.”</p>
     <button @click="sheet?.close(); emit('act','rest')">Rest until {{ localTime(nextMorning(region.minute)) }}</button>
     <template v-if="region.completedAt">
+      <SettlementLog :region="region" />
       <h3>Traffic slips</h3>
       <template v-for="id in requestIds" :key="id">
         <button v-if="tickets[id].found" @click="sheet?.close(); emit('traffic',id)">

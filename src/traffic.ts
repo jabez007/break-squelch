@@ -1,6 +1,6 @@
 import { appointment } from './home.ts'
 import { assess, type Assessment, type Station } from './network.ts'
-import { advance, blockedAtDepot, online, type Action, type Region } from './region.ts'
+import { advance, awayFromRig, online, type Action, type Region } from './region.ts'
 import { explain } from './radioReport.ts'
 import { capture, clarify, missing, readbackMatches, transcript } from './reception.ts'
 import { scriptFor, operators, requestIds, requests, stationOf, type RequestId } from './trafficContent.ts'
@@ -23,9 +23,8 @@ function fresh(id:RequestId):Ticket {
   return requests[id].discovery === 'link' ? {...t, found:'station log'} : t
 }
 
-export function board(r:Region):Required<Traffic> {
-  const existing = r.traffic ?? {seeds:fresh('seeds'),landing:fresh('landing')}
-  return {...existing,gate:existing.gate ?? fresh('gate')}
+export function board(r:Region):Traffic {
+  return {...(r.traffic ?? {seeds:fresh('seeds'),landing:fresh('landing'),gate:fresh('gate')})}
 }
 
 export function phase(t:Ticket) {
@@ -87,7 +86,7 @@ function recover(r:Region,t:Ticket,id:RequestId,guide:boolean):Ticket {
   if (phase(t) !== 'received') return t
   const m = t.messages.at(-1)!
   const script = scriptFor(id,t.round,t.messages.length===2)
-  if (!m.rx || m.rx.recovery || (guide && !missing(script,m.rx))) return t
+  if (m.rx.recovery || (guide && !missing(script,m.rx))) return t
   const signal = guide ? undefined : checkOrigin(r,m)
   if (typeof signal === 'string') return {...t,notice:signal}
   const rx = clarify(m.rx,r.minute,signal)
@@ -213,7 +212,7 @@ function finishCall(r:Region) {
 }
 
 export function dispatch(r:Region,a:Operation):Region {
-  if (blockedAtDepot(r,a)) return r
+  if (awayFromRig(r,a)) return r
   if (r.watch?.open || (r.echo && r.echo.view !== 'closed')) return r
   if (a === 'monitor') return r.completedAt && r.view === 'radio' ? discover(r,false) : r
   if (typeof a === 'object' && 'request' in a) return work(r,a)

@@ -11,10 +11,10 @@ export function demonstrations(id:RequestId, message:Message) {
       note:'Direct check from ' + received.site + ' using the ' + received.antenna + ' at ' + received.watts + ' W.'})
   }
   if (copy) {
-    if (message.rx?.recovery?.kind === 'repeat') observations.push({group:'T2C',support:copy.support,
+    if (message.rx.recovery?.kind === 'repeat') observations.push({group:'T2C',support:copy.support,
       note:'Requested a repeat from the origin and verified the readback.'})
     const note = id === 'gate' ? 'Read back a phonetic gate identifier.'
-      : message.rx ? 'Read back the checked details.' : 'Recorded the complete text in order.'
+      : 'Read back the checked details.'
     observations.push({group:'T2C',support:copy.support,note})
   }
   if (sent) observations.push({group:sent.via ? 'T2B' : 'T2A',support:sent.support,

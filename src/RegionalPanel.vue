@@ -23,6 +23,10 @@ import WorkBoard from './WorkBoard.vue'
 import DeskMarks from './scene/DeskMarks.vue'
 import WorldScene from './scene/WorldScene.vue'
 import type { Target } from './scene/places.ts'
+import SettlementRadio from './SettlementRadio.vue'
+import SettlementScene from './SettlementScene.vue'
+import { town } from './settlementRecord.ts'
+import { settle, type Destination } from './neighbors.ts'
 import RegionalRadio from './RegionalRadio.vue'
 
 const props = defineProps<{ region:Region }>()
@@ -113,7 +117,16 @@ function takeWatch(guided = false) {
   const shift = standWatch(props.region,'start',now)
   return watchChange(guided ? standWatch(shift,'hint',now) : shift)
 }
-defineExpose({reviewShown, depot:() => act('depot'), depart:() => act('travel'), showInstrument})
+async function travel(to:Destination) {
+  const next = settle(props.region,to)
+  if (next === props.region) return
+  room.value = true
+  inspection.value = ''
+  emit('change',next)
+  await nextTick()
+  jump(document.querySelector<HTMLElement>('.world h2') ?? title.value)
+}
+defineExpose({travel,reviewShown, depot:() => act('depot'), depart:() => act('travel'), showInstrument})
 const tasks = computed(() => [
   { name:'Try Riverbend direct', done:!!props.region.trial, optional:true },
   { name:'Restore the ridge relay', done:props.region.controller.fixed && (online(props.region) || !!props.region.relay) },
@@ -196,7 +209,9 @@ async function act(action:Operation) {
 </script>
 
 <template>
-  <main v-if="region.view==='depot'" class="wrap exploring">
+  <SettlementScene v-if="town(region)" :key="region.view" :region="region"
+    @change="emit('change',$event)" @map="emit('open','Basin map')" @travel="travel" />
+  <main v-else-if="region.view==='depot'" class="wrap exploring">
     <WorldScene place="Depot" :minute="region.minute" :hidden="['mic']" highlight="tester"
       @use="$event==='exit' ? act('shack') : inspection='The tester still lights. A loop of wire holds the replacement lead away from the hinge.'">
       <template #name><h2 ref="title" tabindex="-1">Larch Depot</h2></template>
@@ -264,6 +279,7 @@ async function act(action:Operation) {
         </div>
       </section>
       <RegionalRadio v-if="!room && region.view === 'radio'" v-model:revealed="revealed" :region="region" @act="act">
+        <SettlementRadio v-if="region.neighbors" :region="region" @change="emit('change',$event)" />
         <TrafficPanel v-if="region.completedAt" ref="desk" v-model="selected" :region="region"
           @act="emit('change',dispatch(region,$event))" @controls="jump(title)" />
       </RegionalRadio>
@@ -282,7 +298,7 @@ async function act(action:Operation) {
         <div class="eyebrow" aria-live="polite">{{ region.completedAt ? 'Free exploration' : 'Active mission' }}</div>
         <h1>The Regional Network</h1>
         <p v-if="region.echo?.completedAt" class="live">The Bellweather records are in your logbook.<span v-if="!home"> Return to Northlight to use the recovered instruments.</span></p>
-        <p v-else-if="exchangeTime(region)" class="live">{{ home ? 'Ev has a lead on the Bellweather records. Open the investigation at the station.' : 'Return to Northlight to check in with Ev.' }}</p>
+        <p v-else-if="exchangeTime(region)" class="live">{{ home ? 'The basin map has roads to Millcross and Riverbend. Ev has a lead on the Bellweather records. Open the investigation at the station.' : 'Return to Northlight to check in with Ev.' }}</p>
         <p v-else-if="region.completedAt" class="live">Link confirmed. <template v-if="!region.traffic?.gate?.messages[0]?.ack">Nia has a short message for Rowan. Open the traffic desk to hear it on Riverbend’s watch.</template> Rowan needs help with a seed exchange.</p>
         <p v-else-if="region.relay">Riverbend heard you through Alder. Bring the station back to Northlight.</p>
         <p v-else-if="region.direct">Direct contact logged. Can the relay carry the same traffic at lower power?</p>

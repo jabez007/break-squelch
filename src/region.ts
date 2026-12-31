@@ -1,3 +1,4 @@
+import { town, type Neighbors, type Town } from './settlementRecord.ts'
 import { atHome, isHomeAction, type Home, type HomeAction } from './home.ts'
 import type { Toolkit } from './toolkit/book.ts'
 import type { Watch } from './watchRecord.ts'
@@ -22,7 +23,7 @@ interface Attempt {
 export interface Region {
   minute: number
   site: Location
-  view: 'shack' | 'depot' | 'radio' | 'repair' | 'lab'
+  view: Town | 'shack' | 'depot' | 'radio' | 'repair' | 'lab'
   rig: Rig
   lab: Bench
   controller: Controller
@@ -40,6 +41,7 @@ export interface Region {
   watch?: Watch
   toolkit?: Toolkit
   home?: Home
+  neighbors?: Neighbors
 }
 
 export type Action = HomeAction | Equipment | 'travel' | 'radio' | 'workbench' | 'call' | 'wait' | 'manual'
@@ -105,15 +107,16 @@ export function atDepot(r:Region) {
 }
 
 export function atStation(r:Region) {
-  return r.site === 'Northlight' && !atDepot(r)
+  return r.site === 'Northlight' && !atDepot(r) && !town(r)
 }
 
-export function blockedAtDepot(r:Region,action:unknown) {
+export function awayFromRig(r:Region,action:unknown) {
+  if (town(r)) return action !== 'manual'
   return atDepot(r) && action !== 'shack' && action !== 'manual'
 }
 
 export function advance(r: Region, action: Action): Region {
-  if (blockedAtDepot(r,action)) return r
+  if (awayFromRig(r,action)) return r
   if (isHomeAction(action)) return atHome(r,action)
   if (action === 'radio') return {...r,view:'radio'}
   if (action === 'workbench') return {...r,view:r.site === 'Ridge' ? 'repair' : 'lab'}
@@ -159,5 +162,10 @@ export function regionalPractice(r: Region): Observation[] {
   if (r.relay) log.push({group:'T2B', support:r.relay.support, note:localTime(r.relay.minute)
     + '. Reached Riverbend through Alder from ' + r.relay.site + ' with '
     + r.relay.rig.offset + ' kHz transmit offset and a ' + r.relay.rig.tone + ' Hz tone.'})
+  const copy = r.neighbors?.firstCopy
+  if (copy) log.push({
+    group:'T2C', support:copy.support,
+    note:localTime(copy.minute)+' · '+copy.site+' · '+copy.khz+' kHz. Read back the count, loading point and time to Riverbend.',
+  })
   return log
 }

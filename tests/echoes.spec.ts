@@ -42,7 +42,7 @@ test('an operator recovers the archive offline and returns with a supported chro
   await page.getByRole('textbox',{name:'Copy message'}).fill('SEND FOUR KEEP TWO FOR MILL')
   await choose(page,'Record copy','Millcross')
   await page.locator('.desk-controls').getByLabel('TX offset').selectOption('0')
-  await choose(page,'Next watch · Day','Call and relay','Request acknowledgment')
+  await choose(page,'Next watch · Day','Listen on desk channel','Call and relay','Request acknowledgment')
   await choose(page,'Talk to Ev')
   await expect(page.getByRole('heading',{name:'Echoes of Yesterday'})).toBeFocused()
   await choose(page,'Read Ev','Ride to Bellweather')

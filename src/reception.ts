@@ -9,6 +9,7 @@ interface Script {
   voiced?:boolean
 }
 export const signals = {
+  cart:{parts:['FOUR BAGS','MILL YARD','AT NOON'],alternatives:['SIX BAGS','EAST STEPS','AT DUSK'],gap:2},
   gate:{parts:['MEET AT GATE','BRAVO','AT NOON'],alternatives:['WAIT AT GATE','DELTA','AT DUSK'],gap:1},
   seeds:{parts:['OFFER SIX','SEED BAGS','AT LANDING'],alternatives:['OFFER TWO','BEAN SACKS','AT MILL'],gap:2,voiced:true},
   beans:{parts:['OFFER FOUR','BEAN SACKS','AT LANDING'],alternatives:['OFFER SIX','SEED BAGS','AT MILL'],gap:2},

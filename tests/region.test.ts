@@ -125,7 +125,7 @@ test('reachable regional checkpoints round-trip and can reach a relay contact at
     {tune:{khz:146520,offset:0}}, {tune:{khz:146550,offset:0}}, {tune:{khz:146940,offset:0}}]
   const repair: Action[] = [...trace,'power','fit',{diagnose:'Coil'},'guide']
   const lab: Action[] = ['reset-lab',{lab:0},{lab:1},{lab:'Fuse'},{lab:'power'},{lab:'fit'},{lab:'halve'}]
-  const controls = {radio,repair,lab,shack:[],depot:[]}
+  const controls = {radio,repair,lab,shack:[],depot:[],Millcross:[],Riverbend:[]}
 
   // Fold repeated watches, equivalent radio settings and evidence that cannot gate progress.
   // The practice supply is independent of the field installation.

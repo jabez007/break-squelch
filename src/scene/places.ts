@@ -1,3 +1,6 @@
+import { town } from '../settlementRecord.ts'
+import mill from '../art/millcross.webp'
+import landing from '../art/riverbend.webp'
 import { Moon, Archive, BookOpen, BookMarked, Boxes, Cable, ClipboardList, Footprints, Map, MessageCircle, Radio, Satellite, Wrench, RadioTower } from '@lucide/vue'
 import shack from '../art/shack.png'
 import depot from '../art/depot.png'
@@ -43,6 +46,27 @@ export const places = {
       point('exit','Downhill trail',Footprints,93,67),
     ],
   },
+  Millcross: {
+    name:'Millcross stores', art:mill, alt:'Rowan leans across a counter next to a chalkboard. The seed crates overlook the watermill.',
+    points:[
+      point('person','Speak to Rowan',MessageCircle,77,49),
+      point('tally','Public stores board',ClipboardList,61,39),
+      point('tags','Blue seed tags and crates',Boxes,18,79),
+      point('agreement','Agreement ledger',BookMarked,44,85),
+      point('set','Mill radio',Radio,93,76),
+      point('map','Basin map',Map,12,32),
+    ],
+  },
+  Riverbend: {
+    name:'Riverbend landing', art:landing, alt:'Nia watches a cargo boat from a desk beside the radio. Two workers stack crates below the departures board.',
+    points:[
+      point('person','Speak to Nia',MessageCircle,23,48),
+      point('tally','Departure schedule',ClipboardList,93,41),
+      point('dock','Landing tally',Boxes,74,76),
+      point('set','Dispatch radio',Radio,43,73),
+      point('map','Basin map',Map,7,33),
+    ],
+  },
   Bellweather: {
     name:'Bellweather Station', art:archive, alt:'Rain streaks the windows. Imani waits by the files, a receiver, an open ledger and a portable kit.',
     points:[
@@ -58,6 +82,8 @@ export const places = {
 } as const
 export type Place = keyof typeof places
 export function location(game:Readonly<Game>):Place {
+  const visiting = game.region && town(game.region)
+  if (visiting) return visiting
   if (game.region?.view === 'depot') return 'Depot'
   if (game.region?.echo?.view === 'archive') return 'Bellweather'
   if (game.region?.site === 'Ridge') return 'Ridge'
