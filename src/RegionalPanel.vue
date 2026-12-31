@@ -23,6 +23,7 @@ import WorkBoard from './WorkBoard.vue'
 import DeskMarks from './scene/DeskMarks.vue'
 import WorldScene from './scene/WorldScene.vue'
 import type { Target } from './scene/places.ts'
+import SettlementRadio from './SettlementRadio.vue'
 import SettlementScene from './SettlementScene.vue'
 import { town } from './settlementRecord.ts'
 import { settle, type Destination } from './neighbors.ts'
@@ -278,6 +279,7 @@ async function act(action:Operation) {
         </div>
       </section>
       <RegionalRadio v-if="!room && region.view === 'radio'" v-model:revealed="revealed" :region="region" @act="act">
+        <SettlementRadio v-if="region.neighbors" :region="region" @change="emit('change',$event)" />
         <TrafficPanel v-if="region.completedAt" ref="desk" v-model="selected" :region="region"
           @act="emit('change',dispatch(region,$event))" @controls="jump(title)" />
       </RegionalRadio>

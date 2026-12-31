@@ -39,9 +39,9 @@ test('morning windows roll forward without spending a real day or inventing a ca
   assert.equal(dispatch(dispatch(answered,'travel'),'rest').minute,answered.minute+30)
 })
 
-test('v1 and v2 records survive rest, profile edits and the v3 round trip', async () => {
-  // Exports from 0b2a279 (v1) and dad8be4 (v2).
-  for (const scenario of ['alpha-2/receipt','alpha-2/watch','alpha-3/reviewed']) {
+test('v1 through v3 records survive rest, profile edits and the v4 round trip', async () => {
+  // Exports from 0b2a279 (v1), dad8be4 (v2) and 8ccbb97 (v3).
+  for (const scenario of ['alpha-2/receipt','alpha-2/watch','alpha-3/reviewed','alpha-3/standing-watch']) {
     const raw = await readFile(new URL('./fixtures/'+scenario+'.json',import.meta.url),'utf8')
     const old = JSON.parse(raw).game
     const g = await decode(raw)

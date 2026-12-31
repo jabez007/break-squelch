@@ -1,4 +1,6 @@
 import { z } from 'zod'
+import { missing, readbackMatches, receptionRecord, wording } from './reception.ts'
+import { riverbend, repeater } from './network.ts'
 import { exchangeTime } from './echoRecord.ts'
 import type { Region } from './region.ts'
 
@@ -10,8 +12,25 @@ export function town(r:Region) {
 
 const time = z.int().nonnegative()
 const visit = z.strictObject({ first:time, met:time.optional() })
+export const cartMinutes = 45
+export const loadingMinutes = 30
+export function nextCart(minute:number) {
+  return (Math.floor(minute/1440)+1)*1440+720
+}
+
+const site = z.enum(['Northlight','Ridge'])
+const proof = z.strictObject({site,minute:time})
+const slip = z.strictObject({
+  minute:time, rx:receptionRecord, draft:z.string().max(90), corrected:z.boolean(),
+})
 export const settlementRecord = z.strictObject({
   Millcross:visit.optional(), Riverbend:visit.optional(),
+  plan:time.optional(), filed:time.optional(), second:time.optional(),
+  fallback:proof.optional(), other:proof.optional(),
+  limit:proof.extend({reason:z.enum(['quiet','mode','weak-rx','muted','offset','weak-tx'])}).optional(),
+  slip:slip.optional(),
+  booking:z.strictObject({ at:time, confirmed:time, by:z.enum(['landing','radio']) }).optional(),
+  loaded:time.optional(), receipt:time.optional(),
   tally:time.optional(), tags:time.optional(), proposed:time.optional(), deferred:z.literal(true).optional(),
 })
 export type Neighbors = z.infer<typeof settlementRecord>
@@ -32,5 +51,53 @@ export function validNeighbors(r:Region) {
   }
   if (n.proposed != null && (!n.Millcross?.met || !n.tally || !n.tags ||
     n.proposed < Math.max(n.Millcross.met,n.tally,n.tags) || n.proposed > r.minute)) return false
-  return !n.deferred || !!n.proposed
+  return validCart(n,r.minute) && validRadio(n,r.minute) && validRoutes(n,r)
+}
+
+function validRadio(n:Neighbors,now:number) {
+  const s = n.slip
+  const booking = n.booking
+  if (!s) return booking?.by !== 'radio'
+  if (!n.proposed || s.minute < n.proposed || s.minute > now) return false
+  const fix = s.rx.recovery
+  if (fix && (fix.minute < s.minute || fix.minute > now)) return false
+  if (fix?.kind === 'repeat' && fix.khz !== riverbend && fix.khz !== repeater.output) return false
+  if (!booking) return true
+  return booking.by === 'radio' && booking.confirmed >= (fix?.minute ?? s.minute) &&
+    booking.at === nextCart(s.minute) && !missing('cart',s.rx) && readbackMatches(wording('cart'),s.draft)
+}
+
+export function landingProof(r:Region) {
+  const t = r.traffic?.landing
+  const original = (t?.first ?? t?.messages)?.[0]
+  return original?.ack && !original.received.via ? original.received : undefined
+}
+
+function validRoutes(n:Neighbors,r:Region) {
+  const {plan,fallback,limit,filed,second,other} = n
+  if (plan == null) return !(fallback || limit || filed || second || other)
+  if (!n.Riverbend?.met || plan < n.Riverbend.met || plan > r.minute) return false
+  if (limit && (limit.minute < plan || limit.minute > r.minute)) return false
+  if (fallback) {
+    const prior = landingProof(r)
+    const logged = prior && prior.minute === fallback.minute && prior.site === fallback.site
+    if (fallback.minute > r.minute || (!logged && fallback.minute < plan)) return false
+  }
+  if (filed == null) return !second && !other
+  const result = fallback ?? limit
+  if (!result || filed < Math.max(plan,result.minute) || filed > r.minute) return false
+  if (second == null) return !other
+  if (!fallback || second < filed || second > r.minute) return false
+  return !other || (other.site !== fallback.site && other.minute >= second && other.minute <= r.minute)
+}
+
+function validCart(n:Neighbors,now:number) {
+  const {booking,loaded,receipt} = n
+  if (n.deferred && (!n.proposed || booking)) return false
+  if (!booking) return loaded == null && receipt == null
+  if (!n.proposed || booking.confirmed < n.proposed || booking.confirmed > now || booking.at !== nextCart(booking.confirmed)) return false
+  if (booking.by === 'landing' && (!n.Riverbend?.met || n.Riverbend.met > booking.confirmed)) return false
+  if (loaded == null) return receipt == null
+  if (loaded < booking.at || loaded >= booking.at+loadingMinutes || loaded > now) return false
+  return receipt == null || (!!n.Riverbend && n.Riverbend.first <= receipt && receipt >= loaded+cartMinutes && receipt <= now)
 }

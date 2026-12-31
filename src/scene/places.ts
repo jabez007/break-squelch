@@ -47,11 +47,11 @@ export const places = {
     ],
   },
   Millcross: {
-    name:'Millcross stores', art:mill, alt:'Rowan leans across a counter next to a chalkboard. Blue-tagged seed bags overlook the watermill.',
+    name:'Millcross stores', art:mill, alt:'Rowan leans across a counter next to a chalkboard. The seed crates overlook the watermill.',
     points:[
       point('person','Speak to Rowan',MessageCircle,77,49),
       point('tally','Public stores board',ClipboardList,61,39),
-      point('tags','Blue seed tags',Boxes,18,79),
+      point('tags','Blue seed tags and crates',Boxes,18,79),
       point('agreement','Agreement ledger',BookMarked,44,85),
       point('set','Mill radio',Radio,93,76),
       point('map','Basin map',Map,12,32),

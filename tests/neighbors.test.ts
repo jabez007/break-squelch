@@ -1,3 +1,5 @@
+import { operateVisit } from '../src/settlementRadio.ts'
+import { missing } from '../src/reception.ts'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { pendingReceipt, complete } from './checkpoints.ts'
@@ -5,8 +7,8 @@ import { afterWatch } from './signed.ts'
 import { dispatch } from '../src/traffic.ts'
 import { encode, decode } from '../src/save.ts'
 import { settle, type VisitAction } from '../src/neighbors.ts'
-import { encounter, collection } from '../src/encounters.ts'
-import type { Region } from '../src/region.ts'
+import { encounter, collection, routePlan } from '../src/encounters.ts'
+import { regionalPractice, type Region } from '../src/region.ts'
 
 const start = () => complete(pendingReceipt().region)
 const follow = (r:Region,...actions:VisitAction[]) => actions.reduce(settle,r)
@@ -33,4 +35,112 @@ test('Only the acknowledged agreement opens the roads. Travel and meeting are di
   const save = await encode({...game,region:mill(game.region)})
   assert.deepEqual((await decode(save)).region?.watch,game.region.watch)
   await assert.rejects(decode(save.replace('"version":4','"version":3')))
+})
+
+test('A crew slot can lapse. Waiting never loads a cart or verifies a receipt',async () => {
+  const g = afterWatch()
+  const first = follow(g.region,'Riverbend','hello','book')
+  assert.equal(first.neighbors?.booking,undefined)
+  const agreed = follow(mill(first),'Riverbend','book')
+  assert.equal(settle(agreed,'book'),agreed)
+  const slot = agreed.neighbors!.booking!.at
+  const late = settle({...agreed,minute:slot+30},'Millcross')
+  assert.equal(settle(late,'load'),late)
+  const booked = follow(late,'Riverbend','book','Millcross')
+  assert.equal(booked.neighbors!.booking!.at,slot+1440)
+  const ready = settle(booked,'wait-cart')
+  assert.equal(ready.neighbors?.loaded,undefined)
+  const loaded = settle(ready,'load')
+  assert.equal(settle(loaded,'load'),loaded)
+  assert.equal(settle(loaded,'receipt'),loaded)
+  const dock = settle(loaded,'Riverbend')
+  assert.equal(dock.neighbors?.receipt,undefined)
+  const done = settle(dock,'receipt')
+  assert.equal(collection(done).status,'resolved')
+  assert.equal(settle(done,'receipt'),done)
+  assert.equal(encounter(settle(done,'Millcross'),'person').clip,'rowan-receipt')
+  const resumed = await decode(await encode({...g,region:done}))
+  assert.deepEqual(resumed.region?.watch,g.region.watch)
+  assert.deepEqual(resumed.region?.neighbors,done.neighbors)
+  await assert.rejects(encode({...g,region:{...done,neighbors:{...done.neighbors,loaded:undefined}}}))
+})
+
+function onAir(r:Region,khz=146550) {
+  return dispatch(dispatch(dispatch(r,'radio'),{tune:{khz,offset:khz===146550 ? 0 : -600}}),'wait')
+}
+
+test('The spoken slot needs a viable path and an accurate, recovered readback',async () => {
+  const g = pendingReceipt()
+  const home = follow(mill(complete(g.region)),'Northlight')
+  const radio = dispatch(home,'radio')
+  const wrong = operateVisit(radio,'ask')
+  assert.equal(wrong.neighbors?.slip,undefined)
+  const air = onAir(home)
+  const heard = operateVisit(air,'ask')
+  assert.ok(missing('cart',heard.neighbors!.slip!.rx))
+  const guess = operateVisit(heard,{write:'4 bags mill yard noon'})
+  const bad = operateVisit(guess,'confirm')
+  assert.equal(bad.neighbors?.booking,undefined)
+  const saved = (await decode(await encode({...g,region:bad}))).region!
+  const muted = dispatch(saved,{tune:{squelch:10}})
+  assert.equal(operateVisit(muted,'repeat').neighbors?.slip?.rx.recovery,undefined)
+  const corrected = operateVisit(saved,'repeat')
+  assert.equal(operateVisit(operateVisit(corrected,{write:'four bags?'}),'confirm').neighbors?.booking,undefined)
+  const confirmed = operateVisit(corrected,'confirm')
+  assert.equal(confirmed.neighbors?.booking?.by,'radio')
+  assert.equal(confirmed.neighbors?.slip?.rx.recovery?.kind,'repeat')
+  assert.equal(operateVisit(confirmed,'confirm'),confirmed)
+  assert.equal(confirmed.neighbors?.loaded,undefined)
+  assert.equal((await decode(await encode({...g,region:confirmed}))).region?.neighbors?.booking?.by,'radio')
+  const assisted = operateVisit(operateVisit(guess,'guide'),'confirm')
+  assert.equal(assisted.neighbors?.slip?.rx.recovery?.kind,'guide')
+  assert.equal(regionalPractice(assisted).at(-1)?.support,'guided')
+  assert.equal(regionalPractice(confirmed).at(-1)?.support,'feedback')
+  const strong = operateVisit(onAir(home,146940),'ask')
+  assert.equal(missing('cart',strong.neighbors?.slip?.rx),false)
+  assert.equal(operateVisit({...strong,minute:strong.minute+1440},'confirm').neighbors?.booking,undefined)
+})
+
+test('A limitation is honest, recoverable and distinct from a second site',async () => {
+  const g = pendingReceipt()
+  const home = follow(complete(g.region),'Riverbend','hello','plan','Northlight')
+  const relay = operateVisit(onAir(home,146940),'probe')
+  assert.equal(relay.neighbors?.fallback,undefined)
+  const air = onAir(home)
+  const weak = operateVisit(dispatch(air,{tune:{watts:0.25}}),'probe')
+  assert.equal(weak.neighbors?.limit?.reason,'weak-tx')
+  const limitation = follow(weak,'Riverbend','file')
+  assert.equal(routePlan(limitation).status,'resolved')
+  assert.equal(limitation.neighbors?.fallback,undefined)
+  const retry = follow(limitation,'retry','Northlight')
+  const proof = operateVisit(dispatch(onAir(retry),{tune:{watts:5}}),'probe')
+  assert.equal(proof.neighbors?.fallback?.site,'Northlight')
+  const filed = follow(proof,'Riverbend','file')
+  assert.equal(encounter(filed,'person').clip,'nia-route')
+  const second = follow(filed,'second','Northlight')
+  assert.equal(operateVisit(onAir(second),'probe').neighbors?.other,undefined)
+  const ridge = onAir(dispatch(second,'travel'))
+  const done = operateVisit(ridge,'probe')
+  assert.equal(done.neighbors?.other?.site,'Ridge')
+  assert.equal(operateVisit(done,'probe'),done)
+  assert.deepEqual((await decode(await encode({...g,region:done}))).region?.neighbors,done.neighbors)
+})
+
+test('The first landing watch supplies a site, even during a later practice round',async()=>{
+  const g = pendingReceipt()
+  const air = onAir(complete(g.region))
+  const task = (op:'accept'|'receive'|'record'|'send'|'ack'|'clarify'|'repeat') => ({request:'landing' as const,op})
+  const heard = dispatch(dispatch(dispatch(air,'monitor'),task('accept')),task('receive'))
+  const clear = dispatch(heard,task('clarify'))
+  const copied = dispatch(dispatch(clear,{request:'landing',op:'write',text:'LOAD AT EAST STEPS AFTER DAWN'}),task('record'))
+  const mill = dispatch(dispatch(copied,{tune:{khz:146520}}),'wait')
+  const done = dispatch(dispatch(mill,task('send')),task('ack'))
+  const drill = dispatch(dispatch(done,'wait'),task('repeat'))
+  assert.equal(drill.traffic?.landing.round,2)
+  const filed = follow(drill,'Riverbend','hello','plan','use-log','file')
+  assert.equal(filed.neighbors?.fallback?.minute,heard.minute)
+  assert.deepEqual(filed.traffic?.landing.first,done.traffic?.landing.messages)
+  assert.equal(filed.neighbors?.loaded,undefined)
+  assert.equal(settle(filed,'file'),filed)
+  await decode(await encode({...g,region:filed}))
 })

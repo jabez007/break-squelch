@@ -162,5 +162,10 @@ export function regionalPractice(r: Region): Observation[] {
   if (r.relay) log.push({group:'T2B', support:r.relay.support, note:localTime(r.relay.minute)
     + '. Reached Riverbend through Alder from ' + r.relay.site + ' with '
     + r.relay.rig.offset + ' kHz transmit offset and a ' + r.relay.rig.tone + ' Hz tone.'})
+  const n = r.neighbors
+  if (n?.booking?.by === 'radio' && n.slip) log.push({
+    group:'T2C', support:supportLevel(n.slip.rx.recovery?.kind === 'guide',n.slip.corrected),
+    note:localTime(n.booking.confirmed)+' · Read back the count, loading point and time to Riverbend.',
+  })
   return log
 }
