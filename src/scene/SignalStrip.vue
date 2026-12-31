@@ -3,6 +3,7 @@ import { computed, inject, onUnmounted, ref, watch } from 'vue'
 import { RotateCcw, Square } from '@lucide/vue'
 import type { Phrase, Reception } from '../reception.ts'
 import { clips, mixerKey } from './audio.ts'
+import { waitForCue } from './cues.ts'
 
 const props = defineProps<{
   speaker:string, intro?:Phrase, phrases:Phrase[], original?:Phrase[], rx?:Reception,
@@ -34,23 +35,6 @@ const label = computed(() => {
   return 'Reception'
 })
 let session:AbortController|undefined
-
-// AudioContext suspends in the background. Do not advance captions during that pause.
-function wait(seconds:number,signal:AbortSignal) {
-  return new Promise<void>(resolve => {
-    let last = performance.now()
-    const reset = () => { last = performance.now() }
-    function tick(now:number) {
-      if (!document.hidden) seconds -= (now-last)/1000
-      last = now
-      if (seconds > 0) frame = requestAnimationFrame(tick)
-      else resolve()
-    }
-    document.addEventListener('visibilitychange',reset,{signal})
-    let frame = requestAnimationFrame(tick)
-    signal.addEventListener('abort',() => { cancelAnimationFrame(frame); resolve() },{once:true})
-  })
-}
 
 // The opening and the saved message share one take. Cue times are absolute
 // seconds so a local replay can seek both tracks and the captions together.
@@ -101,7 +85,7 @@ async function play(source:Playback='replay') {
     for (const end of ends) {
       if (signal.aborted) return
       position.value = index++
-      await wait(end-previous,signal)
+      await waitForCue(end-previous,signal)
       previous = end
     }
   }

@@ -20,3 +20,20 @@ export function cueAfter(g:Readonly<Game>, command:Command):Cue | undefined {
   if (command === 'log' && g.step === 5) return 'home'
   if (command === 'report' && g.step === 7) return 'contact'
 }
+
+export function waitForCue(seconds:number,signal:AbortSignal,onFrame?:()=>void) {
+  return new Promise<void>(resolve => {
+    let last = performance.now()
+    const reset = () => { last = performance.now() }
+    function tick(now:number) {
+      if (!document.hidden) seconds -= (now-last)/1000
+      last = now
+      onFrame?.()
+      if (seconds > 0) frame = requestAnimationFrame(tick)
+      else resolve()
+    }
+    document.addEventListener('visibilitychange',reset,{signal})
+    let frame = requestAnimationFrame(tick)
+    signal.addEventListener('abort',() => { cancelAnimationFrame(frame); resolve() },{once:true})
+  })
+}
