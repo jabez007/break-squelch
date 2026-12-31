@@ -120,17 +120,17 @@ function write(text:string) {
             <option v-for="c in channels" :key="c.khz" :value="c.khz">{{ c.via ? 'Alder' : c.station }} {{ mhz(c.khz) }}</option>
           </select>
         </label>
-        <label>Shift
+        <label>TX offset
           <select :value="region.rig.offset" @change="retune('offset',$event)">
             <option value="0">Simplex</option><option value="-600">−600 kHz</option><option value="600">+600 kHz</option>
           </select>
         </label>
-        <label v-if="signal.via">CTCSS
+        <label v-if="signal.via">Access tone
           <select :value="region.rig.tone" @change="retune('tone',$event)">
             <option value="0">Off</option><option value="88.5">88.5 Hz</option><option value="100">100 Hz</option>
           </select>
         </label>
-        <button @click="emit('act','wait')">Wait · {{ localTime(nextWatch(signal,region.minute)) }}</button>
+        <button @click="emit('act','wait')">Next watch · {{ localTime(nextWatch(signal,region.minute)) }}</button>
         <span class="mono" aria-live="polite">{{ signal.reason==='contact' ? 'Path open' : signal.heard ? 'Receiving only' : 'No readable signal' }} · {{ localTime(region.minute) }}</span>
       </div>
       <p v-if="stage === 'available'">{{ rule.offer }}</p>

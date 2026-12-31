@@ -27,6 +27,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
   <section class="world" :class="[place,dayPart(minute),{paused}]" :aria-label="'Explore ' + scene.name">
     <div v-if="!failed" class="painting">
       <img :src="scene.art" :alt="scene.alt" width="1942" height="809" fetchpriority="high" @error="failed=true">
+      <div v-if="place==='Northlight' || place==='Depot'" class="sky" aria-hidden="true"></div>
       <slot name="layers" />
       <div v-if="!list" class="markers" aria-hidden="true">
         <span v-for="(p,i) in objects" :key="p.id" :style="{left:p.x+'%',top:p.y+'%'}">{{ i+1 }}</span>
@@ -54,10 +55,32 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
 
 <style scoped>
 .suggested,.markers { display:none }
-.Northlight.Morning .painting img,.Northlight.Afternoon .painting img { filter:saturate(.76) brightness(1.15) }
-.Northlight:is(.Morning,.Afternoon) .painting::before { content:''; position:absolute; z-index:1; inset:0; pointer-events:none; background:linear-gradient(#69c6ff94,#ffea9e56 36%,transparent 62%); mask-image:linear-gradient(90deg,transparent 4%,black 23% 60%,transparent 71%); mix-blend-mode:screen }
-.Northlight.Afternoon .painting::before { background:linear-gradient(#439febaa,#80c5fb77 35%,transparent 57%) }
-.Northlight.Night .painting::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 48% 65%,transparent 16%,#0a163b87 80%) }
+/* Keep the bench lamp and the depot lantern warm. Only the view outside changes. */
+.sky { position:absolute; inset:0; pointer-events:none }
+.Northlight .sky {
+  clip-path:polygon(0 0,64.4% 0,64.4% 53%,55% 53%,55% 55%,14% 55%,14% 44%,20% 36%,18% 29%,14% 27%,13% 18%,10% 18%,9% 26%,0 35%,0 55%,5% 55%,4% 39%,10.4% 29%,10.4% 55%,0 55%);
+  mask-image:radial-gradient(ellipse 54% 74% at 30% 0,black 60%,transparent 87%);
+}
+.Depot .sky { mask-image:radial-gradient(ellipse 83% 85% at 11% 0,black 50%,transparent 86%) }
+:is(.Morning,.Afternoon) .sky {
+  backdrop-filter:grayscale(1) contrast(1.18) brightness(1.18);
+  background:linear-gradient(#096db680,#76bbee67 21%,#ffe7b668 36%,#2c657531 55%);
+}
+.Afternoon .sky { backdrop-filter:grayscale(1) brightness(1.78); background:linear-gradient(#0060aed1,#60bded9e 22%,#9ce3ff96 36%,#31667933 52%) }
+.Night .sky {
+  backdrop-filter:grayscale(1) brightness(.75);
+  background:radial-gradient(ellipse 7% 6% at 22% 36%,#182438b3,transparent),linear-gradient(#040e2077,#122845ac 36%,#11213645 57%);
+}
+.Night .sky::after {
+  content:''; position:absolute; inset:0;
+  background:radial-gradient(circle at 22% 14%,#eee 0 1px,transparent 1.6px),
+    radial-gradient(circle at 26% 24%,#c5eeff 0 1px,transparent 1.8px),
+    radial-gradient(circle at 39% 21%,#addaff 0 1px,transparent 1.4px),
+    radial-gradient(circle at 43% 5%,#cff 0 1px,transparent 1.5px);
+}
+.Northlight.Night img { filter:brightness(.75) }
+.Depot.Night .sky { background:radial-gradient(ellipse 7% 6% at 18% 44%,#1d2a3ddd,transparent),linear-gradient(#040e2077,#122845ac 40%,#11213645 57%) }
+.Depot.Night img { filter:brightness(.65) }
 .world { position:relative; isolation:isolate; background:#0a151c; --light-x:46%; --light-y:63% }
 .painting { position:relative; overflow:hidden }
 .painting img { display:block; width:100%; height:auto }
@@ -97,14 +120,14 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
 @keyframes glow { to { opacity:.2 } }
 @keyframes drift { from { translate:-22% } to { translate:20% } }
 @keyframes rain { to { background-position:-32px 0 } }
-@media(max-width:700px){
+@media(max-width:960px){
   .suggested { display:flex; gap:6px; align-items:center; color:var(--gold); font-size:15px; margin-top:5px }
   .painting + .ident { position:static; align-items:center }
   .world { display:flex; flex-direction:column }
   .ident { order:-1 }
   .painting { aspect-ratio:1942/809 }
 }
-@media(max-width:700px),(pointer:coarse) {
+@media(max-width:960px),(pointer:coarse) {
   .markers { display:block }
   .markers span { z-index:2; position:absolute; translate:-50% -50%; background:#0b1821ee; color:#ffda9c; border:1px solid; width:24px; text-align:center; border-radius:50%; font:500 13px/22px var(--mono) }
   .pins { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr)); gap:6px; padding:10px; counter-reset:pin }

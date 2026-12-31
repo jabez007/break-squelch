@@ -111,8 +111,8 @@ test('a new operator returns for a morning round, takes the watch and resumes at
   await take('Make call','Return to Northlight','Traffic desk','Seed exchange','Accept request')
   async function send(channel:string,shift:string) {
     await set('Desk channel',channel)
-    await set('Shift',shift)
-    await take('Wait · Day')
+    await page.locator('.desk-controls').getByLabel('TX offset').selectOption(shift)
+    await take('Next watch · Day')
   }
   await send('146520','0')
   await take('Receive message','Stop playback')
@@ -158,7 +158,9 @@ test('a new operator returns for a morning round, takes the watch and resumes at
   await photo(page,'after')
   await take('Your operating log')
   await expect(page.getByRole('dialog')).toContainText('Signed at Northlight')
-  await take('Close','Operator’s toolkit','Quarry · Restore the load bank')
+  await take('Close')
+  await expect(page.locator('.station-bar')).not.toContainText('The Morning After')
+  await take('Operator’s toolkit','Quarry · Restore the load bank')
   await set('Probe points','R2')
   await set('Meter function','Ω')
   await take('Disconnect supply','Measure','Replace R2','Connect supply')
@@ -214,4 +216,16 @@ test('a double click postpones just one morning and the change is reversible',as
   await expect(page.getByRole('dialog')).toContainText('Listening now')
   await click(page,'Defer to Day 3','Take the mic','Millcross 146','Make call')
   await expect(page.getByText(/Good to hear you early/)).toBeVisible()
+})
+
+test('shack controls stay separate at the tablet breakpoint',async({page})=>{
+  await firstMorning(page)
+  for (const width of [701,740,768,769]) {
+    await page.setViewportSize({width,height:900})
+    const box = (name:string)=>page.getByRole('button',{name,exact:true}).boundingBox()
+    const a = (await box('Use workbench'))!
+    const b = (await box('Work board'))!
+    expect(a.y+a.height<=b.y || a.x+a.width<=b.x).toBe(true)
+    await expect(page.getByRole('status').getByRole('button',{name:/View schedule/})).toHaveCount(0)
+  }
 })
