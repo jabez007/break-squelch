@@ -198,7 +198,7 @@ async function act(action:Operation) {
   <Toolkit v-else-if="region.toolkit?.active" :region="region" @change="shopChange" @checkpoint="emit('checkpoint')" />
   <WatchPanel v-else-if="region.watch?.open" :region="region" @change="watchChange" @checkpoint="emit('checkpoint')" />
   <EchoPanel :briefing="firstBriefing" v-else-if="region.echo && region.echo.view !== 'closed'" :echo="region.echo" :minute="region.minute" @act="investigate" />
-  <main v-else class="wrap regional" :class="{exploring:room}">
+  <main v-else class="wrap regional" :class="[{exploring:room},region.site,dayPart(region.minute)]">
     <article>
       <WorldScene v-if="room" :key="region.site" :place="home ? 'Northlight' : 'Ridge'" :minute="region.minute"
         :signed="signed(region)" :settled="home" :rest-label="'Rest until '+localTime(nextMorning(region.minute))"

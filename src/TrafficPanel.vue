@@ -108,7 +108,7 @@ function write(text:string) {
       <p v-if="monitor" role="status">{{ monitor }}</p>
     </template>
     <div class="sheet">
-      <header :style="{backgroundImage:'linear-gradient(90deg,#08151df7,#08151d26 85%), url('+places[region.site].art+')'}">
+      <header class="site-banner" :style="{backgroundImage:'linear-gradient(90deg,#08151df7,#08151d26 85%), url('+places[region.site].art+')'}">
         <span class="mono">{{ rule.title }}<template v-if="selected!=='gate'"> · Round {{ ticket.round }}</template></span>
         <h3 ref="phaseHeading" tabindex="-1">{{ headingText }}</h3>
         <span class="mono">{{ region.site }} · {{ mhz(region.rig.khz) }} {{ region.rig.mode }} · {{ localTime(region.minute) }}</span>

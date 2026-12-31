@@ -27,7 +27,8 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
   <section class="world" :class="[place,dayPart(minute),{paused}]" :aria-label="'Explore ' + scene.name">
     <div v-if="!failed" class="painting">
       <img :src="scene.art" :alt="scene.alt" width="1942" height="809" fetchpriority="high" @error="failed=true">
-      <div v-if="place==='Northlight' || place==='Depot'" class="sky" aria-hidden="true"></div>
+      <div v-if="place!=='Bellweather'" class="sky" :style="{'--art':'url('+scene.art+')'}" aria-hidden="true"></div>
+      <div v-if="place==='Northlight' || place==='Depot'" class="panes" aria-hidden="true"></div>
       <slot name="layers" />
       <div v-if="!list" class="markers" aria-hidden="true">
         <span v-for="(p,i) in objects" :key="p.id" :style="{left:p.x+'%',top:p.y+'%'}">{{ i+1 }}</span>
@@ -56,18 +57,45 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
 <style scoped>
 .suggested,.markers { display:none }
 /* Keep the bench lamp and the depot lantern warm. Only the view outside changes. */
-.sky { position:absolute; inset:0; pointer-events:none }
+.sky,.panes { position:absolute; inset:0; pointer-events:none }
 .Northlight .sky {
-  clip-path:polygon(0 0,64.4% 0,64.4% 53%,55% 53%,55% 55%,14% 55%,14% 44%,20% 36%,18% 29%,14% 27%,13% 18%,10% 18%,9% 26%,0 35%,0 55%,5% 55%,4% 39%,10.4% 29%,10.4% 55%,0 55%);
-  mask-image:radial-gradient(ellipse 54% 74% at 30% 0,black 60%,transparent 87%);
+  /* Trace the two narrow views between the lamp arms separately from the main window. */
+  clip-path:polygon(14.3% 0,64.4% 0,64.4% 53%,55% 53%,55% 55%,14.3% 55%,14.3% 44%,20% 36%,18% 29%,14.3% 27%,14.3% 0,
+    5.2% 0,5.2% 32.3%,8.8% 27%,9.3% 25%,9.4% 21%,10.4% 19.5%,10.4% 0,5.2% 0,
+    5.2% 35%,8.8% 29.2%,9.2% 30%,5.2% 37.2%,5.2% 39.6%,10.4% 31%,10.4% 55%,5.6% 55%,5.2% 52%,5.2% 0);
+  mask-image:linear-gradient(black 49%,transparent 57%);
 }
+.Northlight .panes {
+  clip-path:polygon(69% .5%,81% 3%,81% 6.5%,78% 7%,76.6% 10%,73.5% 10%,71.5% 12%,69% 12%);
+}
+.Northlight:is(.Morning,.Afternoon) .panes {
+  backdrop-filter:grayscale(1) blur(1.5px) brightness(1.7);
+  background:linear-gradient(#0060aed1,#60bded9e 22%,#9ce3ff96 36%);
+}
+.Depot .panes {
+  clip-path:polygon(58.4% 41%,64.9% 40.6%,64.9% 49.4%,58.4% 49.4%,58.4% 41%,70.3% 41%,72.6% 41%,72.6% 49.5%,70.3% 49.5%,70.3% 41%);
+}
+.Depot:is(.Morning,.Afternoon) .panes { backdrop-filter:grayscale(1) brightness(1.5); background:#377bb940 }
+.Depot.Night .panes { backdrop-filter:grayscale(1) brightness(.7); background:#081b3240 }
+.Ridge:is(.Morning,.Afternoon) img { filter:saturate(.7) }
+.Ridge.Night img { filter:brightness(.66) }
+.Ridge:not(.Evening) .sky {
+  clip-path:polygon(23% 0,100% 0,100% 100%,29.5% 100%,29.5% 27%,27% 27%,27% 18%,32% 16%);
+  mask-image:linear-gradient(black 43%,transparent 71%),radial-gradient(ellipse 17% 15% at 62% 53%,black 40%,transparent);
+  background:radial-gradient(ellipse 6% 4% at 64.5% 38%,var(--horizon) 20%,transparent),
+    linear-gradient(#0a2d5326,var(--horizon) 38%,transparent 59%),var(--art) center/100% 100%,var(--tint);
+  background-blend-mode:normal,normal,luminosity;
+  --tint:#33628b;
+  --horizon:#9acdf0bc;
+}
+.Ridge.Night .sky { --tint:#0b1424; --horizon:#11213bf5; filter:brightness(.72) }
 .Depot .sky { mask-image:radial-gradient(ellipse 83% 85% at 11% 0,black 50%,transparent 86%) }
-:is(.Morning,.Afternoon) .sky {
+:is(.Morning,.Afternoon):not(.Ridge) .sky {
   backdrop-filter:grayscale(1) contrast(1.18) brightness(1.18);
   background:linear-gradient(#096db680,#76bbee67 21%,#ffe7b668 36%,#2c657531 55%);
 }
-.Afternoon .sky { backdrop-filter:grayscale(1) brightness(1.78); background:linear-gradient(#0060aed1,#60bded9e 22%,#9ce3ff96 36%,#31667933 52%) }
-.Night .sky {
+.Afternoon:not(.Ridge) .sky { backdrop-filter:grayscale(1) brightness(1.78); background:linear-gradient(#0060aed1,#60bded9e 22%,#9ce3ff96 36%,#31667933 52%) }
+.Night:not(.Ridge) .sky {
   backdrop-filter:grayscale(1) brightness(.75);
   background:radial-gradient(ellipse 7% 6% at 22% 36%,#182438b3,transparent),linear-gradient(#040e2077,#122845ac 36%,#11213645 57%);
 }

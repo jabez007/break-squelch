@@ -75,7 +75,7 @@ function value(event: Event) {
 
 <template>
   <section class="instrument">
-    <div class="row face" :class="{shack:region.site==='Northlight'}" :style="{backgroundImage:'linear-gradient(90deg,#081318ec,var(--fade,#08131833 70%),#081318a6),url('+places[region.site].art+')'}">
+    <div class="row face site-banner" :class="{shack:region.site==='Northlight'}" :style="{backgroundImage:'linear-gradient(90deg,#081318ec,var(--fade,#08131833 70%),#081318a6),url('+places[region.site].art+')'}">
       <h2><Radio /> VHF station</h2>
       <span class="mono">{{ places[region.site].name }}</span>
       <button :disabled="silent" :aria-pressed="monitor && !silent" @click="monitor=!monitor">Hiss</button>
