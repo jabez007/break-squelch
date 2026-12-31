@@ -38,6 +38,14 @@ These are quests woven between existing milestones, not a new mandatory itinerar
 
 Don't require both physical visits just to advance an already completed milestone. Physical travel and contact availability are distinct. Functionally equivalent radio follow-up is available when a location is not yet accessible or the player wishes to postpone a visit; a radio call does not flag a place as visited. Existing saves should enter compatible current-day versions, with no historical first outcomes rewritten.
 
+### What the radio can do on a visit
+
+The [regional model](../src/network.ts) lets the player transmit at Northlight and Alder Ridge. Millcross and Riverbend are destinations. A visit can include a conversation at the local set or a plan for a later call. For a playable radio follow-up today, take the set to a supported position and wait for the other operator's window.
+
+Operating a player rig at either settlement requires new work. Add the operating sites and the missing terrain profile between Millcross and Riverbend. Check each path in both directions, including access to Alder. Update the [save schema](../src/save.ts) and format number to preserve the new positions and logged attempts. Never substitute Northlight's path for a local one.
+
+In each radio scene, listen before calling. If someone is using the channel, wait or agree on a clear alternative. Identify the station, including during a test. Keep the Basin's fictional station names and channels separate from US amateur practice. In a US example, make contact on [146.520 MHz](https://www.arrl.org/band-plan) and agree on a clear simplex channel for routine traffic. Use the assigned call sign at least every ten minutes during the exchange and at the end, as described in [47 CFR § 97.119](https://www.law.cornell.edu/cfr/text/47/97.119).
+
 ## 3. Millcross — Four Bags, Not Six
 
 ### Arrival and scene
@@ -68,11 +76,17 @@ Player options:
 
 **Rowan, reflection option:** I used to spend half my day answering a phone. Never thought I'd miss it.
 
-[Converge.] Rowan invites the player to see the public stores board. If the Alpha 2 script's reference to Dad is confirmed to mean Rowan's father and the addition is approved, an optional line can orient the existing personal message: "Dad remembers when that landing was just a place to fish. He's been asking whether the meeting is still on." Otherwise omit; do not invent a family situation by implication. Rowan uses they/them.
+[Converge.] Rowan invites the player to see the public stores board. [The First Useful Message](../src/trafficContent.ts) and [Rowan's dossier](break-squelch-principal-character-dossiers.md) establish Dad as Rowan's father. If Rowan acknowledged the meeting message, they can say, "Dad got the right gate, by the way. Thanks for that." Leave his name, home and occupation open. Rowan uses they/them.
 
 ### Beat 2 — What did we actually agree?
 
 [Open stores board and ledger; show six offered, four requested, two retained. Show current outcomes, not an assumed pending state if a receipt already exists.]
+
+Check the [first messages](../src/reception.ts) before choosing Rowan's lines. Use the original exchange and signed watch even if the player has since practiced a different version.
+
+- If Millcross acknowledged "LOAD AT EAST STEPS AFTER DAWN", show the posted instructions. Ask whether they apply to these four bags. Leave the pickup unconfirmed until someone reports it.
+- If the first watch logged "HOLD CARTS AT NORTH LANDING", show the time and place of that order. Ask the crew whether it affects this collection before scheduling a cart. The order names neither the east steps nor a cargo. It establishes no release, pickup or delivery.
+- If both entries exist, keep both on the board. Use the follow-up to settle the current plan without changing either record.
 
 Optional Mara, responsible for reserves: "Four can go. The other two stay here. That was the agreement."
 
@@ -85,7 +99,11 @@ Player can inspect:
 - A collection/delivery receipt if genuinely present.
 - An authorized public stock label (not a private household ledger).
 
-**Rowan:** They said they copied it. That's all I know for certain.
+**Rowan, agreement only:** They said they copied it. That's all I know for certain.
+
+**Rowan, instructions on file:** I've got the loading note. Did anyone see those four bags go?
+
+**Rowan, hold on file:** They asked the carts to hold at North Landing. Let's check which crew that was.
 
 Player options:
 
@@ -103,7 +121,7 @@ Player options:
 
 ### Beat 3 — Useful action
 
-The player can make the follow-up at an available local operating position, use Northlight, or travel to Riverbend. Stage the appropriate existing radio interaction (tuning, signal, valid two-way path, copy, clarification) rather than introducing "call Nia" that bypasses the simulation.
+Make the follow-up from Northlight or Alder Ridge, or visit Riverbend to ask in person. For a call, tune, listen, identify, establish a two-way path and check the copy. A visit alone cannot log a radio contact.
 
 Example new follow-up message, if compatible with actual time and prior schedule: **FOUR BAGS READY — CONFIRM NEXT COLLECTION WINDOW**. Nia's response contains an available time or phase and pickup point chosen from the actual world state. Use the shared Alpha 2 intelligibility system; allow uncertainty, relevant readback, repeat, and retuning. Do not require a bad signal if the valid path is clear.
 
@@ -180,13 +198,13 @@ Optional Daniel: "I can hold a window. I can't hold a crew all morning."
 
 **Nia:** Alder Ridge made our lives easier. But I'd like an arrangement that still works if it goes quiet.
 
-[Display actual known radio paths and locations on scene map. Reuse M2 link configuration, M3A independent direct-simplex landing-watch capability and existing propagation model. If the direct path is unavailable from the actual setup, help the player reach a supported safe position or use a properly qualified alternative; don't silently make it work.]
+[Display known paths on the map. Plan the check with Nia at Riverbend. Operate from Northlight or Alder Ridge using the existing regional controls and direct simplex landing procedure. A call from Riverbend itself depends on the operating site work in section 2. If the direct path fails, try another supported position or record the fallback as unverified.]
 
 Player actions:
 
 1. Inspect current operating position and equipment.
 2. Select the existing appropriate path to a known participating station.
-3. Receive/verify a test transmission or conduct a valid check-in.
+3. Listen first. Identify the station when calling, even for a test. Verify the reply.
 4. Select and configure a genuinely independent existing fallback when possible.
 5. Confirm successful reception and, when needed, two-way contact.
 6. Note what does and does not depend on Alder Ridge, and schedule a backup window.
@@ -398,11 +416,17 @@ The former maintenance site has a row of workbenches, an inventory counter, tagg
 
 ### Beat 1 — Not a supply shop
 
-**Tomas:** Ev said you'd learned to measure before replacing things.
+Check the [Northlight work record](../src/toolkit/book.ts) before offering the [load bank](../src/toolkit/LoadBank.vue). If `toolkit.log.bank.field` exists, show the filed result and skip the original diagnosis. If the teaching case is still open, offer Ben's parallel circuit. If `teach` is also filed, offer another job or a look at the notes. Preserve the assistance recorded on both jobs.
 
-[If not specifically introduced by Ev, change opening: "Northlight, is it? Let's see how you like our bench."]
+**Tomas, filed repair and teaching case open:** I've got your readings here. Show Ben where you'd start on the other set.
 
-**Tomas:** That's encouraging. Most of these labels mean somebody had a pencil.
+**Tomas, both cases filed:** Ben left your notes by the meter. Saves me a walk across the shop every time somebody opens that drawer.
+
+**Tomas, first job:** Ev said you'd learned to measure before replacing things.
+
+[For the first job, if Ev did not introduce the player, change opening: "Northlight, is it? Let's see how you like our bench."]
+
+**Tomas, at the bins:** Most of these labels mean somebody had a pencil.
 
 **Ben:** This one says tested. I don't know what they tested.
 
@@ -646,10 +670,9 @@ Use named, bounded encounter/relationship flags rather than hidden affection/fac
 
 ## 12. Creative questions for Jimmy
 
-1. Do we establish Rowan's father locally to resolve the Alpha 2 reference, or keep family history unspecified and adjust dialogue after checking the actual script?
-2. Should Mara, Daniel and Bea appear as small speaking characters now, or keep the pilot cast limited to the five principals and Ben? The design works either way.
-3. Is the seed delivery shown on-screen as a small visual celebration, or primarily through actual independently confirmed reports and changed boards? Both preserve the first agreement.
-4. Should Bellweather's optional public-copy request be included now? It would plant an early positive vision of distributed knowledge without forcing politics.
-5. Does the epilogue end on quiet tea and ordinary traffic alone, or include a separate unidentified signal afterward? The quiet ending should stand on its own in either case.
+1. Should Mara, Daniel and Bea appear as small speaking characters now, or keep the pilot cast limited to the five principals and Ben? The design works either way.
+2. Is the seed delivery shown on-screen as a small visual celebration, or primarily through actual independently confirmed reports and changed boards? Both preserve the first agreement.
+3. Should Bellweather's optional public-copy request be included now? It would plant an early positive vision of distributed knowledge without forcing politics.
+4. Does the epilogue end on quiet tea and ordinary traffic alone, or include a separate unidentified signal afterward? The quiet ending should stand on its own in either case.
 
 These are creative decisions, not blockers to implementing the underlying visits. Keep the local story human, the technical simulation honest, and the larger history unresolved.
