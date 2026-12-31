@@ -1,5 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { afterWatch } from './signed.ts'
+import { watchNote } from '../src/home.ts'
+import { dispatch } from '../src/traffic.ts'
+import { operateVisit } from '../src/settlementRadio.ts'
 import { afterEchoes, complete, field, pendingReceipt } from './checkpoints.ts'
 import { journey, type Step } from '../src/echoes.ts'
 import { decode, encode } from '../src/save.ts'
@@ -50,7 +54,7 @@ test('copies, unresolved pairs and a shelved reference survive a return without 
 })
 
 test('Ev can wait. Discussion requires a visit and the actual log, and cannot create a fallback',async ()=>{
-  const r = run(start(),'open',{note:'talk'},{note:'plan'},'visit','return','open',{note:'later'},{note:'talk'})
+  const r = run({...start(),direct:null},'open',{note:'talk'},{note:'plan'},'visit','return','open',{note:'later'},{note:'talk'})
   assert.equal(r.echo!.book.blank?.id,'later')
   assert.deepEqual(r.echo!.records,[])
   const back = await restore(r)
@@ -63,6 +67,7 @@ test('Ev can wait. Discussion requires a visit and the actual log, and cannot cr
   const ready = run(end,'open',{note:'talk'},{note:'reflect'},{note:'plan'})
   const e = ready.echo!
   assert.ok(e.book.reflection)
+  assert.equal(e.book.plan?.site,'Northlight')
   assert.deepEqual(e.records,end.echo!.records)
   assert.deepEqual(e.skills,end.echo!.skills)
   assert.deepEqual((await restore(ready)).echo,e)
@@ -83,4 +88,29 @@ test('no bulletin before recovery, no inferred words, dates or independent carbo
   assert.ok(timeline(records).some(row=>row[0]==='D+11 to D+24'))
   fragment.text = 'An unverified replacement'
   await assert.rejects(restore(filed))
+})
+
+test('a field check supplies Ev’s plan without changing the watch or claiming a new call',async ()=>{
+  const end = afterEchoes().region
+  const station = trip(end,'Riverbend','hello','plan','Northlight')
+  const rig = dispatch(dispatch(dispatch(station,'radio'),{tune:{khz:146550,offset:0,watts:5}}),'wait')
+  const proof = operateVisit(rig,'probe')
+  const r = run(trip(proof,'Riverbend','file','Northlight'),'open',{note:'talk'},{note:'plan'},'close')
+  assert.equal(r.neighbors?.fallback?.site,'Northlight')
+  assert.match(watchNote(r),/another route/)
+  assert.equal(r.watch,undefined)
+  assert.deepEqual((await restore(r)).last,proof.last)
+})
+
+test('The Morning After reads the first duty entries including requests for guidance',()=>{
+  const r = dispatch(afterWatch().region,'rest')
+  assert.match(watchNote(r),/log’s good/)
+  const events = r.watch!.current.events
+  const first = structuredClone(events)
+  r.watch!.first = first
+  first[0].support='guided'
+  assert.match(watchNote(r),/ask for help/)
+  first[0].support='feedback'
+  assert.match(watchNote(r),/tried again/)
+  assert.equal(events[0].support,'independent')
 })

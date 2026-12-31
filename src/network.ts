@@ -4,7 +4,7 @@ export { scheduled, nextWindow } from './schedule.ts'
 export const millcross = { khz: 146520, mode: 'FM' } as const
 export const riverbend = 146550
 export const band = { low:146300, high:147000, step:5 }
-export const repeater = { input: 146340, output: 146940, tone: 100 }
+export const repeater = { input: 146340, output: 146940, tone: 100 as const }
 const relay = { station:'Riverbend', khz:repeater.output, via:true } as const
 export const channels = [
   { station: 'Millcross', khz: millcross.khz, via: false },

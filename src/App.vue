@@ -359,6 +359,7 @@ async function restore(next = newGame()) {
       </template>
       <template v-else-if="game.region?.echo && game.region.echo.view !== 'closed'">
         <h3>Field notebook</h3>
+        <p v-if="game.region.echo.book.shelf">Bellweather bench card · Keep gain fixed. Change one thing and record both readings.</p>
         <p>Inspect the ledger at Bellweather and Ev's storm log at Northlight. A copy and its original count as one source. D0 marks the first local disruption. The station clock records when you found each item.</p>
         <p>Use the receiver controls for a hint on a specific task. Taking a hint marks that task as guided. You can repeat either recording and revisit both sites.</p>
       </template>

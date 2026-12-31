@@ -27,6 +27,11 @@ defineProps<{region:Region}>()
       <path d="M11 19h5v6h-5zm29 0h5v6h-5z" fill="#bc9551"/>
       <text x="13" y="12" fill="#f7daa6">RX KIT</text>
     </g>
+    <g v-if="region.echo?.book.shelf" transform="translate(109 178) rotate(8)">
+      <rect width="38" height="25" fill="#e6d4ac" stroke="#3c2e24"/>
+      <path d="M0 3h38" stroke="#478165" stroke-width="5"/>
+      <path d="M5 10h26M5 15h21M5 20h24" stroke="#664c2e"/>
+    </g>
     <g v-if="signed(region)" transform="translate(279 208) skewX(-32) rotate(-4)">
       <rect width="59" height="23" rx="2" fill="#151e1d"/>
       <rect width="59" height="20" fill="#295047" stroke="#aa7746"/>

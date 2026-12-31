@@ -44,6 +44,10 @@ export const notes = {
   reflection:'Ev and Quarry exchanged reports on D+3. Later Ev paused the relay to save power. We don’t know what another choice would have changed.',
 }
 export const reference = 'Bellweather public shelf · Receiver bench card. Keep the input gain fixed. Change one thing, measure again and write down both readings.'
+export function verifiedRoute(r:Region) {
+  return r.neighbors?.fallback ?? r.direct
+}
+
 export function planText(plan:NonNullable<Echo['book']['plan']>) {
   const how = plan.site ? 'Try simplex from '+plan.site+' if Alder goes quiet.' : 'Simplex test pending. Keep the relay plan.'
   return 'Riverbend round · '+localTime(nextWindow('Riverbend',plan.minute))+' · '+how
@@ -54,7 +58,7 @@ function sources(e:Echo,minute:number,...ids:RecordId[]) {
 }
 
 export function inquire(e:Echo,r:Region,a:Inquiry) {
-  const {minute,neighbors} = r
+  const {minute} = r
   const b = e.book
   const archive = e.view === 'archive'
   if ('lead' in a) {
@@ -80,7 +84,7 @@ export function inquire(e:Echo,r:Region,a:Inquiry) {
   if (b.blank?.id!=='talk') return
   if (a.note==='reflect' && sources(e,minute,'clue.e06')) b.reflection ??= minute
   if (a.note==='plan') {
-    const site = neighbors?.fallback?.site
+    const site = verifiedRoute(r)?.site
     b.plan = site ? {site,minute} : {minute}
   }
 }
@@ -108,6 +112,6 @@ function validReflection(r:Region,e:Echo) {
   if (reflection && (reflection<blank.minute || !sources(e,reflection,'clue.e06'))) return false
   if (!plan) return true
   if (plan.minute<blank.minute) return false
-  const fallback = r.neighbors?.fallback
-  return !plan.site || !!fallback && plan.site===fallback.site && fallback.minute<=plan.minute
+  return !plan.site || [r.neighbors?.fallback,r.direct].some(proof=>
+    !!proof && proof.site===plan.site && proof.minute<=plan.minute)
 }

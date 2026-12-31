@@ -9,6 +9,7 @@ import { signed, openShop } from './toolkit/book.ts'
 import WatchPanel from './WatchPanel.vue'
 import { standWatch } from './watch.ts'
 import type { Entry } from './story.ts'
+import { planText } from './remember.ts'
 import EchoPanel from './EchoPanel.vue'
 import { exchangeTime } from './echoRecord.ts'
 import { journey, type Step } from './echoes.ts'
@@ -248,9 +249,12 @@ async function act(action:Operation) {
           <span class="mono">{{ localTime(region.minute) }}</span>
           <button @click="explore">← Look around</button>
         </div>
+        <button v-if="home && room && region.echo?.visited && !region.watch && !region.echo.book.plan"
+          @click="investigate('open')">The Blank Column · {{ region.echo.book.blank ? 'Return to Ev’s log' : 'Sit with Ev' }}</button>
         <section v-if="home && region.echo?.completedAt && (!room || !signed(region))" ref="handover" tabindex="-1" class="handover">
           <p v-if="!room && !region.watch">{{ watchNote(region) }}</p>
           <template v-if="!region.watch">
+            <p v-if="region.echo.book.plan">Watch card · {{ planText(region.echo.book.plan) }}</p>
             <p>Nia’s next round · {{ localTime(nextWindow('Riverbend',region.minute)) }}. Check the supply and feed line first. If the relay is quiet, try simplex or wait for another round.</p>
             <button @click="takeWatch(true)">Ask Ev for a guided safety check</button>
           </template>

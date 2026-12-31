@@ -48,11 +48,12 @@ function link() {
       <p v-if="region.neighbors?.memory">In person · {{ localTime(region.neighbors.memory) }} · {{ millMemory }}</p>
     </section>
     <p v-if="book.lead">Question for Imani · {{ book.lead.id==='mill' ? 'Where did the requests go?' : book.lead.id==='network' ? 'Which services failed?' : book.lead.id==='records' ? 'Which records survived?' : 'What can we find here?' }}</p>
-    <section v-if="book.question || book.request || book.copies || book.reflection || book.plan" class="finding">
+    <section v-if="book.blank?.id==='talk' || book.question || book.request || book.copies || book.reflection || book.plan" class="finding">
       <strong>My notes</strong>
       <p v-if="book.question">Open question · How are these connected? {{ book.question.links.map(id=>provenance[id]).join(' / ') }}</p>
       <p v-if="book.request">{{ notes.request }}</p>
       <p v-if="book.copies">{{ notes.copies }}</p>
+      <p v-if="book.blank?.id==='talk'">Ev Calder · In person · {{ localTime(book.blank.minute) }} · Ev remembers unanswered calls after the pause. We don’t know what happened to those operators.</p>
       <p v-if="book.reflection">{{ notes.reflection }}</p>
       <p v-if="book.plan">{{ planText(book.plan) }}</p>
     </section>

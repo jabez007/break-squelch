@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Region } from './region.ts'
 import type { Entry } from './story.ts'
+import BlankColumn from './BlankColumn.vue'
+import { reference } from './remember.ts'
 import ArchiveDesk from './ArchiveDesk.vue'
 import SignalStrip from './scene/SignalStrip.vue'
 import { computed, nextTick, ref, watchEffect } from 'vue'
@@ -39,6 +41,9 @@ const concealed = computed<Target[]>(() => {
 })
 function explore(target:Target) {
   switch (target) {
+    case 'ev':
+      document.querySelector<HTMLElement>('.field .column, .field .speaker')?.focus()
+      return
     case 'index': case 'shelf': case 'imani':
       showNotice.value = false
       return desk.value?.show(target)
@@ -117,12 +122,17 @@ async function act(step:Step) {
             @act="act" @bench="select('packet')" />
           <template v-else>
             <h2 tabindex="-1" class="speaker">Ev Calder <span>Northlight</span></h2>
-            <p v-if="echo.completedAt">“We were still answering Quarry three days in. I couldn't see that whole week until you put the records side by side. Can you check the noise on the dock?”</p>
+            <BlankColumn v-if="echo.visited" :region="region" @act="act" />
             <SignalStrip v-else :incoming="briefing" kind="room" speaker="Ev Calder" :phrases="[{text:'Rowan says Imani Bell kept the dispatch boxes at Bellweather. I have my log from the storm. Maybe we can work out who was still on the air.',clip:'archiveLead'}]" />
             <div class="actions">
-              <button @click="act('log')">Read Ev’s storm log</button>
+              <button @click="act('log')">Read Ev’s storm log · with permission</button>
               <button class="primary" @click="act('visit')"><Truck /> Ride to Bellweather · 45 min</button>
             </div>
+          </template>
+          <template v-if="!away && echo.book.reference">
+            <p>{{ reference }}</p>
+            <p v-if="echo.book.shelf" class="live">Copy on the bench. Ev · “Good. Now we have something to look at besides my handwriting.”</p>
+            <button v-else @click="act({note:'shelf'})">Put the public copy on Ev’s bench</button>
           </template>
           <p id="field-result" tabindex="-1" role="status" class="feedback">{{ notice }}</p>
         </template>
@@ -151,7 +161,8 @@ async function act(step:Step) {
     <aside>
       <section class="mission">
         <h2>Field notebook</h2>
-        <p>Did everyone lose contact at once? Collect records and compare their origins in the investigation journal.</p>
+        <p v-if="region.neighbors?.memory">Rowan remembers waiting for a truck. What could a dispatch record tell us?</p>
+        <p v-else>Did everyone lose contact at once? Collect records and compare their origins in the investigation journal.</p>
         <ol>
           <li v-for="goal in goals" :key="goal.title" :class="{past:goal.done}">
             <i><Check v-if="goal.done" /></i><span><span v-if="goal.done" class="sr">Done · </span>{{ goal.title }}</span>
