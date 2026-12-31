@@ -164,6 +164,12 @@ test('the priority log keeps the dropout even when Nia sends a clear repeat',asy
   const entry = partial.watch!.current.events.at(-1)!
   assert.match(entry.note,/HOLD CARTS \[unclear\]/)
   const saved = (await decode(await encode({...g,region:partial}))).region!
+  const retuned = run(saved,nia,'clarify')
+  assert.match(retuned.watch!.current.notice,/Listen on this channel/)
+  assert.equal(retuned.watch!.current.missed,false)
+  const recovered = run(retuned,'listen','clarify',{draft:'Hold carts north landing'},'copy')
+  assert.equal(duty(recovered),'receipt')
+  assert.equal(recovered.watch!.current.events.at(-1)?.support,'independent')
   const wrong = run(saved,rowan,'clarify',{draft:assignments.watch.priority},'copy')
   assert.equal(duty(wrong),'copy')
   assert.equal(wrong.watch!.current.rx?.recovery,undefined)

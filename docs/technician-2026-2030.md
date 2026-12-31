@@ -383,7 +383,7 @@ These encounters add practice to the existing clauses. The baseline column still
 
 | Clause | Activity | What the player demonstrates |
 | --- | --- | --- |
-| T1A · `tech.phonetics` | [The First Useful Message](../src/trafficContent.ts) | Recover a phonetic identifier and read it back. The sender accepts the equivalent single letter. |
+| T2C03 · `tech.public-service` | [The First Useful Message](../src/trafficContent.ts) | Recover a phonetic identifier and read it back. The sender accepts the equivalent single letter. |
 | T2A and T2B · `tech.calling`, `tech.vhf-operation` | [Landing watch and seed exchange](../src/traffic.ts) | Find a viable return path, use simplex where required and relay the checked copy. |
 | T2C · `tech.public-service` | [Traffic desk](../src/trafficPractice.ts) and [directed net](../src/watch.ts) | Resolve a gap before a readback. The second watch drill tests whether net control catches and corrects a conflicting location. |
 | T7B and T8D · interference and packet reception | [Bellweather](../src/EchoBench.vue) | Check the frame and reduce interference. Playing the recovered text adds no evidence. |

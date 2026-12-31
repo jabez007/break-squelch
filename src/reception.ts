@@ -7,15 +7,14 @@ interface Script {
   alternatives:string[]
   gap:number
   voiced?:boolean
-  shorthand?:string
 }
 export const signals = {
-  gate:{parts:['MEET AT GATE','BRAVO','AT NOON'],alternatives:['WAIT AT GATE','DELTA','AT DUSK'],gap:1,shorthand:'GATE BRAVO NOON'},
-  seeds:{parts:['OFFER SIX','SEED BAGS','AT LANDING'],alternatives:['OFFER TWO','BEAN SACKS','AT MILL'],gap:2,voiced:true,shorthand:'SIX SEED BAGS LANDING'},
+  gate:{parts:['MEET AT GATE','BRAVO','AT NOON'],alternatives:['WAIT AT GATE','DELTA','AT DUSK'],gap:1},
+  seeds:{parts:['OFFER SIX','SEED BAGS','AT LANDING'],alternatives:['OFFER TWO','BEAN SACKS','AT MILL'],gap:2,voiced:true},
   beans:{parts:['OFFER FOUR','BEAN SACKS','AT LANDING'],alternatives:['OFFER SIX','SEED BAGS','AT MILL'],gap:2},
   reply:{parts:['SEND FOUR','KEEP TWO','FOR MILL'],alternatives:['SEND TWO','KEEP FOUR','FOR LANDING'],gap:1,voiced:true},
   spare:{parts:['SEND THREE','KEEP ONE','FOR MILL'],alternatives:['SEND ONE','KEEP THREE','FOR LANDING'],gap:1},
-  landing:{parts:['LOAD AT','EAST STEPS','AFTER DAWN'],alternatives:['UNLOAD AT','WEST STEPS','BEFORE DAWN'],gap:1,shorthand:'EAST STEPS AFTER DAWN'},
+  landing:{parts:['LOAD AT','EAST STEPS','AFTER DAWN'],alternatives:['UNLOAD AT','WEST STEPS','BEFORE DAWN'],gap:1},
   west:{parts:['LOAD AT','WEST STEPS','BEFORE DUSK'],alternatives:['UNLOAD AT','EAST STEPS','AFTER DUSK'],gap:1},
   watch:{parts:['HOLD CARTS','AT NORTH LANDING'],alternatives:['RELEASE CARTS','AT SOUTH LANDING'],gap:1,voiced:true},
   drill:{parts:['KEEP SOUTH RAMP','CLEAR'],alternatives:['KEEP NORTH RAMP','CLOSED'],gap:0},
@@ -77,17 +76,19 @@ export function transcript(id:SignalId,rx?:Reception) {
 }
 
 const numbers = ['ZERO','ONE','TWO','THREE','FOUR','FIVE','SIX']
-function normalize(text:string) {
+export function normalizeCopy(text:string) {
   return text.toUpperCase().replace(/[.,!:;"]/g,' ').replace(/\b[0-6]\b/g,d=>numbers[Number(d)])
-    .replace(/\bTHE\b/g,'').replace(/\bGATE B\b/g,'GATE BRAVO')
-    .replace(/\b12 NOON\b/g,'NOON').replace(/\s+/g,' ').trim()
+    .replace(/\b(?:THE|AT)\b/g,' ').replace(/\s+/g,' ').trim()
+    .replace(/\bGATE B\b/g,'GATE BRAVO').replace(/\b12 NOON\b/g,'NOON')
 }
 
 // Use bounded equivalents. Never discard negations, reorder quantities or ignore uncertainty.
 export function readbackMatches(expected:string,draft:string) {
   if (!draft.trim() || /[?\[\]]/.test(draft)) return false
-  const actual = normalize(draft)
-  if (actual === normalize(expected)) return true
-  const script:Script|undefined = Object.values(signals).find(s => s.parts.join(' ') === expected)
-  return !!script?.shorthand && actual === script.shorthand
+  const actual = normalizeCopy(draft)
+  const full = normalizeCopy(expected)
+  if (actual === full) return true
+  // The request supplies the opening verb. Keep every other fact in order,
+  // including BEFORE/AFTER and which quantity to SEND or KEEP.
+  return actual === full.replace(/^(MEET|OFFER|LOAD) /,'')
 }

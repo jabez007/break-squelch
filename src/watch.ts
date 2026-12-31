@@ -152,7 +152,10 @@ function record(s:Shift,a:WatchAction,r:Region,now:number) {
       return
     }
     const signal = netPath(s,r,'check')
-    if (typeof signal === 'string') return reject(s,signal)
+    if (typeof signal === 'string') {
+      s.notice = signal
+      return
+    }
     s.rx = clarify(s.rx,r.minute,signal)
     s.notice = 'Nia repeats the priority message slowly. Check your copy.'
     r.minute++

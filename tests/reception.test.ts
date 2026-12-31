@@ -65,6 +65,15 @@ test('readbacks keep the useful information, including direction and quantities'
   for (const bad of ['offer 6 seed bags?', 'offer sixty seed bags at landing','offer 6 seed bags at landing?', 'offer 6.5 seed bags at landing','offer -6 seed bags at landing']) {
     assert.equal(readbackMatches(expected,bad),false)
   }
+  for (const [id,copy] of [
+    ['gate','Gate Bravo at noon'],['gate','gate B noon'],['gate','Meet at gate B noon'],
+    ['seeds','Six seed bags at landing'],['beans','4 bean sacks landing'],
+    ['landing','East steps after dawn'],['west','West steps before dusk'],
+    ['watch','Hold carts north landing'],
+  ] as const) assert.ok(readbackMatches(signals[id].parts.join(' '),copy),copy)
+  for (const bad of ['wait at gate B noon','gate B at dusk','gate Delta noon','gate B','gate B not at noon','gate B noon?'])
+    assert.equal(readbackMatches(signals.gate.parts.join(' '),bad),false,bad)
+  assert.equal(readbackMatches(signals.west.parts.join(' '),'West steps after dusk'),false)
   assert.equal(readbackMatches('SEND FOUR KEEP TWO FOR MILL','send 2 keep 4 for mill'),false)
 })
 
