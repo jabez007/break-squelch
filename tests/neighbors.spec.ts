@@ -1,5 +1,8 @@
 import { test, expect, type Page } from '@playwright/test'
 
+import { afterWatch } from './signed.ts'
+import { saveFile } from './checkpoints.ts'
+
 async function go(page:Page,...names:string[]) {
   for (const name of names) await page.getByRole('button',{name}).click()
 }
@@ -9,7 +12,7 @@ async function open(page:Page,sound=false) {
   await expect(page.getByText('Offline ready')).toBeVisible()
   await page.context().setOffline(true)
   await go(page,sound?'Play with sound':'Play muted','Settings')
-  await page.locator('input[type=file]').setInputFiles('tests/fixtures/alpha-3/standing-watch.json')
+  await page.locator('input[type=file]').setInputFiles(await saveFile(afterWatch()))
   await go(page,'Replace progress','Look around','Basin map')
 }
 

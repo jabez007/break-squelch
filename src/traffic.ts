@@ -23,9 +23,8 @@ function fresh(id:RequestId):Ticket {
   return requests[id].discovery === 'link' ? {...t, found:'station log'} : t
 }
 
-export function board(r:Region):Required<Traffic> {
-  const existing = r.traffic ?? {seeds:fresh('seeds'),landing:fresh('landing')}
-  return {...existing,gate:existing.gate ?? fresh('gate')}
+export function board(r:Region):Traffic {
+  return {...(r.traffic ?? {seeds:fresh('seeds'),landing:fresh('landing'),gate:fresh('gate')})}
 }
 
 export function phase(t:Ticket) {
@@ -87,7 +86,7 @@ function recover(r:Region,t:Ticket,id:RequestId,guide:boolean):Ticket {
   if (phase(t) !== 'received') return t
   const m = t.messages.at(-1)!
   const script = scriptFor(id,t.round,t.messages.length===2)
-  if (!m.rx || m.rx.recovery || (guide && !missing(script,m.rx))) return t
+  if (m.rx.recovery || (guide && !missing(script,m.rx))) return t
   const signal = guide ? undefined : checkOrigin(r,m)
   if (typeof signal === 'string') return {...t,notice:signal}
   const rx = clarify(m.rx,r.minute,signal)

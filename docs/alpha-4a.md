@@ -40,7 +40,7 @@ Agree on a fallback at Riverbend. **A Second Pair of Ears** offers one more chec
 
 ## Save compatibility
 
-The [codec](../src/save.ts) reads versions 1 through 4 and writes version 4. [Version 2 and 3 fixtures](../tests/fixtures/alpha-3/) cover both Alpha 3 formats. Older saves omit the optional [neighbors record](../src/settlementRecord.ts). Their original traffic can unlock the roads without inventing meetings, cart movements or new calls. The game preserves the existing evidence, first signed log and real-time practice dates. Keep an earlier export for an older build.
+The [codec](../src/save.ts) accepts only the current development format. There are no migrations for earlier alpha builds. The [neighbors record](../src/settlementRecord.ts) starts with the first visit. The original traffic unlocks the roads.
 
 A trip uses the existing region view. The rig stays at Northlight. Both towns block station actions until the player returns. Saves retain partial readbacks, route results and cart milestones. The current open conversation and audio position are temporary. Reopen a hotspot to hear a line again.
 
@@ -54,12 +54,12 @@ OpenAI Sound continued the established synthetic voices for the greetings and pa
 
 The [project commands](../package.json) passed locally with 106 unit tests, the production build including type checking, and 67 Chromium tests using four workers. Workflow lint and the [CI document check](../.github/workflows/test.yaml) passed. Vite still warns about the main chunk exceeding 500 kB and strips misplaced annotations in Zod. There is no configured application lint, formatter or complexity threshold.
 
-The [domain tests](../tests/neighbors.test.ts) exercise both visit orders, prior landing proof, duplicate actions, weak paths, correction, missed windows, independent receipt and recovery. The [browser tests](../tests/neighbors.spec.ts) import an Alpha 3 watch, reload a deferral and export and import a partial copy offline.
+The [domain tests](../tests/neighbors.test.ts) exercise both visit orders, prior landing proof, duplicate actions, weak paths, correction, missed windows, independent receipt and recovery. The [browser tests](../tests/neighbors.spec.ts) import a current signed watch, reload a deferral and export and import a partial copy offline.
 
 I drove separate Playwright sessions against the production preview and inspected the screens and resulting records. These were scripted browser walkthroughs, without a human playtest panel.
 
 - With sound enabled at 1230 × 840, I started at the fuse, made First Contact, restored Alder and relayed the seed exchange. Rowan acknowledged it on day 2 at 09:20. I visited the mill, deferred, reloaded, met Nia and requested a repeat from Northlight. At noon on day 3 I saw the load leave. At 12:45 I checked the receipt. I returned to Rowan and then made the second simplex check from the ridge.
-- At 375 × 840 with muted audio, I imported a signed version 3 save and visited Nia first. I booked in person after checking the mill stock. The schedule showed an unverified delivery until I checked the tally. The numbered controls fit the viewport. [See the narrow layout](alpha-4a/mobile.webp).
+- At 375 × 840 with muted audio, I imported a signed watch save and visited Nia first. I booked in person after checking the mill stock. The schedule showed an unverified delivery until I checked the tally. The numbered controls fit the viewport. [See the narrow layout](alpha-4a/mobile.webp).
 - The first run exposed a stale tag inspection that undid pickup. The browser regression now checks for empty crates before the trip to Riverbend. A second issue let a fresh day clear help on the same message. The first readback now retains that evidence.
 
 Physical touch devices, screen readers and browsers outside Chromium remain untested. The longest interaction on a phone is reviewing both records on the public board. A player can use the numbered shortcuts without opening the board again.

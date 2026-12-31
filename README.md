@@ -248,15 +248,9 @@ Wait for **Saved locally** before leaving. In **Settings**, choose **Export save
 before clearing site data or changing devices. To load a file, choose **Import save**, review
 the mission step, and confirm replacement.
 
-The [save reader](src/save.ts) accepts Technician save versions 1 through 4.
-Alpha 4A writes version 4. Your optional nickname, motivation and experience
-are included in exported files. Keep a copy of your earlier export if you
-need to use an older build. Update the game before loading a newer save.
-See the [compatibility notes](docs/alpha-4a.md#save-compatibility).
-
-After the first published release, increment the format number for
-each schema change, including new optional fields. This lets cached
-builds detect a newer save and avoid overwriting it.
+The [save reader](src/save.ts) accepts only the current development format.
+Unreleased builds can break saves. Your optional nickname, motivation and
+experience are included in exported files.
 
 If another tab saves first, this tab stops saving. Export any progress you
 want to keep before reloading. The same advice applies when the browser

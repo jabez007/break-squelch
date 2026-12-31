@@ -12,7 +12,7 @@ const path = z.strictObject({
 })
 const message = z.strictObject({
   origin:z.enum(correspondents), recipient:z.enum(correspondents), content:text,
-  received:path, rx:receptionRecord.optional(), copy:z.strictObject({minute,text,support}).optional(),
+  received:path, rx:receptionRecord, copy:z.strictObject({minute,text,support}).optional(),
   sent:path.optional(), ack:path.optional(),
 })
 const ticket = z.strictObject({
@@ -22,15 +22,14 @@ const ticket = z.strictObject({
   guided:z.boolean(), errors:z.int().nonnegative(),
   round:z.int().positive(), first:z.array(message).max(2).optional(),
 })
-export const trafficRecord = z.strictObject({seeds:ticket,landing:ticket,gate:ticket.optional()})
+export const trafficRecord = z.strictObject({seeds:ticket,landing:ticket,gate:ticket})
 export type Traffic = z.infer<typeof trafficRecord>
 export type Ticket = z.infer<typeof ticket>
 export type Message = z.infer<typeof message>
 
 function validReception(m:Message,id:SignalId,now:number) {
-  if (id === 'gate' && !m.rx) return false
   if (m.content !== transcript(id,m.rx) || (m.copy && missing(id,m.rx))) return false
-  const recovery = m.rx?.recovery
+  const recovery = m.rx.recovery
   if (!recovery) return true
   if (recovery.minute < m.received.minute || recovery.minute > (m.copy?.minute ?? now)) return false
   if (recovery.kind === 'guide') return !m.copy || m.copy.support === 'guided'
@@ -78,7 +77,7 @@ function validDiscovery(id:RequestId,t:Ticket) {
 
 export function validTicket(id:RequestId,t:Ticket,start:number,now:number) {
   if (id === 'gate' && t.round !== 1) return false
-  if (t.messages.some(m => m.rx?.recovery?.kind === 'guide') && !t.guided) return false
+  if (t.messages.some(m => m.rx.recovery?.kind === 'guide') && !t.guided) return false
   if (!validDiscovery(id,t)) return false
   if (t.first) {
     const end = t.first.at(-1)?.ack

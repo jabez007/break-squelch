@@ -34,7 +34,6 @@ test('Only the acknowledged agreement opens the roads. Travel and meeting are di
   const game = afterWatch()
   const save = await encode({...game,region:mill(game.region)})
   assert.deepEqual((await decode(save)).region?.watch,game.region.watch)
-  await assert.rejects(decode(save.replace('"version":4','"version":3')))
 })
 
 test('A crew slot can lapse. Waiting never loads a cart or verifies a receipt',async () => {

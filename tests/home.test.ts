@@ -1,4 +1,3 @@
-import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { firstContact, regional } from './checkpoints.ts'
@@ -39,25 +38,17 @@ test('morning windows roll forward without spending a real day or inventing a ca
   assert.equal(dispatch(dispatch(answered,'travel'),'rest').minute,answered.minute+30)
 })
 
-test('v1 through v3 records survive rest, profile edits and the v4 round trip', async () => {
-  // Exports from 0b2a279 (v1), dad8be4 (v2) and 8ccbb97 (v3).
-  for (const scenario of ['alpha-2/receipt','alpha-2/watch','alpha-3/reviewed','alpha-3/standing-watch']) {
-    const raw = await readFile(new URL('./fixtures/'+scenario+'.json',import.meta.url),'utf8')
-    const old = JSON.parse(raw).game
-    const g = await decode(raw)
-    assert.deepEqual(g,old)
-    const r = g.region ?? startRegion(g.minute)
-    const identity = {name:'Pine',reason:'Explore',experience:'New'} as const
-    const region = dispatch(dispatch(r,{identity}),'rest')
-    const fresh = await decode(await encode({...g,region}))
-    assert.deepEqual(fresh.region?.home?.identity,identity)
-    assert.equal(fresh.region?.home?.reviewed,r.home?.reviewed)
-    assert.deepEqual(fresh.evidence,old.evidence)
-    assert.deepEqual(fresh.region?.echo,r.echo)
-    assert.deepEqual(fresh.region?.watch,r.watch)
-    if (r.watch) assert.equal(dueAt(fresh.region!.watch!),dueAt(r.watch))
-    await assert.rejects(encode({...g,region:{...region,home:{checkIn:region.minute+1}}}))
-  }
+test('rest and profile edits preserve the signed watch and practice dates', async () => {
+  const g = afterWatch()
+  const identity = {name:'Pine',reason:'Explore',experience:'New'} as const
+  const region = dispatch(dispatch(g.region,{identity}),'rest')
+  const fresh = await decode(await encode({...g,region}))
+  assert.deepEqual(fresh.region?.home?.identity,identity)
+  assert.deepEqual(fresh.evidence,g.evidence)
+  assert.deepEqual(fresh.region?.echo,g.region.echo)
+  assert.deepEqual(fresh.region?.watch,g.region.watch)
+  assert.equal(dueAt(fresh.region!.watch!),dueAt(g.region.watch!))
+  await assert.rejects(encode({...g,region:{...region,home:{checkIn:region.minute+1}}}))
 })
 
 test('the depot is a round trip and the original signed shift still supplies the morning receipt',async()=>{

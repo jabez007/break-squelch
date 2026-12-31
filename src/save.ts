@@ -123,13 +123,13 @@ const region = z.strictObject({
   toolkit:toolkitRecord.optional(), home:homeRecord.optional(), neighbors:settlementRecord.optional(),
 }).refine(validRegion).refine(validNeighbors).refine(validEcho).refine(validWatch).refine(validToolkit).refine(r => !r.heardAt || r.heardAt <= r.minute)
   .refine(r => !r.traffic || (!!r.completedAt && requestIds.every(id =>
-    id === 'gate' && !r.traffic!.gate || validTicket(id,r.traffic![id]!,r.completedAt!,r.minute))))
+    validTicket(id,r.traffic![id],r.completedAt!,r.minute))))
 
 const schema = firstContact.safeExtend({region:region.optional(),exam:examRecord.optional(),plans:planning.optional()})
   .refine(g => !g.region || (g.step === 7 && g.region.minute >= g.minute))
 const version = 4
 export class NewerSaveError extends Error {}
-const saveFile = z.strictObject({version:z.literal([1,2,3,version]), game:schema, checksum:z.string()})
+const saveFile = z.strictObject({version:z.literal(version), game:schema, checksum:z.string()})
 
 async function checksum(game: Game) {
   const bytes = new TextEncoder().encode(JSON.stringify(game))
@@ -150,8 +150,6 @@ export async function decode(raw: string): Promise<Game> {
   }
   if (raw.length > maxBytes) throw Error('Invalid save')
   const save = saveFile.parse(data)
-  if (save.version === 1 && save.game.region?.home) throw Error('Invalid save version')
-  if (save.version < 4 && save.game.region?.neighbors) throw Error('Invalid save version')
   if (save.checksum !== await checksum(save.game)) throw Error('Invalid checksum')
   return save.game
 }
