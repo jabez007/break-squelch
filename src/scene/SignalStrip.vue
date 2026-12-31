@@ -65,6 +65,21 @@ function cueFor(part:Phrase):Cue|undefined {
   return cues[part.clip] ?? {voice:clips['./voice/'+part.clip+'.mp3'],offset:0}
 }
 
+async function startPhrase(part:Phrase,local:boolean,signal:AbortSignal) {
+  const noise = level.value ? .15/level.value : .022
+  audio.playbackNoise.value = local ? 0 : part.obscured ? .24 : noise
+  const cue = cueFor(part)
+  let duration
+  if (cue && !audio.mix.muted) {
+    try { duration = await audio.speak(cue.voice,local,signal,cue) }
+    catch { if (!signal.aborted) unavailable.value = true }
+  }
+  return {
+    ends:cue?.ends ?? [duration ?? Math.max(1.05,part.text.length/14)],
+    offset:cue?.offset ?? 0,
+  }
+}
+
 async function play(source:Playback='replay') {
   session = audio.beginPlayback()
   const active = session
@@ -76,18 +91,9 @@ async function play(source:Playback='replay') {
   const local = props.kind === 'room' || props.rx?.recovery?.kind === 'guide' && !first.value
   let index = 0
   while (index < phrases.value.length) {
-    const part = phrases.value[index]
     if (signal.aborted) return
-    const noise = level.value ? .15/level.value : .022
-    audio.playbackNoise.value = local ? 0 : part.obscured ? .24 : noise
-    const cue = cueFor(part)
-    let duration
-    if (cue && !audio.mix.muted) {
-      try { duration = await audio.speak(cue.voice,local,signal,cue) }
-      catch { if (!signal.aborted) unavailable.value = true }
-    }
-    const ends = cue?.ends ?? [duration ?? Math.max(1.05,part.text.length/14)]
-    let previous = cue?.offset ?? 0
+    const {ends,offset} = await startPhrase(phrases.value[index],local,signal)
+    let previous = offset
     for (const end of ends) {
       if (signal.aborted) return
       position.value = index++
