@@ -1,5 +1,5 @@
 import { exchangeTime } from './echoRecord.ts'
-import { localTime } from './schedule.ts'
+import { localTime, nextWindow } from './schedule.ts'
 import { landingProof, nextCart, cartMinutes, loadingMinutes, town, type Town } from './settlementRecord.ts'
 import type { Region } from './region.ts'
 
@@ -112,8 +112,8 @@ export function routePlan(r:Region) {
   if (!exchangeTime(r)) return {...facts,status:'unavailable',note:''}
   if (!n?.plan) return {...facts,status:'available',note:'Ask Nia at Riverbend about a fallback for Alder.'}
   if (n.filed) return {...facts,status:'resolved',note:n.fallback
-    ? 'If Alder goes quiet, try simplex from '+n.fallback.site+' on the next Riverbend watch.'
-    : 'No verified fallback. Keep the next watch via Alder and review the direct path with Nia.'}
+    ? 'If Alder goes quiet, try simplex from '+n.fallback.site+'. Next Riverbend watch · '+localTime(nextWindow('Riverbend',r.minute))+'.'
+    : 'No verified fallback. Check the next available relay window and review the direct path with Nia.'}
   if (n.fallback) return {...facts,status:'active',note:'Direct contact confirmed. Agree on a fallback with Nia at the landing.'}
   if (landingProof(r)) return {...facts,status:'active',note:'The original landing watch logged a direct exchange. Review it with Nia or make a fresh check.'}
   return {...facts,status:'waiting',note:'Check Riverbend simplex from Northlight or the ridge. Bring the result back to Nia, even if the path fails.'}

@@ -1,3 +1,4 @@
+import { supportLevel } from './learning.ts'
 import { cartState } from './encounters.ts'
 import { riverbend, assess } from './network.ts'
 import { capture, clarify, missing, readbackMatches, wording } from './reception.ts'
@@ -45,20 +46,26 @@ function arrange(r:Region,n:Neighbors,a:Exclude<ContactAction,'probe'>):Region {
   const linked = signal.station === 'Riverbend' && signal.reason === 'contact'
   if (!slip) {
     if (a !== 'ask' || !linked) return r
-    const received = {minute:r.minute,rx:capture(signal),draft:'',corrected:false}
-    return {...dispatch(r,'call'),neighbors:{...n,booking:undefined,slip:received}}
+    // Every crew slot uses the same words. Midnight can't turn a reveal into independent work.
+    const neighbors = {...n}
+    delete neighbors.booking
+    neighbors.slip = {minute:r.minute,rx:capture(signal),draft:'',
+      corrected:!!n.slip?.corrected,guided:!!n.slip?.guided}
+    return {...dispatch(r,'call'),neighbors}
   }
   if (typeof a === 'object') return {...r,neighbors:{...n,slip:{...slip,draft:a.write.slice(0,90)}}}
   const gap = missing('cart',slip.rx)
   if (a === 'repeat' || a === 'guide') {
     if (slip.rx.recovery || (a === 'guide' ? !gap : !linked)) return r
     const rx = clarify(slip.rx,r.minute,a === 'repeat' ? signal : undefined)
-    return {...a === 'repeat' ? dispatch(r,'call') : r,neighbors:{...n,slip:{...slip,rx}}}
+    const station = a === 'repeat' ? dispatch(r,'call') : r
+    return {...station,neighbors:{...n,slip:{...slip,rx,guided:slip.guided || a === 'guide'}}}
   }
   if (a !== 'confirm' || !linked) return r
   if (gap || !readbackMatches(wording('cart'),slip.draft)) return {...r,neighbors:{...n,slip:{...slip,corrected:true}}}
   const booking = {at:nextCart(r.minute),confirmed:r.minute,by:'radio' as const}
-  return {...dispatch(r,'call'),neighbors:{...n,booking}}
+  const firstCopy = n.firstCopy ?? {minute:r.minute,site:r.site,khz:r.rig.khz,support:supportLevel(slip.guided,slip.corrected)}
+  return {...dispatch(r,'call'),neighbors:{...n,booking,firstCopy}}
 }
 
 export function operateVisit(r:Region,a:ContactAction):Region {

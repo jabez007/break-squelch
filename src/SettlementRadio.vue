@@ -25,7 +25,7 @@ function result(action:ContactAction,r:Region) {
   if (action === 'probe') {
     if (r.rig.khz !== riverbend) return 'Choose Riverbend direct. A repeater call uses the same relay we’re planning to do without.'
     if (n.value.fallback?.site === r.site) return 'Already checked here. Take the rig to the other position.'
-    if (signal.reason !== 'contact') return explain(signal)+' You can retry or report the result at the landing.'
+    if (signal.reason !== 'contact') return explain(signal)+(n.value.second ? ' Try again on another watch.' : ' You can retry or report the result at the landing.')
     return n.value.second ? 'Nia · “I hear you there too. That gives us two positions.”' : 'Riverbend confirmed simplex. Review the fallback with Nia at the landing.'
   }
   if (signal.station !== 'Riverbend') return 'Choose Riverbend or Alder output. Listen for Nia.'
@@ -59,6 +59,7 @@ async function act(action:ContactAction) {
     <p ref="reset" tabindex="-1" role="status">{{ notice }}</p>
     <template v-if="canAsk(region) && slip">
       <p>Riverbend crew · Day {{ Math.floor(nextCart(slip.minute)/1440)+1 }}. Confirm before midnight or ask for a fresh slot.</p>
+      <p v-if="slip.guided" class="feedback">Guided copy · The reveal stays on this job if you reschedule.</p>
       <Readback ref="copy" script="cart" speaker="Nia · Riverbend" :rx="slip.rx" :incoming="incoming"
         :draft="slip.draft" @write="act({write:$event})" @clarify="act('repeat')" @reveal="act('guide')" @record="act('confirm')" />
     </template>

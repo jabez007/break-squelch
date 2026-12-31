@@ -144,3 +144,20 @@ test('The first landing watch supplies a site, even during a later practice roun
   assert.equal(settle(filed,'file'),filed)
   await decode(await encode({...g,region:filed}))
 })
+
+test('A missed slot and rebooking at the dock preserve the first assisted readback',async()=>{
+  const g = pendingReceipt()
+  const heard = operateVisit(onAir(follow(mill(complete(g.region)),'Northlight')),'ask')
+  const helped = operateVisit(heard,'guide')
+  const expired = {...helped,minute:helped.minute+1440}
+  const fresh = operateVisit(expired,'ask')
+  const clear = operateVisit(fresh,'repeat')
+  const booked = operateVisit(operateVisit(clear,{write:'four bags mill yard noon'}),'confirm')
+  const proof = regionalPractice(booked).at(-1)
+  assert.equal(proof?.support,'guided')
+  const late = {...booked,minute:booked.neighbors!.booking!.at+30}
+  const changed = follow(late,'Riverbend','hello','book')
+  assert.equal(changed.neighbors?.booking?.by,'landing')
+  const restored = await decode(await encode({...g,region:changed}))
+  assert.deepEqual(regionalPractice(restored.region!).at(-1),proof)
+})

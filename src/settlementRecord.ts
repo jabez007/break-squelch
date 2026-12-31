@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { supportLevel } from './learning.ts'
 import { missing, readbackMatches, receptionRecord, wording } from './reception.ts'
 import { riverbend, repeater } from './network.ts'
 import { exchangeTime } from './echoRecord.ts'
@@ -21,7 +22,7 @@ export function nextCart(minute:number) {
 const site = z.enum(['Northlight','Ridge'])
 const proof = z.strictObject({site,minute:time})
 const slip = z.strictObject({
-  minute:time, rx:receptionRecord, draft:z.string().max(90), corrected:z.boolean(),
+  minute:time, rx:receptionRecord, draft:z.string().max(90), corrected:z.boolean(), guided:z.boolean(),
 })
 export const settlementRecord = z.strictObject({
   Millcross:visit.optional(), Riverbend:visit.optional(),
@@ -29,6 +30,8 @@ export const settlementRecord = z.strictObject({
   fallback:proof.optional(), other:proof.optional(),
   limit:proof.extend({reason:z.enum(['quiet','mode','weak-rx','muted','offset','weak-tx'])}).optional(),
   slip:slip.optional(),
+  firstCopy:z.strictObject({minute:time,site,khz:z.literal([riverbend,repeater.output]),
+    support:z.enum(['guided','feedback','independent'])}).optional(),
   booking:z.strictObject({ at:time, confirmed:time, by:z.enum(['landing','radio']) }).optional(),
   loaded:time.optional(), receipt:time.optional(),
   tally:time.optional(), tags:time.optional(), proposed:time.optional(), deferred:z.literal(true).optional(),
@@ -57,12 +60,17 @@ export function validNeighbors(r:Region) {
 function validRadio(n:Neighbors,now:number) {
   const s = n.slip
   const booking = n.booking
+  const copy = n.firstCopy
+  if (copy && (!n.proposed || copy.minute < n.proposed || copy.minute > now)) return false
   if (!s) return booking?.by !== 'radio'
   if (!n.proposed || s.minute < n.proposed || s.minute > now) return false
   const fix = s.rx.recovery
   if (fix && (fix.minute < s.minute || fix.minute > now)) return false
+  if (fix?.kind === 'guide' && !s.guided) return false
   if (fix?.kind === 'repeat' && fix.khz !== riverbend && fix.khz !== repeater.output) return false
   if (!booking) return true
+  if (!copy || copy.minute > booking.confirmed) return false
+  if (copy.minute === booking.confirmed && copy.support !== supportLevel(s.guided,s.corrected)) return false
   return booking.by === 'radio' && booking.confirmed >= (fix?.minute ?? s.minute) &&
     booking.at === nextCart(s.minute) && !missing('cart',s.rx) && readbackMatches(wording('cart'),s.draft)
 }
