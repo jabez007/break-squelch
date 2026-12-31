@@ -85,11 +85,32 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
   background:radial-gradient(ellipse 6% 4% at 64.5% 38%,var(--horizon) 20%,transparent),
     linear-gradient(#0a2d5326,var(--horizon) 38%,transparent 59%),var(--art) center/100% 100%,var(--tint);
   background-blend-mode:normal,normal,luminosity;
-  --tint:#33628b;
-  --horizon:#9acdf0bc;
 }
 .Ridge.Night .sky { --tint:#0b1424; --horizon:#11213bf5; filter:brightness(.72) }
-.Depot .sky { mask-image:radial-gradient(ellipse 83% 85% at 11% 0,black 50%,transparent 86%) }
+.Ridge.Morning .sky { --daylight:#ffdbad; --tint:#857c75; --horizon:#ffdab5b3 }
+.Ridge.Afternoon .sky { --daylight:#70c7f3; --tint:#3886b5; --horizon:#b2e4ffba }
+.Ridge:is(.Morning,.Afternoon) .sky::before {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(var(--daylight) 13%,transparent 34%);
+  /* Keep the tower visible through the daylight layer. */
+  mask-image:radial-gradient(ellipse 10% 28% at 36% 17%,#0005,black 90%);
+}
+.Depot .sky {
+  mask-image:radial-gradient(ellipse 83% 85% at 11% 0,black 50%,transparent 86%),
+    radial-gradient(ellipse 14% 17% at 15% 66%,black 45%,transparent 90%);
+}
+.Depot:not(.Evening) .sky::before {
+  content:''; position:absolute; inset:0;
+  background:radial-gradient(ellipse 13% 14% at 15% 66%,var(--water),transparent);
+}
+.Depot:is(.Morning,.Afternoon) .sky::after {
+  content:''; position:absolute; inset:0;
+  background:linear-gradient(#8bc7e5ed 9%,transparent 29%);
+  mask-image:radial-gradient(ellipse 9% 29% at 41% 10%,#0005,black);
+}
+.Depot.Morning { --water:#6593a54f }
+.Depot.Afternoon { --water:#2676af6e }
+.Depot.Night { --water:#0d26429b }
 :is(.Morning,.Afternoon):not(.Ridge) .sky {
   backdrop-filter:grayscale(1) contrast(1.18) brightness(1.18);
   background:linear-gradient(#096db680,#76bbee67 21%,#ffe7b668 36%,#2c657531 55%);
