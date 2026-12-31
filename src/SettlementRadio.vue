@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
 import { assess, riverbend } from './network.ts'
+import { dispatch } from './traffic.ts'
 import { online, type Region } from './region.ts'
 import { canAsk, currentSlip, needsCheck, operateVisit, type ContactAction } from './settlementRadio.ts'
 import { explain } from './radioReport.ts'
@@ -13,10 +14,24 @@ const emit = defineEmits<{change:[r:Region]}>()
 const slip = computed(() => currentSlip(props.region))
 const n = computed(() => props.region.neighbors!)
 const notice = ref('')
-watch([() => props.region.minute,() => props.region.rig],() => { notice.value = '' })
+const listened = ref(false)
+watch([() => props.region.minute,() => props.region.rig],() => {
+  notice.value = ''
+  listened.value = false
+})
 const incoming = ref(false)
 const copy = ref<InstanceType<typeof Readback>>()
 const reset = ref<HTMLElement>()
+
+function listen() {
+  const r = props.region
+  const signal = assess(r.rig,r.site,r.minute,online(r))
+  listened.value = signal.station === 'Riverbend' && (signal.heard || signal.reason === 'weak-rx')
+  notice.value = signal.station !== 'Riverbend' ? 'This is the Millcross channel. Try Riverbend direct or Alder output.'
+    : signal.heard ? 'Riverbend · “Listening for calls. Over.”' : explain(signal)
+  emit('change',dispatch(r,'monitor'))
+  if (listened.value) nextTick(() => reset.value?.focus())
+}
 
 function result(action:ContactAction,r:Region,next:Region) {
   if (action === 'guide') return 'Guided reveal. Read it back over a working path.'
@@ -52,11 +67,12 @@ async function act(action:ContactAction) {
   <section v-if="canAsk(region) || needsCheck(n) || notice" class="dispatch" aria-label="Riverbend dispatch">
     <h3>Riverbend · Nia Serrano</h3>
     <p v-if="needsCheck(n)">{{ n.second ? 'A Second Pair of Ears · Try the other operating position.' : 'Two Routes, One Promise · Test the path without Alder.' }}</p>
-    <div class="actions">
+    <p ref="reset" tabindex="-1" role="status">{{ notice }}</p>
+    <button v-if="!listened && (needsCheck(n) || (canAsk(region) && !slip))" @click="listen">Listen for Riverbend</button>
+    <div v-if="listened" class="actions">
       <button v-if="needsCheck(n)" @click="act('probe')">Identify and test fallback</button>
       <button v-if="canAsk(region) && !slip" @click="act('ask')">Identify and ask for a mill cart</button>
     </div>
-    <p ref="reset" tabindex="-1" role="status">{{ notice }}</p>
     <template v-if="canAsk(region) && slip">
       <p>Riverbend crew · Day {{ Math.floor(nextCart(slip.minute)/1440)+1 }}. Confirm before midnight or ask for a fresh slot.</p>
       <p v-if="n.cartHelp==='guided'" class="feedback">Guided copy · The reveal stays on this job if you reschedule.</p>

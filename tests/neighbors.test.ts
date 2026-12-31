@@ -49,6 +49,7 @@ test('A crew slot can lapse. Waiting never loads a cart or verifies a receipt',a
   assert.equal(booked.neighbors!.booking!.at,slot+1440)
   const ready = settle(booked,'wait-cart')
   assert.equal(ready.neighbors?.loaded,undefined)
+  assert.match(encounter(ready,'person').text,/cart is here/)
   const loaded = settle(ready,'load')
   assert.equal(settle(loaded,'load'),loaded)
   assert.equal(settle(loaded,'receipt'),loaded)
@@ -56,6 +57,7 @@ test('A crew slot can lapse. Waiting never loads a cart or verifies a receipt',a
   assert.equal(dock.neighbors?.receipt,undefined)
   const done = settle(dock,'receipt')
   assert.equal(collection(done).status,'resolved')
+  assert.doesNotMatch(collection(done).note,/Rowan has/)
   assert.equal(settle(done,'receipt'),done)
   assert.equal(encounter(settle(done,'Millcross'),'person').clip,'rowan-receipt')
   const resumed = await decode(await encode({...g,region:done}))
@@ -91,6 +93,10 @@ test('The spoken slot needs a viable path and an accurate, recovered readback',a
   assert.equal(operateVisit(confirmed,'confirm'),confirmed)
   assert.equal(confirmed.neighbors?.loaded,undefined)
   assert.equal((await decode(await encode({...g,region:confirmed}))).region?.neighbors?.booking?.by,'radio')
+  for (const slip of [
+    {...confirmed.neighbors!.slip!,draft:'SIX BAGS MILL YARD AT NOON'},
+    {...confirmed.neighbors!.slip!,rx:{level:3}},
+  ]) await assert.rejects(encode({...g,region:{...confirmed,neighbors:{...confirmed.neighbors,slip}}}))
   const assisted = operateVisit(operateVisit(guess,'guide'),'confirm')
   assert.equal(assisted.neighbors?.slip?.rx.recovery?.kind,'guide')
   assert.equal(regionalPractice(assisted).at(-1)?.support,'guided')
@@ -119,6 +125,9 @@ test('A limitation is honest, recoverable and distinct from a second site',async
   const second = follow(filed,'second','Northlight')
   assert.equal(operateVisit(onAir(second),'probe').neighbors?.other,undefined)
   const ridge = onAir(dispatch(second,'travel'))
+  const failed = operateVisit(dispatch(ridge,{tune:{mode:'AM'}}),'probe')
+  assert.deepEqual(failed.neighbors,ridge.neighbors)
+  assert.equal(failed.last?.reading.reason,'mode')
   const done = operateVisit(ridge,'probe')
   assert.equal(done.neighbors?.other?.site,'Ridge')
   assert.equal(operateVisit(done,'probe'),done)
@@ -141,6 +150,8 @@ test('The first landing watch supplies a site, even during a later practice roun
   assert.deepEqual(filed.traffic?.landing.first,done.traffic?.landing.messages)
   assert.equal(filed.neighbors?.loaded,undefined)
   assert.equal(settle(filed,'file'),filed)
+  await assert.rejects(encode({...g,region:{...filed,neighbors:{...filed.neighbors,fallback:undefined}}}))
+  await assert.rejects(encode({...g,region:{...filed,neighbors:{...filed.neighbors,other:filed.neighbors!.fallback}}}))
   await decode(await encode({...g,region:filed}))
 })
 

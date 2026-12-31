@@ -8,7 +8,7 @@ import type { Target } from './scene/places.ts'
 import type { Region } from './region.ts'
 import { town } from './settlementRecord.ts'
 import { settle, journeyTime, type Destination, type VisitAction } from './neighbors.ts'
-import { cartState, routePlan, encounter, visits, collection, type Inspection } from './encounters.ts'
+import { arrival, cartState, routePlan, encounter, visits, collection, type Inspection } from './encounters.ts'
 import SettlementLog from './SettlementLog.vue'
 
 const props = defineProps<{region:Region}>()
@@ -72,7 +72,7 @@ function act(action:VisitAction,reply='',show?:Inspection) {
     </WorldScene>
     <section ref="sheet" class="speech" tabindex="-1" :aria-label="story.title">
       <div class="eyebrow">{{ story.title }}</div>
-      <p v-if="!line" role="status">{{ story.arrival }}</p>
+      <p v-if="!line" role="status">{{ arrival(region) }}</p>
       <template v-else-if="object==='person'">
         <SignalStrip v-if="line.clip && !response" :speaker="story.speaker" kind="room" incoming :phrases="[{text:line.text,clip:line.clip}]" />
         <p v-else role="status"><strong>{{ story.speaker }}</strong> · “{{ response || line.text }}”</p>

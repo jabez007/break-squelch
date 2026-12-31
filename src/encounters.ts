@@ -25,6 +25,20 @@ export const visits = {
   },
 } as const
 
+export function arrival(r:Region) {
+  const here = town(r)!
+  const n = r.neighbors!
+  if (n[here]!.first === r.minute) return visits[here].arrival
+  if (here === 'Millcross') {
+    if (n.loaded) return 'Two empty crates stand under the awning. Rowan looks up from the ledger.'
+    if (cartState(r) === 'ready') return 'The driver backs the cart up to the counter. Rowan has the blue tags in hand.'
+    return 'The wheel still catches on the same turn. Rowan moves a stack of labels to make room for you.'
+  }
+  if (n.receipt) return 'The four tags hang from a nail above the signed tally. The crew has moved on to the next load.'
+  if (n.loaded) return 'A driver is passing a bundle of blue tags across the dispatch desk. The landing clerk counts them twice.'
+  return 'The winch is quiet this time. Nia has a pencil tucked behind each ear.'
+}
+
 export type Reply = (typeof visits)[Town]['replies'][number]['id']
 export type Inspection = 'person'|'tally'|'tags'|'ledger'|'set'|'dock'
 interface Node { text:string, clip?:string, replies?:readonly {id:Reply,label:string,line:string}[] }
@@ -95,13 +109,13 @@ export function collection(r:Region) {
   if (!exchangeTime(r)) return {...facts,status:'unavailable',note:''}
   if (n?.deferred) return {...facts,status:'deferred',note:'Rowan left the date in pencil. Resume at the mill.'}
   switch (cartState(r)) {
-    case 'verified': return {...facts,status:'resolved',note:'Riverbend signed for all four. Rowan has a copy of the receipt.'}
+    case 'verified': return {...facts,status:'resolved',note:'Riverbend signed for all four. The landing tally is in your log.'}
     case 'road': return {...facts,status:'waiting',note:'The cart is on the road. No receipt yet.'}
     case 'arrived': return {...facts,status:'active',note:'Check the landing tally at Riverbend for the driver’s four blue tags.'}
     case 'missed': return {...facts,status:'waiting',note:'Window missed. The bags are safe. Ask Nia for a new slot by radio or at Riverbend.'}
     case 'ready': return {...facts,status:'active',note:'Cart at the mill until 12:30. Check the tags and witness loading.'}
     case 'scheduled': return {...facts,status:'waiting',note:'Meet the crew at Millcross · '+localTime(n!.booking!.at)+'. You can wait there.'}
-    case 'pending': return {...facts,status:'waiting',note:'Rowan can stage the four at the mill yard by the landing. Ask Nia to confirm a time in person or by radio.'}
+    case 'pending': return {...facts,status:'waiting',note:'Rowan can stage the four at the mill yard at Millcross. Ask Nia to confirm a time in person or by radio.'}
   }
   return {...facts,status:n?.Millcross?.met ? 'active' : 'available',note:'Meet Rowan at Millcross. Check the public tally and the blue tags together.'}
 }
@@ -156,8 +170,9 @@ function rowan(r:Region):Node {
   if (n.receipt) return {text:'Riverbend confirmed all four arrived. That’s one promise we can mark complete.',clip:'rowan-receipt'}
   if (n.loaded) return {text:'I saw those four go. Let’s get a second count at the other end.'}
   if (cartState(r) === 'missed') return {text:'We put them back under cover. Can you get us another time?'}
+  if (cartState(r) === 'ready') return {text:'The cart is here. Give me a hand counting the blue tags as they go on?'}
   if (n.booking) return {text:'That’s a time I can put on the board. I’ll have the four out under the awning.'}
   if (n.deferred) return {text:'Leave it pending. I’ll take “I don’t know” over something I have to explain away tomorrow.'}
   if (n.proposed) return {text:'We used to get these little acknowledgments. Then you’d wait for the truck. And wait. I wonder what the folks at Bellweather wrote down.'}
-  return {text:'Four can go. Two stay here. The crew can take them from the mill yard by the landing. I need a time. Check the board against the blue tags for me?'}
+  return {text:'Four can go. Two stay here. The crew can take them from the mill yard at Millcross. I need a time. Check the board against the blue tags for me?'}
 }

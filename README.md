@@ -22,13 +22,13 @@ include later story ideas and spoilers.
 Milestone 3A (**Messages That Matter**) introduces repeatable traffic requests.
 Carry a seed offer to Riverbend and bring its reply back to Millcross.
 The landing crew also needs a direct radio check.
+The local dialogue and terrain are provisional.
 
 [Neighbors Across the Basin](docs/alpha-4a.md) opens two roads on the
 **Basin map** after Rowan acknowledges the seed count. Visit either
 settlement first. Compare the blue tags with the stores board at Millcross.
 At Riverbend, ask Nia what the crew will do if Alder goes quiet.
 You can keep exploring or go to Bellweather at any time after the agreement.
-The local dialogue and terrain are provisional.
 
 In **Echoes of Yesterday**, Milestone 3B, visit Imani Bell at Bellweather
 Station. Recover a duty register and compare it with local accounts of the
