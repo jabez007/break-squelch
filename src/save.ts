@@ -1,3 +1,4 @@
+import { homeRecord } from './home.ts'
 import { toolkitRecord, validToolkit } from './toolkit/book.ts'
 import { validWatch, watchRecord } from './watchRecord.ts'
 import { planning } from './technician/privileges.ts'
@@ -86,6 +87,7 @@ const controller = z.strictObject({
 }).refine(c => !c.fixed || c.diagnosed)
 
 function validRegion(r: Region) {
+  if (r.home?.checkIn && r.home.checkIn > r.minute) return false
   if (r.view === 'repair' && r.site !== 'Ridge') return false
   if (r.view === 'lab' && r.site !== 'Northlight') return false
   if (r.completedAt !== null && (!r.relay || r.completedAt < r.relay.minute || r.completedAt > r.minute)) return false
@@ -111,16 +113,16 @@ const region = z.strictObject({
     && a.rig.tone === repeater.tone && a.reading.via).nullable(),
   last:attempt.nullable(),
   heardAt:minute.optional(), traffic:trafficRecord.optional(),echo:echoRecord.optional(),watch:watchRecord.optional(),
-  toolkit:toolkitRecord.optional(),
+  toolkit:toolkitRecord.optional(), home:homeRecord.optional(),
 }).refine(validRegion).refine(validEcho).refine(validWatch).refine(validToolkit).refine(r => !r.heardAt || r.heardAt <= r.minute)
   .refine(r => !r.traffic || (!!r.completedAt && requestIds.every(id =>
     id === 'gate' && !r.traffic!.gate || validTicket(id,r.traffic![id]!,r.completedAt!,r.minute))))
 
 const schema = firstContact.safeExtend({region:region.optional(),exam:examRecord.optional(),plans:planning.optional()})
   .refine(g => !g.region || (g.step === 7 && g.region.minute >= g.minute))
-const version = 1
+const version = 2
 export class NewerSaveError extends Error {}
-const saveFile = z.strictObject({version:z.literal(version), game:schema, checksum:z.string()})
+const saveFile = z.strictObject({version:z.literal([1,version]), game:schema, checksum:z.string()})
 
 async function checksum(game: Game) {
   const bytes = new TextEncoder().encode(JSON.stringify(game))
@@ -141,6 +143,7 @@ export async function decode(raw: string): Promise<Game> {
   }
   if (raw.length > maxBytes) throw Error('Invalid save')
   const save = saveFile.parse(data)
+  if (save.version === 1 && save.game.region?.home) throw Error('Invalid save version')
   if (save.checksum !== await checksum(save.game)) throw Error('Invalid checksum')
   return save.game
 }

@@ -1,3 +1,4 @@
+import { appointment, atHome, type Home, type HomeAction } from './home.ts'
 import type { Toolkit } from './toolkit/book.ts'
 import type { Watch } from './watchRecord.ts'
 import type { Echo } from './echoRecord.ts'
@@ -38,9 +39,10 @@ export interface Region {
   echo?: Echo
   watch?: Watch
   toolkit?: Toolkit
+  home?: Home
 }
 
-export type Action = Equipment | 'travel' | 'radio' | 'workbench' | 'call' | 'wait' | 'manual'
+export type Action = HomeAction | Equipment | 'travel' | 'radio' | 'workbench' | 'call' | 'wait' | 'manual'
 type Equipment = Repair | 'reset-lab'
   | { tune: Partial<Rig> } | { predict: Prediction } | { lab: BenchAction }
 
@@ -64,6 +66,9 @@ function call(r: Region): Region {
     reading:{station, via, reason, dbm:down.dbm, obstruction:down.obstruction},
   }
   const next = {...r, last}
+  if (station === 'Millcross' && reason === 'contact' && r.site === 'Northlight' && appointment(r).ready) {
+    return {...next,home:{...r.home,checkIn:r.minute}}
+  }
   if (signal.station !== 'Riverbend' || !signal.active) return next
   if (signal.heard && !next.heardAt) next.heardAt = r.minute
   if (signal.reason === 'contact') {
@@ -98,6 +103,8 @@ function equipment(r: Region, action: Equipment): Region {
 }
 
 export function advance(r: Region, action: Action): Region {
+  if (action === 'rest' || action === 'join' || action === 'postpone' || action === 'pack-meter'
+    || (typeof action === 'object' && 'identity' in action)) return atHome(r,action)
   if (action === 'radio') return {...r,view:'radio'}
   if (action === 'workbench') return {...r,view:r.site === 'Ridge' ? 'repair' : 'lab'}
   // The manual covers both open circuits and repeater access, regardless of the current panel.
@@ -109,7 +116,7 @@ export function advance(r: Region, action: Action): Region {
   let next = r
   if (action === 'travel') {
     const home = r.site === 'Ridge'
-    next = {...r, minute:r.minute + 30, site:home ? 'Northlight' : 'Ridge', view:home ? 'radio' : 'repair'}
+    next = {...r, home:{...r.home,ridge:true}, minute:r.minute + 30, site:home ? 'Northlight' : 'Ridge', view:home ? 'radio' : 'repair'}
   } else if (action === 'call') next = call(r)
   else return equipment(r,action)
   if (next.relay && next.site === 'Northlight' && !next.completedAt) return {...next, completedAt:next.minute}
