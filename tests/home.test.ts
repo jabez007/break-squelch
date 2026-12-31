@@ -100,11 +100,12 @@ test('reading repeater help at Larch guides both tasks without enabling the rig'
 test('a late first review waits for the operator and stays acknowledged across a drill',async()=>{
   const game = afterWatch()
   const before = game.region.watch
-  assert.equal(reviewLog(game.region).home?.reviewed,undefined)
+  assert.equal(reviewLog(game.region,true).home?.reviewed,undefined)
   const late = {...game.region,minute:game.region.minute+6*1440}
   assert.match(watchNote(late),/The Morning After/)
-  const reviewed = reviewLog(late)
-  assert.equal(reviewLog(reviewed),reviewed)
+  assert.equal(reviewLog(late,false),late)
+  const reviewed = reviewLog(late,true)
+  assert.equal(reviewLog(reviewed,true),reviewed)
   const resumed = (await decode(await encode({...game,region:reviewed}))).region!
   assert.doesNotMatch(watchNote(resumed),/The Morning After/)
   assert.deepEqual(resumed.watch,before)
@@ -130,7 +131,7 @@ test('both operators remember a direct contact and a repair even before the firs
 
 test('a mill floor check waits for a real contact and later rounds remember yesterday',()=>{
   const r = afterWatch().region
-  const morning = dispatch(reviewLog(dispatch(r,'rest')),'rest')
+  const morning = dispatch(reviewLog(dispatch(r,'rest'),true),'rest')
   const check = dispatch(morning,'rest')
   assert.equal(millRequest(check),true)
   const wrong = dispatch(check,'call')
@@ -143,7 +144,7 @@ test('a mill floor check waits for a real contact and later rounds remember yest
 })
 
 test('Rowan can still talk about the pencil between mill checks',()=>{
-  let r = reviewLog(dispatch(afterWatch().region,'rest'))
+  let r = reviewLog(dispatch(afterWatch().region,'rest'),true)
   const replies = []
   for (let day=0;day<9;day++) {
     const tuned = dispatch(r,{tune:{khz:146520,offset:0}})
@@ -153,6 +154,8 @@ test('Rowan can still talk about the pencil between mill checks',()=>{
   assert.equal(replies.filter(reply=>reply.includes('mill floor')).length,3)
   assert.ok(replies.some(reply=>reply.includes('pencil')))
   assert.ok(replies.every(reply=>!reply.includes('Two mornings running')))
+  assert.ok(replies.every(reply=>!reply.includes('again') || !reply.includes('first voice')))
+  assert.ok(replies.filter(reply=>reply.includes('Good to hear you again')).length<=2)
 })
 
 test('Ev remembers an open controller return before a spare has been fitted',()=>{
@@ -162,6 +165,8 @@ test('Ev remembers an open controller return before a spare has been fitted',()=
   const home = dispatch(dispatch(r,'travel'),'rest')
   assert.match(stationNote(home),/open return/)
   assert.match(morningReply(home),/open return/)
+  const isolated = dispatch(dispatch(dispatch(r,'power'),'travel'),'rest')
+  assert.doesNotMatch(morningReply(isolated),/Switch off the supply/)
 })
 
 test('a direct call from the ridge does not establish a path over it from home',()=>{
@@ -172,4 +177,12 @@ test('a direct call from the ridge does not establish a path over it from home',
   assert.match(stationNote(home),/from Alder/)
   assert.match(morningReply(home),/from Alder/)
   assert.doesNotMatch(morningReply(home),/over the ridge direct/)
+
+  const beam = dispatch(home,{tune:{placement:'mast',antenna:'beam',watts:5}})
+  const linked = dispatch(dispatch(beam,'wait'),'call')
+  assert.equal(linked.last?.reading.reason,'contact')
+  assert.equal(linked.last?.site,'Northlight')
+  assert.deepEqual(linked.direct,call.direct)
+  const next = dispatch(dispatch(linked,{tune:{khz:146520}}),'rest')
+  assert.doesNotMatch(morningReply(next),/Can you reach them from Northlight/)
 })

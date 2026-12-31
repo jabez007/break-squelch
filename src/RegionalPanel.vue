@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
+import { computed, nextTick, ref, watchPostEffect } from 'vue'
 import { Check, Map, MapPin, RadioTower, Truck, Wrench } from '@lucide/vue'
 import { online, type Region } from './region.ts'
 import { dispatch, stationStatus, type Operation } from './traffic.ts'
@@ -17,7 +17,7 @@ import { repeater } from './network.ts'
 import { mhz } from './radio.ts'
 import BenchPanel from './BenchPanel.vue'
 import ControllerPanel from './ControllerPanel.vue'
-import { appointment, dayPart, nextMorning, reasons, watchNote } from './home.ts'
+import { appointment, dayPart, nextMorning, reasons, reviewAvailable, watchNote } from './home.ts'
 import { stationNote } from './mornings.ts'
 import WorkBoard from './WorkBoard.vue'
 import DeskMarks from './scene/DeskMarks.vue'
@@ -53,6 +53,14 @@ const arrival = computed(() => {
     ? 'The relay holds. On the case beside the trail, the portable set is ready for a call.'
     : 'Wind tugs at the tower stays. The relay is silent. '+(props.region.home?.meter ? 'Your bench meter is in the pack.' : 'Borrow the meter in the cabinet.')
   return stationNote(props.region)
+})
+// A due review can still be hidden by an instrument or the work board.
+// A restored game mounts a fresh panel. Only the acknowledged review is saved.
+const arrivalLine = ref<HTMLElement>()
+const reviewShown = ref(false)
+watchPostEffect(() => {
+  if (!arrivalLine.value || !home.value || inspection.value || board.value?.visible) return
+  if (reviewAvailable(props.region)) reviewShown.value = true
 })
 function explore() {
   if (home.value) emit('change',dispatch(props.region,'shack'))
@@ -105,7 +113,7 @@ function takeWatch(guided = false) {
   const shift = standWatch(props.region,'start',now)
   return watchChange(guided ? standWatch(shift,'hint',now) : shift)
 }
-defineExpose({depot:() => act('depot'), depart:() => act('travel'), showInstrument})
+defineExpose({reviewShown, depot:() => act('depot'), depart:() => act('travel'), showInstrument})
 const tasks = computed(() => [
   { name:'Try Riverbend direct', done:!!props.region.trial, optional:true },
   { name:'Restore the ridge relay', done:props.region.controller.fixed && (online(props.region) || !!props.region.relay) },
@@ -212,7 +220,7 @@ async function act(action:Operation) {
       <section class="station-bar">
         <template v-if="room">
           <div class="eyebrow">{{ identity?.name || 'Northlight' }} · {{ current }} · {{ online(region) ? 'Relay online' : 'Relay offline' }}</div>
-          <p aria-live="polite">{{ arrival }}</p>
+          <p ref="arrivalLine" aria-live="polite">{{ arrival }}</p>
           <p v-if="home" class="slate">
             <button @click="board?.show()">View schedule &amp; operator page</button>
             <span role="status">{{ schedule.ready ? 'Rowan on watch now' : 'Rowan · '+localTime(schedule.at) }}</span>

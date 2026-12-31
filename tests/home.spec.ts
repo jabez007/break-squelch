@@ -1,5 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { afterWatch } from './signed.ts'
+import { nextMorning } from '../src/home.ts'
 import { dispatch } from '../src/traffic.ts'
 import { afterEchoes, firstContact, saveFile } from './checkpoints.ts'
 
@@ -267,6 +268,31 @@ for (const entry of ['Logbook','Read your signed log']) {
     await expect(page.getByText('Saved locally')).toBeVisible()
     await page.reload()
     await expect(page.locator('.station-bar')).toBeVisible()
+    await expect(page.locator('.station-bar')).not.toContainText('The Morning After')
+  })
+}
+
+for (const route of ['radio','Alder Ridge','work board']) {
+  test('opening the log via '+route+' before seeing Ev keeps The Morning After pending',async({page})=>{
+    const game = afterWatch()
+    const due = nextMorning(game.region.minute)
+    const region = {...game.region,view:'shack' as const,minute:due-30}
+    await page.goto('./')
+    await click(page,'Play muted','Settings')
+    await page.locator('input[type=file]').setInputFiles(await saveFile({...game,region}))
+    await click(page,'Replace progress')
+    await expect(page.locator('.station-bar')).toContainText('Your signed log')
+    if (route==='Alder Ridge') {
+      await click(page,'Ride to Alder Ridge','Logbook')
+    } else {
+      if (route==='radio') await click(page,'Use transceiver','Millcross 146','Next watch · 07:20')
+      else await click(page,'Work board','Wait for check-in','Take the mic')
+      await click(page,'Read your signed log')
+    }
+    await expect(page.getByRole('dialog')).toContainText('Signed at Northlight')
+    await click(page,'Close',route==='Alder Ridge' ? 'Return to Northlight' : 'Look around')
+    await expect(page.locator('.station-bar')).toContainText('The Morning After')
+    await click(page,'Logbook','Close')
     await expect(page.locator('.station-bar')).not.toContainText('The Morning After')
   })
 }

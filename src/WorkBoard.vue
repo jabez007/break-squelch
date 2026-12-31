@@ -19,22 +19,24 @@ async function changeRound(action:'join'|'keep'|'postpone') {
   target.value?.focus()
 }
 const sheet = ref<HTMLDialogElement>()
+const visible = ref(false)
 const profile = ref<Identity>({name:''})
 const booking = computed(() => appointment(props.region))
 const tickets = computed(() => board(props.region))
 function show() {
   profile.value = {...(props.region.home?.identity ?? {name:''})}
   sheet.value?.showModal()
+  visible.value = true
 }
 function save() {
   emit('act',{identity:{...profile.value,name:profile.value.name.trim()}})
   sheet.value?.close()
 }
-defineExpose({show})
+defineExpose({show,visible})
 </script>
 
 <template>
-  <dialog ref="sheet" aria-labelledby="board-title">
+  <dialog ref="sheet" @close="visible=false" aria-labelledby="board-title">
     <div class="row">
       <h2 id="board-title">Northlight work board</h2>
       <button aria-label="Close board" @click="sheet?.close()"><X /></button>

@@ -89,9 +89,9 @@ export function reviewAvailable(r:Region) {
   return filed?.duty === 'file' && r.minute >= nextMorning(filed.minute)
 }
 
-// The signed record is readable even away from the shack or during a drill.
-export function reviewLog(r:Region):Region {
-  if (r.home?.reviewed || !reviewAvailable(r)) return r
+// Reading the signed record only acknowledges Ev after her scene has appeared.
+export function reviewLog(r:Region,shown:boolean):Region {
+  if (!shown || r.home?.reviewed || !reviewAvailable(r)) return r
   return {...r,home:{...r.home,reviewed:true}}
 }
 

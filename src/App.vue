@@ -125,7 +125,7 @@ async function startAudio(muted:boolean) {
 function open(title: string) {
   const r = game.value.region
   if (title === 'Logbook' && r) {
-    const reviewed = reviewLog(r)
+    const reviewed = reviewLog(r,stationPanel.value?.reviewShown === true)
     if (reviewed !== r) regional(reviewed)
   } else if (title === 'Field manual') {
     if (!r) act('manual')

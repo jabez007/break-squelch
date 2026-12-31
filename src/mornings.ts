@@ -11,12 +11,12 @@ function ridgeLead(r:Region) {
     return {ev,rowan}
   }
   if (r.controller.diagnosed) return {
-    ev:'You found the open return at Alder. Switch off the supply before fitting the spare strap.',
+    ev:'You found the open return at Alder. Make sure the supply is off before fitting the spare strap.',
     rowan:'How’s the repair coming along at Alder?',
   }
   if (r.direct?.site === 'Ridge') return {
     ev:'Riverbend heard you from Alder. Let’s see if the relay can get us through from here.',
-    rowan:'You got through from Alder. Can you reach them from Northlight too?',
+    rowan:'You got through from Alder. A working relay would help the smaller sets down here.',
   }
   if (r.direct) return {
     ev:'You made it over the ridge direct. Take the meter up and see if Alder can carry the weaker sets.',
@@ -55,8 +55,10 @@ export function morningReply(r:Region) {
   if (millRequest(r)) return 'Rowan · “That’s the check I needed. I can hear you from the mill floor. Thanks for waiting.”'
   const receipt = r.traffic?.seeds.messages.at(-1)?.ack
   if (yesterday(r,receipt?.minute)) return 'Rowan · “I’ve still got yesterday’s bag count pinned above the set. Thanks for checking it with me.”'
-  const again = yesterday(r,r.home?.checkIn) ? 'Good to hear you again this morning. ' : ''
-  return 'Rowan · “'+again+greetings[Math.floor(r.minute/1440)%greetings.length]+'”'
+  const slot = Math.floor(r.minute/1440)%greetings.length
+  if (slot===0 && yesterday(r,r.home?.checkIn))
+    return 'Rowan · “Good to hear you again this morning. Just opened the shutters.”'
+  return 'Rowan · “'+greetings[slot]+'”'
 }
 
 export function stationNote(r:Region) {
