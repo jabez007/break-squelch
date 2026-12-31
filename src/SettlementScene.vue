@@ -9,6 +9,7 @@ import type { Region } from './region.ts'
 import { town } from './settlementRecord.ts'
 import { settle, journeyTime, type Destination, type VisitAction } from './neighbors.ts'
 import { arrival, cartState, routePlan, encounter, visits, collection, type Inspection } from './encounters.ts'
+import DialogueReplies from './DialogueReplies.vue'
 import SettlementLog from './SettlementLog.vue'
 
 const props = defineProps<{region:Region}>()
@@ -76,10 +77,9 @@ function act(action:VisitAction,reply='',show?:Inspection) {
       <template v-else-if="object==='person'">
         <SignalStrip v-if="line.clip && !response" :speaker="story.speaker" kind="room" incoming :phrases="[{text:line.text,clip:line.clip}]" />
         <p v-else role="status"><strong>{{ story.speaker }}</strong> · “{{ response || line.text }}”</p>
-        <div class="actions">
-          <button v-for="reply in line.replies" :key="reply.id" @click="act(reply.id,reply.line)">{{ reply.label }}</button>
+        <DialogueReplies :replies="line.replies ?? []" @choose="act">
           <button v-if="response" @click="inspect('person')">Keep talking</button>
-        </div>
+        </DialogueReplies>
       </template>
       <p v-else role="status">{{ line.text }}</p>
       <SettlementLog v-if="object==='tally' || object==='ledger'" :region="region" />

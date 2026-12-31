@@ -34,6 +34,8 @@ function decide(r:Region,n:Neighbors,action:Decision):Region {
   const minute = r.minute
   const next = {...n}
   switch (action) {
+    case 'remember': next.memory = minute; break
+    case 'show-tally': next.told = minute; break
     case 'propose': next.proposed = minute; break
     case 'defer': next.deferred = true; break
     case 'resume': delete next.deferred; break

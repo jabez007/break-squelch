@@ -33,6 +33,7 @@ export const settlementRecord = z.strictObject({
     support:z.enum(['guided','feedback','independent'])}).optional(),
   booking:z.strictObject({ at:time, confirmed:time, by:z.enum(['landing','radio']) }).optional(),
   loaded:time.optional(), receipt:time.optional(),
+  memory:time.optional(), told:time.optional(),
   tally:time.optional(), tags:time.optional(), proposed:time.optional(), deferred:z.literal(true).optional(),
 })
 export type Neighbors = z.infer<typeof settlementRecord>
@@ -53,6 +54,8 @@ export function validNeighbors(r:Region) {
   }
   if (n.proposed != null && (!n.Millcross?.met || !n.tally || !n.tags ||
     n.proposed < Math.max(n.Millcross.met,n.tally,n.tags) || n.proposed > r.minute)) return false
+  if (n.memory != null && (!n.proposed || n.memory < n.proposed || n.memory > r.minute)) return false
+  if (n.told != null && (!n.receipt || n.told < n.receipt+cartMinutes || n.told > r.minute)) return false
   return validCart(n,r.minute) && validRadio(n,r.minute) && validRoutes(n,r)
 }
 
