@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import type { Region } from './region.ts'
+import type { Entry } from './story.ts'
+import ArchiveDesk from './ArchiveDesk.vue'
 import SignalStrip from './scene/SignalStrip.vue'
 import { computed, nextTick, ref, watchEffect } from 'vue'
 import { Check, MapPin, Truck, Archive, Radio, Satellite, NotebookPen } from '@lucide/vue'
@@ -12,7 +15,7 @@ import WorldScene from './scene/WorldScene.vue'
 import type { Target } from './scene/places.ts'
 import EchoBench from './EchoBench.vue'
 
-const props = defineProps<{echo:Echo,minute:number,briefing:boolean}>()
+const props = defineProps<{region:Region,account?:Entry,echo:Echo,minute:number,briefing:boolean}>()
 const emit = defineEmits<{act:[step:Step]}>()
 const away = computed(() => props.echo.view === 'archive')
 const canCheck = computed(() => !!props.echo.completedAt && !away.value)
@@ -27,6 +30,7 @@ const goals = computed(() => [
   {title:'Classify the dispatch',done:props.echo.records.some(r => r.id === 'clue.e08')},
   {title:'Support two conclusions',done:props.echo.conclusions.length === 2},
 ])
+const desk = ref<InstanceType<typeof ArchiveDesk>>()
 const heading = ref<HTMLElement>()
 const firstVisit = ref(false)
 const concealed = computed<Target[]>(() => {
@@ -35,6 +39,9 @@ const concealed = computed<Target[]>(() => {
 })
 function explore(target:Target) {
   switch (target) {
+    case 'index': case 'shelf': case 'imani':
+      showNotice.value = false
+      return desk.value?.show(target)
     case 'kit': case 'ledger': case 'log': return act(target)
     case 'exit': return act(away.value ? 'return' : 'visit')
     case 'notes': return select('notes')
@@ -79,6 +86,11 @@ async function act(step:Step) {
       <WorldScene v-if="tab==='site'" :key="echo.view" :place="away ? 'Bellweather' : 'Northlight'" :minute="minute"
         :exit-label="away ? 'Hall to Northlight · 45 min' : 'Trailhead to Bellweather · 45 min'"
         :hidden="concealed" :highlight="away ? echo.kit ? 'packet' : 'kit' : 'log'" :live="!away || echo.kit" @use="explore">
+        <template #layers>
+          <div v-if="away" aria-hidden="true" class="tabs">
+            <i v-for="r in echo.records.filter(a=>a.id!=='clue.e09')" :key="r.id">{{ r.id==='copy.e07' ? 'C' : r.id.slice(-2) }}</i>
+          </div>
+        </template>
         <template #name>
           <h1 ref="heading" tabindex="-1">Echoes of Yesterday</h1>
           <strong>{{ away ? 'Bellweather Station' : 'Northlight Shack' }} · </strong>
@@ -101,16 +113,8 @@ async function act(step:Step) {
         </div>
         <div class="rule"></div>
         <template v-if="tab==='site'">
-          <template v-if="away">
-            <p class="mono">Rain ticks against the high windows. A blue case sits at the end of the records desk.</p>
-            <h2 tabindex="-1" class="speaker">Imani Bell <span>Archive custodian</span></h2>
-            <SignalStrip :incoming="firstVisit" kind="room" speaker="Imani Bell" :phrases="[{text:'Three boxes survived. This ledger came up from Quarry. The duty register is on a data cartridge. All I get out of the reader is a buzz.',clip:'boxes'}]" />
-            <div class="actions">
-              <button @click="act('ledger')">Inspect repair ledger</button>
-              <button v-if="!echo.kit" class="primary" @click="act('kit')">Recover receiver kit</button>
-            </div>
-            <p v-if="echo.kit">Use the packet bench to read the duty register. The satellite trainer holds an old practice pass. You can take both back to Northlight.</p>
-          </template>
+          <ArchiveDesk v-if="away" ref="desk" :region="region" :account="account" :first="firstVisit"
+            @act="act" @bench="select('packet')" />
           <template v-else>
             <h2 tabindex="-1" class="speaker">Ev Calder <span>Northlight</span></h2>
             <p v-if="echo.completedAt">“We were still answering Quarry three days in. I couldn't see that whole week until you put the records side by side. Can you check the noise on the dock?”</p>
@@ -135,7 +139,7 @@ async function act(step:Step) {
           </div>
           <p role="status" class="feedback">{{ notice }}</p>
         </template>
-        <InvestigationJournal v-else-if="tab==='notes'" :echo="echo" :notice="notice" editable @act="act" />
+        <InvestigationJournal v-else-if="tab==='notes'" :echo="echo" :account="account" :region="region" :notice="notice" editable @act="act" />
         <EchoBench v-else :echo="echo" :satellite="tab==='pass'" :notice="notice" @act="act" />
         <div class="row">
           <p v-if="!echo.completedAt && readyToReturn(echo)" class="live">{{ away ? 'Ready to return' : 'Ready to file' }} · Chronology supported.</p>
@@ -161,6 +165,8 @@ async function act(step:Step) {
 </template>
 
 <style scoped>
+.tabs { position:absolute; left:78%; top:59%; display:flex; gap:2px; pointer-events:none; transform:rotate(-5deg) }
+.tabs i { background:#e3ce99; border-top:4px solid #ce7634; color:#352313; font:600 clamp(8px,1.1vw,15px) var(--mono); padding:2px 4px 6px; box-shadow:2px 3px 4px #0008 }
 .field { align-items:start }
 .instrument { grid-template-columns:minmax(0,1fr) }
 h1 { margin:0; scroll-margin-top:24px }

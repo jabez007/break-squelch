@@ -224,7 +224,7 @@ async function restore(next = newGame()) {
   <div v-if="trail" :key="trail" class="trail mono" aria-hidden="true" @animationend="trail=''">{{ trail }}</div>
   <Broadcast v-if="cue" :cue="cue" :audio="audio" @done="cue=undefined" />
   <p v-if="warning" role="alert" class="wrap feedback">{{ warning }}</p>
-  <RegionalPanel v-if="game.region" :key="restored" ref="stationPanel" v-slot="{room:atScene}" :region="game.region" @change="regional" @open="open" @checkpoint="open('Technician checkpoint')">
+  <RegionalPanel v-if="game.region" :key="restored" ref="stationPanel" v-slot="{room:atScene}" :account="account" :region="game.region" @change="regional" @open="open" @checkpoint="open('Technician checkpoint')">
     <section class="mission first-call">
       <div class="eyebrow">{{ localTime(game.minute) }}</div>
       <h2>First Contact</h2>
@@ -399,7 +399,7 @@ async function restore(next = newGame()) {
         </p>
       </template>
       <template v-if="game.region">
-        <InvestigationJournal v-if="game.region.echo" :echo="game.region.echo" />
+        <InvestigationJournal v-if="game.region.echo" :echo="game.region.echo" :account="account" :region="game.region" />
         <TrafficLog v-if="game.region.completedAt" :region="game.region" />
         <h3>Regional practice record</h3>
         <p v-if="!regionalPractice(game.region).length">No regional observations yet.</p>

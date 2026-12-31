@@ -8,6 +8,7 @@ import Toolkit from './toolkit/Toolkit.vue'
 import { signed, openShop } from './toolkit/book.ts'
 import WatchPanel from './WatchPanel.vue'
 import { standWatch } from './watch.ts'
+import type { Entry } from './story.ts'
 import EchoPanel from './EchoPanel.vue'
 import { exchangeTime } from './echoRecord.ts'
 import { journey, type Step } from './echoes.ts'
@@ -29,7 +30,7 @@ import { town } from './settlementRecord.ts'
 import { settle, type Destination } from './neighbors.ts'
 import RegionalRadio from './RegionalRadio.vue'
 
-const props = defineProps<{ region:Region }>()
+const props = defineProps<{ region:Region,account?:Entry }>()
 const emit = defineEmits<{ change:[next:Region], open:[title:string], checkpoint:[] }>()
 const board = ref<InstanceType<typeof WorkBoard>>()
 const schedule = computed(() => appointment(props.region))
@@ -220,7 +221,7 @@ async function act(action:Operation) {
   </main>
   <Toolkit v-else-if="region.toolkit?.active" :region="region" @change="shopChange" @checkpoint="emit('checkpoint')" />
   <WatchPanel v-else-if="region.watch?.open" :region="region" @change="watchChange" @checkpoint="emit('checkpoint')" />
-  <EchoPanel :briefing="firstBriefing" v-else-if="region.echo && region.echo.view !== 'closed'" :echo="region.echo" :minute="region.minute" @act="investigate" />
+  <EchoPanel :region="region" :account="account" :briefing="firstBriefing" v-else-if="region.echo && region.echo.view !== 'closed'" :echo="region.echo" :minute="region.minute" @act="investigate" />
   <main v-else class="wrap regional" :class="[{exploring:room},region.site,dayPart(region.minute)]">
     <article>
       <WorldScene v-if="room" :key="region.site" :place="home ? 'Northlight' : 'Ridge'" :minute="region.minute"

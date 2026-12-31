@@ -5,7 +5,7 @@ import { journey, type Step } from '../src/echoes.ts'
 import { decode, encode } from '../src/save.ts'
 import { settle, type VisitAction } from '../src/neighbors.ts'
 import type { Region } from '../src/region.ts'
-import { relationship } from '../src/investigation.ts'
+import { bulletin, relationship, timeline } from '../src/investigation.ts'
 import { seedComparison, leads } from '../src/remember.ts'
 
 const run = (r:Region,...steps:Step[]) => steps.reduce(journey,r)
@@ -68,4 +68,19 @@ test('Ev can wait. Discussion requires a visit and the actual log, and cannot cr
   assert.deepEqual((await restore(ready)).echo,e)
   await assert.rejects(restore({...ready,echo:{...e,book:{...e.book,plan:{...e.book.plan!,site:'Ridge'}}}}))
   await assert.rejects(restore({...ready,echo:{...e,conclusions:e.conclusions.map(c=>({...c,text:'Unsupported'}))}}))
+})
+
+test('no bulletin before recovery, no inferred words, dates or independent carbon',async ()=>{
+  const r = run(start(),'open',...field,'copy')
+  const before = r.echo!.records
+  assert.equal(timeline(before).filter(row=>row[0].includes('D−1')).length,1)
+  assert.doesNotMatch(JSON.stringify(timeline(before)),/restoration|Month 2/)
+  const filed = run(r,'file')
+  const records = filed.echo!.records
+  const fragment = records.find(a=>a.id==='clue.e08')!
+  assert.equal(bulletin.map(p=>p.text).join(' '),'[…] bulletin forty-seven. Regional restoration not confirmed. Local operators: preserve your observations. Continue coordination […]')
+  assert.equal(fragment.text,bulletin.map(p=>p.text).join(' '))
+  assert.ok(timeline(records).some(row=>row[0]==='D+11 to D+24'))
+  fragment.text = 'An unverified replacement'
+  await assert.rejects(restore(filed))
 })

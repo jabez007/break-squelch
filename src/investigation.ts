@@ -5,6 +5,12 @@ const warning = {
   text:'D−1 · Severe space weather warning received. D0 · Long Storm. Dispatch lost power across three districts as the storm struck. Northlight line down.',
   limit:'District reports share one register. The desk clock stopped during the outage.',
 }
+export const bulletin = [
+  {text:'[…] bulletin forty-seven.',clip:'imani-number'},
+  {text:'Regional restoration not confirmed.',clip:'imani-unconfirmed'},
+  {text:'Local operators: preserve your observations.',clip:'imani-preserve'},
+  {text:'Continue coordination […]',clip:'imani-coordinate'},
+]
 const records = {
   'clue.e06':{
     origin:'Quarry workshop',source:'E06 · Repair ledger on loan',
@@ -15,7 +21,7 @@ const records = {
   'copy.e07':{...warning,source:'Carbon copy · Duty desk packet'},
   'clue.e08':{
     origin:'Continuity dispatch',source:'E08 · Bulletin 47 fragment',
-    text:'[…] bulletin forty-seven. Regional restoration not confirmed. Local operators: preserve your observations. Continue coordination […]',
+    text:bulletin.map(p=>p.text).join(' '),
     limit:'Receive-only non-amateur traffic. Filed with D+11 to D+24 dispatches. Exact date and sender unverified.',
   },
   'clue.e09':{
@@ -37,7 +43,11 @@ export const recordId = z.enum(Object.keys(records) as RecordId[])
 const line = z.string().min(1).max(360)
 export const archiveEntry = z.strictObject({
   id:recordId,minute:z.int().nonnegative(),origin:line,source:line,text:line,limit:line,
-}).refine(item => item.origin === records[item.id].origin)
+}).refine(item => {
+  const original = records[item.id]
+  return item.origin===original.origin && item.source===original.source && item.limit===original.limit &&
+    (item.id!=='clue.e08' || item.text===original.text)
+})
 export type Artifact = z.infer<typeof archiveEntry>
 export const conclusion = z.strictObject({
   claim:z.enum(['storm','recovery']),minute:z.int().nonnegative(),text:line,links:z.tuple([recordId,recordId]),
@@ -78,4 +88,34 @@ export function compare(claim:Claim,a:Artifact,b:Artifact) {
 export function validConclusion(records:Artifact[],item:Conclusion) {
   const [a,b] = item.links.map(id => records.find(r => r.id === id && r.minute <= item.minute))
   return item.text === claims[item.claim] && !!a && !!b && !compare(item.claim,a,b)
+}
+
+export const provenance:Record<RecordId,string> = {
+  'clue.e06':'Quarry workshop · loaned ledger · original entries, writer unknown',
+  'clue.e07':'Bellweather duty register · packet recovered at the receiver',
+  'copy.e07':'Carbon marked “Bellweather duty register” · duplicate of E07',
+  'clue.e08':'Continuity dispatch · partial archival slip · sender unverified',
+  'clue.e09':'Northlight · Ev’s personal log · read with permission',
+}
+
+export const comparisons = {
+  same:'One record on both sides. Pick a second document.',
+  copy:'The carbon carries the duty register’s source mark. Two sheets, one observation.',
+  independent:'Distinct accounts. Compare what each actually observed before attaching a finding.',
+  'shared-call':'Two ends of one D+3 exchange. The workshop can’t tell us what happened at Ev’s relay afterward.',
+  unknown:'No shared identifier or confirmed connection. Similar words or nearby dates alone cannot settle this.',
+}
+
+// Use broad overlapping intervals. A filing range isn't a date of transmission.
+export function timeline(items:Artifact[]) {
+  const has = (id:RecordId)=>items.some(r=>r.id===id)
+  const rows = []
+  if (has('clue.e07') || has('copy.e07')) rows.push(['D−1 to D0','Duty register · Warning, then the loss of power across three districts.'])
+  if (has('clue.e09')) rows.push(['D0','Ev · Storm warning and lights out. Exact hour unknown.'])
+  if (has('clue.e06')) rows.push(['D+3','Quarry · Battery set working, two mains sets still dead. Reports exchanged with Northlight.'])
+  if (has('clue.e09')) rows.push(['D+3','Ev · Answered Quarry on the portable.'])
+  if (has('clue.e08')) rows.push(['D+11 to D+24','Dispatch folder · Restoration unconfirmed. Only a filing range.'])
+  if (has('clue.e06')) rows.push(['D+14','Quarry · Another request for spares.'])
+  if (has('clue.e09')) rows.push(['Month 2','Ev · Paused Northlight’s relay to conserve the battery.'])
+  return rows
 }
