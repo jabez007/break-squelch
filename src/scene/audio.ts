@@ -1,4 +1,4 @@
-import { onUnmounted, reactive, ref, watch, type Ref } from 'vue'
+import { onUnmounted, reactive, ref, watch, type InjectionKey, type Ref } from 'vue'
 import type { Place } from './places.ts'
 
 const key = 'break-squelch.sound'
@@ -16,6 +16,8 @@ function preferences() {
     return mix
   } catch { /* Storage can be blocked. Keep the session playable. */ }
 }
+
+interface PlaybackOptions { effect?:string, offset?:number }
 
 function mixer() {
   const ctx = new AudioContext()
@@ -78,20 +80,34 @@ function mixer() {
     source.connect(envelope).connect(buses[radio ? 'Radio' : 'Interface'])
     source.start(0,0,radio ? .32 : .05)
   }
-  async function speak(url:string,local:boolean,signal:AbortSignal) {
+  async function decode(url:string,signal:AbortSignal) {
     const response = await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(4000)])})
     if (!response.ok) throw Error('Voice unavailable')
-    const data = await ctx.decodeAudioData(await response.arrayBuffer())
-    if (signal.aborted || ctx.state !== 'running') return
+    return ctx.decodeAudioData(await response.arrayBuffer())
+  }
+  function start(data:AudioBuffer,target:AudioNode,signal:AbortSignal,at:number,offset:number) {
     const source = ctx.createBufferSource()
     source.buffer = data
-    source.connect(local ? buses.Voice : speaker)
-    source.start()
+    source.connect(target)
+    source.start(at,offset)
     signal.addEventListener('abort',() => source.stop(),{once:true})
-    return data.duration
+  }
+  async function speak(url:string,local:boolean,signal:AbortSignal,{effect,offset=0}:PlaybackOptions={}) {
+    // The voice already omits lost words, even if the radio track is muted or unavailable.
+    const [voice,radio] = await Promise.all([
+      decode(url,signal), effect ? decode(effect,signal).catch(() => undefined) : undefined,
+    ])
+    if (signal.aborted || ctx.state !== 'running') return
+    const at = ctx.currentTime
+    start(voice,local ? buses.Voice : speaker,signal,at,offset)
+    if (radio) start(radio,buses.Radio,signal,at,offset)
+    return {duration:voice.duration,position:() => offset + (ctx.currentTime-at)}
   }
   return {ctx, apply, click, speak, level}
 }
+
+export const mixerKey:InjectionKey<Mixer> = Symbol('station audio')
+export const clips = import.meta.glob<string>('./voice/*.mp3',{ eager:true, import:'default' })
 
 export function useAudio(place:Ref<Place>) {
   const saved = preferences()
@@ -101,6 +117,16 @@ export function useAudio(place:Ref<Place>) {
   const receiverNoise = ref(0)
   // Zero silences the receiver for local speech. Undefined hands it back to the dial.
   const playbackNoise = ref<number>()
+  let playing:AbortController|undefined
+  function beginPlayback() {
+    playing?.abort()
+    const session = playing = new AbortController()
+    session.signal.addEventListener('abort',() => {
+      playbackNoise.value = undefined
+      playing = undefined
+    },{once:true})
+    return session
+  }
   let output:ReturnType<typeof mixer> | undefined
   function sync() { output?.apply(mix,place.value,playbackNoise.value ?? receiverNoise.value) }
   function activate() {
@@ -137,11 +163,12 @@ export function useAudio(place:Ref<Place>) {
   onUnmounted(() => {
     document.removeEventListener('click',gesture,true)
     document.removeEventListener('visibilitychange',visibility)
+    playing?.abort()
     void output?.ctx.close()
   })
-  return { mix, choosing, choose, unavailable, receiverNoise, playbackNoise,
+  return { beginPlayback, stopPlayback:() => playing?.abort(), mix, choosing, choose, unavailable, receiverNoise, playbackNoise,
     level:() => output?.level() ?? 0,
-    speak:(url:string,local:boolean,signal:AbortSignal) => output?.speak(url,local,signal),
+    speak:(url:string,local:boolean,signal:AbortSignal,options?:PlaybackOptions) => output?.speak(url,local,signal,options),
   }
 }
 export type Mixer = ReturnType<typeof useAudio>

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import SignalStrip from './scene/SignalStrip.vue'
+import { computed, ref, watch } from 'vue'
 import { Radio, Satellite } from '@lucide/vue'
 import type { Step } from './echoes.ts'
 import type { Echo } from './echoRecord.ts'
@@ -13,11 +14,18 @@ const rig = computed(() => props.echo.receiver)
 const reading = computed(() => meter(rig.value))
 const sample = computed(() => pass(props.echo.index))
 const arc = Array.from({length:endOfPass+1},(_,i) => [20 + i*45,98 - pass(i).elevation*1.36])
+const register = computed(() => props.echo.records.find(r => r.id === 'clue.e07'))
 const fragment = computed(() => props.echo.records.find(r => r.id === 'clue.e08'))
+const reception = ref<'decode'|'listen'>()
+watch(() => props.satellite,() => { reception.value = undefined })
+function operate(step:Step) {
+  reception.value = step === 'decode' || step === 'listen' ? step : undefined
+  emit('act',step)
+}
 const restart = ref<HTMLButtonElement>()
 function advance() {
   if (props.echo.index === endOfPass - 1) restart.value?.focus()
-  emit('act','next')
+  operate('next')
 }
 function value(event:Event) {
   return Number((event.target as HTMLSelectElement).value)
@@ -43,15 +51,15 @@ function value(event:Event) {
     </section>
     <p>The beacon transmits at {{ mhz(center) }} MHz. Doppler shifts the received frequency higher on approach and lower on departure. Tune within 2 kHz before the satellite sets.</p>
     <label>Downlink tuning
-      <select :value="echo.khz" @change="emit('act',{khz:value($event)})">
+      <select :value="echo.khz" @change="operate({khz:value($event)})">
         <option v-for="delta in [10,5,0,-5,-10]" :key="delta" :value="center+delta">{{ mhz(center+delta) }} MHz · {{ delta }} kHz</option>
       </select>
     </label>
     <div class="actions">
-      <button class="primary" @click="emit('act','listen')">Copy beacon</button>
+      <button class="primary" @click="operate('listen')">Copy beacon</button>
       <button :disabled="echo.index === endOfPass" @click="advance">Advance one minute</button>
-      <button ref="restart" @click="emit('act','reset')">Restart pass</button>
-      <button v-if="sample.speed" @click="emit('act',{help:sample.speed < 0 ? 'approach' : 'depart'})">Tuning hint</button>
+      <button ref="restart" @click="operate('reset')">Restart pass</button>
+      <button v-if="sample.speed" @click="operate({help:sample.speed < 0 ? 'approach' : 'depart'})">Tuning hint</button>
     </div>
   </template>
   <template v-else>
@@ -64,27 +72,33 @@ function value(event:Event) {
       <p>Signal to noise · {{ reading.snr }} dB · Frame target 12 dB</p>
     </section>
     <div class="actions">
-      <button :aria-pressed="rig.battery" @click="emit('act','battery')">Battery power</button>
-      <button :aria-pressed="rig.remote" @click="emit('act','remote')">Move pickup away</button>
-      <button :aria-pressed="rig.attenuator" @click="emit('act','attenuator')">20 dB attenuator</button>
-      <button @click="emit('act','measure')">Measure levels</button>
+      <button :aria-pressed="rig.battery" @click="operate('battery')">Battery power</button>
+      <button :aria-pressed="rig.remote" @click="operate('remote')">Move pickup away</button>
+      <button :aria-pressed="rig.attenuator" @click="operate('attenuator')">20 dB attenuator</button>
+      <button @click="operate('measure')">Measure levels</button>
     </div>
     <p class="mono">{{ rig.battery ? 'Converter off' : 'Converter on' }} · Pickup {{ rig.remote ? 'remote' : 'at bench' }} · Baseline {{ echo.baseline === undefined ? 'pending' : echo.baseline + ' dBm' }}</p>
     <p>Recording sleeve · Duty desk / 1200 baud. This shielded bench simulates packet reception. A one-byte check rejects damaged data. It cannot fill in missing words.</p>
     <label>Data rate
-      <select :value="rig.baud" @change="emit('act',{baud:value($event) === 300 ? 300 : 1200})">
+      <select :value="rig.baud" @change="operate({baud:value($event) === 300 ? 300 : 1200})">
         <option value="300">300 baud</option><option value="1200">1200 baud</option>
       </select>
     </label>
     <div class="actions">
-      <button class="primary" @click="emit('act','decode')">Decode packet</button>
-      <button @click="emit('act',{help:'interference'})">Noise hint</button>
-      <button @click="emit('act',{help:'packet'})">Packet hint</button>
+      <button class="primary" @click="operate('decode')">Decode packet</button>
+      <button @click="operate({help:'interference'})">Noise hint</button>
+      <button @click="operate({help:'packet'})">Packet hint</button>
     </div>
   </template>
-  <p id="field-result" tabindex="-1" role="status" class="feedback">{{ notice }}</p>
+  <div id="field-result" tabindex="-1" role="status" class="feedback">
+    <SignalStrip v-if="notice && reception==='listen' && satellite" kind="archive" speaker="Training 6 · downlink"
+      :phrases="[{text:notice}]" />
+    <SignalStrip v-else-if="notice && reception==='decode' && !satellite" kind="archive" speaker="Duty desk · frame check"
+      :phrases="[{text:notice}]" />
+    <template v-else>{{ notice }}</template>
+  </div>
   <template v-if="!satellite && echo.skills.packet.success">
-    <p class="live">{{ echo.records.find(r => r.id === 'clue.e07')?.text }}</p>
+    <SignalStrip v-if="register" kind="archive" speaker="Duty desk · decoded packet" :phrases="[{text:register.text}]" />
     <template v-if="echo.view === 'archive'">
       <h3>Bulletin 47 fragment · Receive only</h3>
       <p>Imani Bell · “The register points to this dispatch folder. The top of the first sheet is gone.”</p>
@@ -92,10 +106,10 @@ function value(event:Event) {
       <p>Non-amateur emergency information · Folder dated D+11 to D+24</p>
       <div class="actions">
         <template v-if="!fragment">
-          <button @click="emit('act','file')">File as archive</button>
-          <button @click="emit('act','live')">Log as live contact</button>
+          <button @click="operate('file')">File as archive</button>
+          <button @click="operate('live')">Log as live contact</button>
         </template>
-        <button @click="emit('act','copy')">Inspect carbon copy of duty register</button>
+        <button @click="operate('copy')">Inspect carbon copy of duty register</button>
       </div>
     </template>
     <p v-else-if="!fragment">The register points to a dispatch folder at Bellweather. Take the packet bench there to inspect it.</p>

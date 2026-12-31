@@ -114,7 +114,7 @@ const region = z.strictObject({
   toolkit:toolkitRecord.optional(),
 }).refine(validRegion).refine(validEcho).refine(validWatch).refine(validToolkit).refine(r => !r.heardAt || r.heardAt <= r.minute)
   .refine(r => !r.traffic || (!!r.completedAt && requestIds.every(id =>
-    validTicket(id,r.traffic![id],r.completedAt!,r.minute))))
+    id === 'gate' && !r.traffic!.gate || validTicket(id,r.traffic![id]!,r.completedAt!,r.minute))))
 
 const schema = firstContact.safeExtend({region:region.optional(),exam:examRecord.optional(),plans:planning.optional()})
   .refine(g => !g.region || (g.step === 7 && g.region.minute >= g.minute))

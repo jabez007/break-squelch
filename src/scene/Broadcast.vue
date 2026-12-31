@@ -1,9 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref } from 'vue'
-import { recordings, type Cue } from './cues.ts'
-import type { Mixer } from './audio.ts'
-
-const clips = import.meta.glob<string>('./voice/*.mp3',{ eager:true, import:'default' })
+import { recordings, waitForCue, type Cue } from './cues.ts'
+import { clips, type Mixer } from './audio.ts'
 const props = defineProps<{ cue:Cue, audio:Mixer }>()
 const emit = defineEmits<{ done:[] }>()
 const dialog = ref<HTMLDialogElement>()
@@ -13,22 +11,9 @@ const missing = ref(false)
 const stop = new AbortController()
 const level = ref(0)
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)')
-let frame:number
-// Captions still run when muted or offline with a damaged clip. Hidden tabs pause both clocks.
-function wait(seconds:number) {
-  return new Promise<void>(resolve => {
-    let last = performance.now()
-    function tick(now:number) {
-      if (stop.signal.aborted) return
-      if (!document.hidden) seconds -= (now-last)/1000
-      if (!reduced.matches) level.value = Math.round(props.audio.level()*11)
-      last = now
-      if (seconds <= 0) resolve()
-      else frame = requestAnimationFrame(tick)
-    }
-    const reset = () => { last = performance.now() }
-    document.addEventListener('visibilitychange',reset,{signal:stop.signal})
-    frame = requestAnimationFrame(tick)
+function wait(seconds:number,position?:()=>number) {
+  return waitForCue(seconds,stop.signal,position,() => {
+    if (!reduced.matches) level.value = Math.round(props.audio.level()*11)
   })
 }
 async function play() {
@@ -42,18 +27,19 @@ async function play() {
       props.audio.playbackNoise.value = local ? 0 : .13
       caption.value = local ? '…' : '[Static]'
       await wait(.35)
+      if (stop.signal.aborted) return
     }
-    let length
+    let playback
     try {
-      length = await props.audio.speak(clips['./voice/'+key+'.mp3'],local,stop.signal)
+      playback = await props.audio.speak(clips['./voice/'+key+'.mp3'],local,stop.signal)
     } catch { missing.value = true }
     if (stop.signal.aborted) return
     props.audio.playbackNoise.value = local ? 0 : .022
     caption.value = text
-    await wait(length ?? duration)
+    await wait(playback?.duration ?? duration,playback?.position)
   }
   await wait(.65)
-  finish()
+  if (!stop.signal.aborted) finish()
 }
 function finish() {
   dialog.value?.close()
@@ -62,7 +48,6 @@ function finish() {
 onMounted(play)
 onUnmounted(() => {
   stop.abort()
-  cancelAnimationFrame(frame)
   props.audio.playbackNoise.value = undefined
 })
 </script>

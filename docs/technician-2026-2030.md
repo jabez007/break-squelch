@@ -376,3 +376,16 @@ Have an instructor review those cases and a qualified safety reviewer check the 
 The [exam builder](../src/technician/exam.ts) uses the syllabus allocation of 6, 3, 3, 2, 4, 4, 4, 4, 2 and 3 questions in T1 through T9 then T0 order. Each form takes one item per group. [47 CFR §97.503](https://www.law.cornell.edu/cfr/text/47/97.503) sets 26 correct out of 35. Forms cycle each group before repeating. The scored result and selected answers stay separate from operating records. Use the current pool for its stated dates only.
 
 Check real operations against [FCC Part 97](https://www.ecfr.gov/current/title-47/chapter-I/subchapter-D/part-97), including [beacons](https://www.law.cornell.edu/cfr/text/47/97.3), [third-party traffic](https://www.law.cornell.edu/cfr/text/47/97.115), [operator duties](https://www.law.cornell.edu/cfr/text/47/97.105), [identification](https://www.law.cornell.edu/cfr/text/47/97.119), [bands](https://www.law.cornell.edu/cfr/text/47/97.301), [emissions](https://www.law.cornell.edu/cfr/text/47/97.305), [power limits](https://www.law.cornell.edu/cfr/text/47/97.313) and [RF exposure](https://www.law.cornell.edu/cfr/text/47/97.13). The [ARRL exposure guidance](https://www.arrl.org/rf-exposure) illustrates variables omitted from the fictional site card. Consult current codes and qualified help for actual installations.
+
+## Alpha 2 operating evidence
+
+These encounters add practice to the existing clauses. The baseline column still describes Standing Watch before the Toolkit. The specialist review status remains open.
+
+| Clause | Activity | What the player demonstrates |
+| --- | --- | --- |
+| T2C03 · `tech.public-service` | [The First Useful Message](../src/trafficContent.ts) | Recover a phonetic identifier and read it back. The sender accepts the equivalent single letter. |
+| T2A and T2B · `tech.calling`, `tech.vhf-operation` | [Landing watch and seed exchange](../src/traffic.ts) | Find a viable return path, use simplex where required and relay the checked copy. |
+| T2C · `tech.public-service` | [Traffic desk](../src/trafficPractice.ts) and [directed net](../src/watch.ts) | Resolve a gap before a readback. The second watch drill tests whether net control catches and corrects a conflicting location. |
+| T7B and T8D · interference and packet reception | [Bellweather](../src/EchoBench.vue) | Check the frame and reduce interference. Playing the recovered text adds no evidence. |
+
+[Reception rules](alpha-2.md) distinguish a saved replay, a new call, a guided reveal and feedback. The first independent correction in the changed drill can count as transfer. The optional exam remains separate.

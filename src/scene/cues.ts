@@ -20,3 +20,23 @@ export function cueAfter(g:Readonly<Game>, command:Command):Cue | undefined {
   if (command === 'log' && g.step === 5) return 'home'
   if (command === 'report' && g.step === 7) return 'contact'
 }
+
+// A device can start late or suspend while animation frames keep arriving.
+// Muted and text-only playback use visible time because there is no audio clock.
+export function waitForCue(end:number,signal:AbortSignal,position?:()=>number,onFrame?:()=>void) {
+  return new Promise<void>(resolve => {
+    let elapsed = 0
+    let last = performance.now()
+    const reset = () => { last = performance.now() }
+    function tick(now:number) {
+      if (!document.hidden) elapsed += (now-last)/1000
+      last = now
+      onFrame?.()
+      if ((position?.() ?? elapsed) < end) frame = requestAnimationFrame(tick)
+      else resolve()
+    }
+    document.addEventListener('visibilitychange',reset,{signal})
+    let frame = requestAnimationFrame(tick)
+    signal.addEventListener('abort',() => { cancelAnimationFrame(frame); resolve() },{once:true})
+  })
+}

@@ -1,8 +1,11 @@
+import { wording } from './reception.ts'
 import { stationOf } from './trafficContent.ts'
 
+export const netInvitation = 'Nia at net control. Exercise net open. Stations with traffic, check in.'
+export const drillReadback = 'KEEP NORTH RAMP CLEAR'
 export const assignments = {
-  watch:{load:24,limit:20,fault:'feeder',priority:'HOLD CARTS AT NORTH LANDING',routine:'TWO LAMPS READY'},
-  drill:{load:36,limit:10,fault:'antenna',priority:'KEEP SOUTH RAMP CLEAR',routine:'THREE CRATES READY'},
+  watch:{load:24,limit:20,fault:'feeder',priority:wording('watch'),routine:'TWO LAMPS READY'},
+  drill:{load:36,limit:10,fault:'antenna',priority:wording('drill'),routine:'THREE CRATES READY'},
 } as const
 export type Scenario = keyof typeof assignments
 
@@ -31,7 +34,7 @@ export const hints:Record<Duty,string> = {
   power:'Isolate the damaged pack. Divide DC watts by 12 for the required amperes. Use the specified fuse, clear site and a short duty cycle.',
   match:'A good load directly on the bridge tests the source. Put it at the far end too. If the mismatch remains, suspect the feeder. If it clears, suspect the antenna.',
   check:'Try the Riverbend memory, FM, simplex, low squelch and a mast vertical at 5 W. Wait for Riverbend, listen and yield to any traffic. Identify as Northlight.',
-  copy:'Copy only the priority text in the transcript, in order. Leave out station names.',
+  copy:'Mark doubtful words. Ask Nia for a repeat on a clear two-way channel. Check the action and location.',
   receipt:'Read the checked copy back to Riverbend while Nia is on watch.',
   open:'Book Millcross. Use its memory, FM and simplex. Identify and open your net.',
   hold:'Rowan has routine traffic. Ask Millcross to wait while you handle the priority message.',

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import SignalStrip from './scene/SignalStrip.vue'
 import { computed, nextTick, ref, watchEffect } from 'vue'
 import { Check, MapPin, Truck, Archive, Radio, Satellite, NotebookPen } from '@lucide/vue'
 import { newCheck } from './homeCheck.ts'
@@ -11,7 +12,7 @@ import WorldScene from './scene/WorldScene.vue'
 import type { Target } from './scene/places.ts'
 import EchoBench from './EchoBench.vue'
 
-const props = defineProps<{echo:Echo,minute:number}>()
+const props = defineProps<{echo:Echo,minute:number,briefing:boolean}>()
 const emit = defineEmits<{act:[step:Step]}>()
 const away = computed(() => props.echo.view === 'archive')
 const canCheck = computed(() => !!props.echo.completedAt && !away.value)
@@ -27,6 +28,7 @@ const goals = computed(() => [
   {title:'Support two conclusions',done:props.echo.conclusions.length === 2},
 ])
 const heading = ref<HTMLElement>()
+const firstVisit = ref(false)
 const concealed = computed<Target[]>(() => {
   if (away.value) return props.echo.kit ? ['kit'] : ['packet','pass']
   return props.echo.kit ? ['storage','manual','map'] : ['storage','manual','map','radio','bench']
@@ -54,12 +56,14 @@ watchEffect(() => {
 })
 
 async function act(step:Step) {
+  firstVisit.value = step==='visit' && !props.echo.visited
   const before = document.activeElement
   showNotice.value = true
   if (step === 'visit') tab.value = 'site'
   emit('act',step)
   await nextTick()
   if (step === 'visit') {
+    firstVisit.value = false
     heading.value?.focus()
     heading.value?.scrollIntoView({block:'start'})
   } else if (step === 'ledger' || step === 'log' || step === 'kit') document.getElementById('field-result')?.focus()
@@ -100,7 +104,7 @@ async function act(step:Step) {
           <template v-if="away">
             <p class="mono">Rain ticks against the high windows. A blue case sits at the end of the records desk.</p>
             <h2 tabindex="-1" class="speaker">Imani Bell <span>Archive custodian</span></h2>
-            <p>“Three boxes survived. This ledger came up from Quarry. The duty register is on a data cartridge. All I get out of the reader is a buzz.”</p>
+            <SignalStrip :incoming="firstVisit" kind="room" speaker="Imani Bell" :phrases="[{text:'Three boxes survived. This ledger came up from Quarry. The duty register is on a data cartridge. All I get out of the reader is a buzz.',clip:'boxes'}]" />
             <div class="actions">
               <button @click="act('ledger')">Inspect repair ledger</button>
               <button v-if="!echo.kit" class="primary" @click="act('kit')">Recover receiver kit</button>
@@ -110,7 +114,7 @@ async function act(step:Step) {
           <template v-else>
             <h2 tabindex="-1" class="speaker">Ev Calder <span>Northlight</span></h2>
             <p v-if="echo.completedAt">“We were still answering Quarry three days in. I couldn't see that whole week until you put the records side by side. Can you check the noise on the dock?”</p>
-            <p v-else>“Rowan says Imani Bell kept the dispatch boxes at Bellweather. I have my log from the storm. Maybe we can work out who was still on the air.”</p>
+            <SignalStrip v-else :incoming="briefing" kind="room" speaker="Ev Calder" :phrases="[{text:'Rowan says Imani Bell kept the dispatch boxes at Bellweather. I have my log from the storm. Maybe we can work out who was still on the air.',clip:'archiveLead'}]" />
             <div class="actions">
               <button @click="act('log')">Read Ev’s storm log</button>
               <button class="primary" @click="act('visit')"><Truck /> Ride to Bellweather · 45 min</button>

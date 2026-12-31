@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import { Clock, Headphones, NotebookPen } from '@lucide/vue'
+import Readback from './Readback.vue'
+import SignalStrip from './scene/SignalStrip.vue'
 import RegionalRadio from './RegionalRadio.vue'
 import WatchBench from './WatchBench.vue'
 import { type Action, type Region } from './region.ts'
@@ -9,13 +11,15 @@ import { operators, stations } from './trafficContent.ts'
 import { mhz } from './radio.ts'
 import { supportLabels } from './learning.ts'
 import { standWatch, type WatchAction } from './watch.ts'
-import { assignments, destination, isCall, roster, type Call } from './watchContent.ts'
+import { assignments, netInvitation, destination, isCall, roster, type Call } from './watchContent.ts'
 import { nextDuty } from './watchRecord.ts'
 
 const props = defineProps<{region:Region}>()
 const emit = defineEmits<{change:[next:Region],checkpoint:[]}>()
 const shift = computed(() => props.region.watch!.current)
 const duty = computed(() => nextDuty(shift.value))
+const invitation = computed(() => duty.value==='check' && shift.value.notice==='Riverbend · “'+netInvitation+'”')
+const readback = computed(() => shift.value.events.at(-1)?.readback)
 const job = computed(() => assignments[shift.value.scenario])
 const call = computed(() => {
   const d = duty.value
@@ -24,6 +28,7 @@ const call = computed(() => {
 const control = computed(() => shift.value.events.some(e => e.duty === 'receipt'))
 const heading = ref<HTMLElement>()
 const task = ref<HTMLElement>()
+const incoming = ref(false)
 const signed = computed(() => shift.value.events.every(e => e.support === 'independent'))
 const prompts:Record<Call,string> = {
   check:'Riverbend runs the first round. Wait for Nia to invite check-ins.',
@@ -39,8 +44,13 @@ const prompts:Record<Call,string> = {
 async function act(action:WatchAction) {
   const before = duty.value
   const focused = document.activeElement
-  emit('change',standWatch(props.region,action,Date.now()))
+  const next = standWatch(props.region,action,Date.now())
+  const current = next.watch!.current
+  const clarified = current.rx?.recovery && !shift.value.rx?.recovery
+  incoming.value = nextDuty(current)!==before || action==='listen' || !!clarified
+  emit('change',next)
   await nextTick()
+  incoming.value = false
   if (before !== duty.value || (focused && !focused.isConnected)) (task.value ?? heading.value)?.focus()
 }
 function radio(action:Action) {
@@ -62,15 +72,26 @@ function radio(action:Action) {
         <div class="actions">
           <button @click="act('leave')">Back to station</button>
           <button @click="emit('checkpoint')">Technician checkpoint</button>
-          <button v-if="duty && !call" @click="act('hint')">Task hint</button>
+          <button v-if="duty && !call && duty!=='copy'" @click="act('hint')">Task hint · guided</button>
         </div>
       </div>
       <WatchBench v-if="duty==='power' || duty==='match'" :shift="shift" @act="act" />
-      <RegionalRadio v-else-if="call" :region="region" @act="radio">
+      <RegionalRadio v-else-if="call || duty==='copy'" :region="region" @act="radio">
         <template #net>
           <section class="net">
-            <h2 ref="task" tabindex="-1"><Headphones />{{ operators[roster[call].peer].name }} · {{ destination(call) }}</h2>
-            <p>{{ prompts[call] }}</p>
+            <h2 v-if="call" ref="task" tabindex="-1"><Headphones />{{ operators[roster[call].peer].name }} · {{ destination(call) }}</h2>
+            <h2 v-else ref="task" tabindex="-1">Riverbend to Millcross · Priority</h2>
+            <template v-if="readback">
+              <SignalStrip :incoming="incoming" speaker="Rowan Hale" :phrases="[{text:readback}]" />
+              <p class="mono">Northlight sent · {{ shift.draft }}</p>
+            </template>
+            <p v-else-if="call">{{ prompts[call] }}</p>
+            <SignalStrip :incoming="incoming" v-if="invitation" speaker="Nia Serrano"
+              :phrases="[{text:netInvitation,clip:'net'}]" />
+            <Readback :incoming="incoming" v-if="duty==='copy'" priority speaker="Nia Serrano" :script="shift.scenario" :rx="shift.rx" :draft="shift.draft"
+              @write="act({draft:$event})" @clarify="act('clarify')" @reveal="act('reveal')" @record="act('copy')" />
+            <SignalStrip :incoming="incoming" v-if="call==='open'" speaker="Nia Serrano"
+              :phrases="[{text:'Northlight, copy complete. Thanks for checking that.',clip:'niaAck'}]" />
             <p class="mono">Northlight · {{ localTime(region.minute) }}</p>
             <p v-if="call==='relay' || call==='receipt'" class="mono">{{ shift.draft }}</p>
             <p v-if="call==='routine'" class="mono">{{ job.routine }}</p>
@@ -87,25 +108,21 @@ function radio(action:Action) {
             <div class="actions">
               <button v-if="call==='check' || call==='open'" @click="act({call:'check'})">{{ roster.check.label }}</button>
               <button v-if="call==='check' || call==='open'" @click="act({call:'open'})">{{ roster.open.label }}</button>
-              <template v-else-if="['hold','relay','ack','release'].includes(call)">
+              <template v-else-if="readback">
+                <button @click="act({call:'ack'})">Accept readback</button>
+                <button @click="act('correct')">Correct location and request another readback</button>
+              </template>
+              <template v-else-if="call && ['hold','relay','ack','release'].includes(call)">
                 <button v-for="c in (['release','hold','relay','ack'] as const)" :key="c" @click="act({call:c})">{{ roster[c].label }}</button>
               </template>
-              <button v-else @click="act({call})">{{ roster[call].label }}</button>
+              <button v-else-if="call" @click="act({call})">{{ roster[call].label }}</button>
               <button v-if="control && call!=='close'" @click="act({call:'close'})">{{ roster.close.label }}</button>
-              <button @click="act('hint')">Task hint</button>
+              <button @click="act('hint')">Task hint · guided</button>
             </div>
-            <p class="feedback" role="status">{{ shift.notice }}</p>
+            <p v-if="!invitation && !(duty==='copy' && shift.notice===shift.events.at(-1)?.note)" class="feedback" role="status">{{ shift.notice }}</p>
           </section>
         </template>
       </RegionalRadio>
-      <div v-else-if="duty==='copy'" class="instrument">
-        <h2>Riverbend to Millcross · Priority</h2>
-        <p class="plate mono">{{ job.priority }}</p>
-        <label>Priority copy
-          <input maxlength="80" :value="shift.draft" @input="act({draft:($event.target as HTMLInputElement).value})">
-        </label>
-        <button @click="act('copy')">Record priority</button>
-      </div>
       <div v-else-if="duty==='file'" class="instrument">
         <h2>Sign the operating log</h2>
         <p>Both reports are in the log. Select the time Millcross confirmed the priority copy.</p>
@@ -115,11 +132,13 @@ function radio(action:Action) {
       <div v-else class="instrument">
         <h2 class="live">{{ shift.scenario==='watch' ? 'Watch complete' : 'Drill complete' }}</h2>
         <p v-if="shift.scenario==='watch'">Ev runs a finger down the log. “{{ signed ? 'You took both shifts on your own.' : 'You kept both stations in the loop.' }} I used to stay up for that last receipt. Tonight I can sleep.”</p>
-        <p v-if="shift.scenario==='watch'">She opens the map past its usual fold. “I wonder who keeps watch beyond Ashwater Basin.”</p>
+        <p v-if="shift.scenario==='watch'">She opens the map past its usual fold.</p>
+        <SignalStrip :incoming="incoming" v-if="shift.scenario==='watch'" kind="room" speaker="Ev Calder"
+          :phrases="[{text:'I wonder who keeps watch beyond Ashwater Basin.',clip:'beyond'}]" />
         <p>Repeat with a standby kit now, or come back after a day for a spaced check. There is no deadline.</p>
         <button @click="act('drill')">Start another drill</button>
       </div>
-      <p v-if="!call" class="feedback" role="status">{{ shift.notice }}</p>
+      <p v-if="!call && duty!=='copy'" class="feedback" role="status">{{ shift.notice }}</p>
     </article>
     <aside>
       <section class="status">
@@ -136,6 +155,7 @@ function radio(action:Action) {
         <div v-for="e in shift.events" :key="e.duty" class="entry">
           <span class="mono">{{ localTime(e.minute) }} {{ e.khz ? '· '+mhz(e.khz)+' MHz' : '' }}</span>
           <p>{{ e.note }}</p>
+          <p v-if="e.readback">Rowan read back · {{ e.readback }}</p>
           <span class="live">{{ supportLabels[e.support] }}</span>
         </div>
       </section>

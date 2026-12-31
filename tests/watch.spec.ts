@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test'
+import { afterWatch } from './signed.ts'
+import { standWatch, type WatchAction } from '../src/watch.ts'
 import { afterEchoes, saveFile } from './checkpoints.ts'
 
 test('the field manual guides only the unfinished duty when the watch is paused',async ({page}) => {
@@ -50,6 +52,9 @@ test('Stand watch offline, recover a copy, sign the log and return for a spaced 
   await click('Riverbend 146','Next Riverbend','Listen on channel')
   await expect(page.getByRole('status').filter({hasText:'Busy'})).toBeVisible()
   await click('Yield one minute','Listen on channel','Include Northlight','Check in with net')
+  await expect(page.locator('.signal')).toContainText('HOLD CARTS [unclear]')
+  await expect(page.locator('.watch')).not.toContainText('NORTH LANDING')
+  await click('Request repeat')
   const draft = page.getByLabel('Priority copy')
   await draft.fill('HOLD CARTS')
   await click('Record priority')
@@ -73,9 +78,14 @@ test('Stand watch offline, recover a copy, sign the log and return for a spaced 
   await expect(page.getByText(/Check the priority acknowledgment/)).toBeVisible()
   await click('File · Day 2 · 00:23')
   await expect(page.getByRole('heading',{name:'Watch complete'})).toBeVisible()
+  await expect(page.getByRole('button',{name:'Stop playback'})).toBeVisible()
   await expect(page.getByText('Saved locally')).toBeVisible()
   await page.clock.setFixedTime(new Date(Date.now()+25*3600000))
   await page.reload()
+  await expect(page.getByRole('heading',{name:'Watch complete'})).toBeVisible()
+  await expect(page.getByRole('button',{name:'Stop playback'})).not.toBeAttached({timeout:800})
+  await click('Back to station','Reopen Standing Watch')
+  await expect(page.getByRole('button',{name:'Replay recording'})).toBeVisible({timeout:1000})
   await click('Technician checkpoint')
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText('A spaced drill is available')
@@ -91,4 +101,24 @@ test('Stand watch offline, recover a copy, sign the log and return for a spaced 
   await expect(page.getByRole('heading',{name:'Practice supply'})).toBeVisible()
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(390)
   expect(errors).toEqual([])
+})
+
+test('net control checks the ramp before releasing the drill traffic',async ({page}) => {
+  const g = afterWatch()
+  const actions:WatchAction[] = ['start','drill',{plan:{isolated:true,clear:true,access:true,fuse:true,minutes:1,amps:3}},
+    'checkPower',{measure:'installed'},{measure:'near'},{predict:'lower'},{measure:'far'},{repair:'antenna'},{measure:'installed'},
+    {book:'Riverbend'},'yield','listen',{identify:true},{call:'check'},'clarify',{draft:'KEEP SOUTH RAMP CLEAR'},'copy',{call:'receipt'},
+    {tune:{khz:146520}},{book:'Millcross'},'listen',{identify:true},{call:'open'},{call:'hold'},{call:'relay'}]
+  const region = actions.reduce((r,a)=>standWatch(r,a,2),g.region)
+  await page.goto('./')
+  await page.getByRole('button',{name:'Settings'}).click()
+  await page.locator('input[type=file]').setInputFiles(await saveFile({...g,region}))
+  await page.getByRole('button',{name:'Replace progress'}).click()
+  await expect(page.locator('.signal')).toContainText('NORTH RAMP')
+  await page.getByRole('button',{name:'Accept readback'}).click()
+  await expect(page.locator('.feedback').first()).toContainText('Compare the ramp')
+  await page.getByRole('button',{name:'Correct location'}).click()
+  await expect(page.locator('.entry').last()).toContainText('Corrected the ramp')
+  await expect(page.locator('.entry').last()).toContainText('Feedback-assisted')
+  await expect(page.getByRole('button',{name:'Recognize Millcross'})).toBeVisible()
 })

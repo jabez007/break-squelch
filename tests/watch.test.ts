@@ -18,7 +18,7 @@ const ready:WatchAction[] = ['start',{plan},'checkPower',{measure:'installed'},{
 const nia = {tune:{khz:146550,offset:0}} as const
 const rowan = {tune:{khz:146520,offset:0}} as const
 const id = {identify:true} as const
-const contact:WatchAction[] = [nia,{book:'Riverbend'},'listen','yield','listen',id,{call:'check'}]
+const contact:WatchAction[] = [nia,{book:'Riverbend'},'listen','yield','listen',id,{call:'check'},'clarify']
 
 test('the watch requires the filed chronology, a safe plan and an isolated, retested repair', () => {
   const early = pendingReceipt().region!
@@ -81,9 +81,13 @@ test('both shifts preserve evidence across every save and the drill cannot overw
     const prep:WatchAction[] = practice ? ['drill',{plan:{...plan,amps:3,minutes:1}},'checkPower',
       {measure:'installed'},{measure:'near'},{predict:'lower'},{measure:'far'},{repair:'antenna'},{measure:'installed'}] : ready
     const route:WatchAction[] = [...prep,...contact,{draft:assignments[scenario].priority},'copy',{call:'receipt'},
-      rowan,{book:'Millcross'},'listen',id,{call:'open'},{call:'hold'},{call:'relay'},{call:'ack'},{call:'release'},
+      rowan,{book:'Millcross'},'listen',id,{call:'open'},{call:'hold'},{call:'relay'},practice?'correct':{call:'ack'},{call:'release'},
       nia,{book:'Riverbend'},'yield','listen',{call:'routine'},id,{call:'close'}]
     for (const action of route) {
+      if (action==='correct') {
+        assert.equal(duty(run(r,{call:'ack'})),'ack')
+        assert.equal(duty(run(r,nia,'correct')),'ack')
+      }
       const next = standWatch(r,action,at)
       const raw = await encode({...g,region:next})
       assert.ok(new TextEncoder().encode(raw).length <= maxBytes)
@@ -92,6 +96,7 @@ test('both shifts preserve evidence across every save and the drill cannot overw
     }
     assert.equal(duty(r),'file')
     const ack = r.watch!.current.events.find(e => e.duty === 'ack')!
+    if (practice) assert.match(ack.note,/Corrected.*SOUTH RAMP/)
     assert.equal(duty(run(r,{file:ack.minute-1})),'file')
     r = standWatch(r,{file:ack.minute},at)
     assert.deepEqual(r.watch!.current.events.map(e => e.duty),steps)
@@ -100,6 +105,7 @@ test('both shifts preserve evidence across every save and the drill cannot overw
     const matching = watchPractice(r.watch!).filter(item => item.group === 'T7C')
     assert.equal(matching.at(-1)?.transfer,practice)
     assert.equal(matching.at(-1)?.delayed,practice)
+    if (practice) assert.ok(watchPractice(r.watch!).some(o => o.transfer && o.note.includes('Corrected the ramp')))
     if (practice) {
       const early = structuredClone(r.watch!)
       early.current.beganAt--
@@ -150,4 +156,29 @@ test('correcting a bad copy and hearing a hint are distinct from independent del
   const sent = run(open,{call:'hold'},{call:'relay'},{call:'close'})
   assert.equal(duty(sent),'ack')
   assert.equal(duty(run(sent,'leave','start','listen',{call:'ack'})),'release')
+})
+
+test('the priority log keeps the dropout even when Nia sends a clear repeat',async () => {
+  const g = afterEchoes()
+  const partial = run(g.region,...ready,...contact.slice(0,-1))
+  const entry = partial.watch!.current.events.at(-1)!
+  assert.match(entry.note,/HOLD CARTS \[unclear\]/)
+  const saved = (await decode(await encode({...g,region:partial}))).region!
+  const retuned = run(saved,nia,'clarify')
+  assert.match(retuned.watch!.current.notice,/Listen on this channel/)
+  assert.equal(retuned.watch!.current.missed,false)
+  const recovered = run(retuned,'listen','clarify',{draft:'Hold carts north landing'},'copy')
+  assert.equal(duty(recovered),'receipt')
+  assert.equal(recovered.watch!.current.events.at(-1)?.support,'independent')
+  const wrong = run(saved,rowan,'clarify',{draft:assignments.watch.priority},'copy')
+  assert.equal(duty(wrong),'copy')
+  assert.equal(wrong.watch!.current.rx?.recovery,undefined)
+  const live = run(wrong,nia,'listen','clarify','copy')
+  assert.equal(duty(live),'receipt')
+  assert.deepEqual(live.watch!.current.events.at(-2),entry)
+  assert.equal(live.watch!.current.rx?.recovery?.kind,'repeat')
+  const guided = run(partial,'reveal',{draft:assignments.watch.priority},'copy')
+  assert.equal(guided.watch!.current.events.at(-1)?.support,'guided')
+  delete guided.watch!.current.rx!.recovery
+  await assert.rejects(encode({...g,region:guided}))
 })

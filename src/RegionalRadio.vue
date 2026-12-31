@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, shallowRef, watchEffect } from 'vue'
+import { computed, inject, nextTick, onUnmounted, ref, shallowRef, watchEffect } from 'vue'
+import { mixerKey } from './scene/audio.ts'
+import { places } from './scene/places.ts'
 import { Radio, Clock, Mic, Lightbulb } from '@lucide/vue'
 import { assess, band, channels, initialRig, repeater, nextWatch, type Rig } from './network.ts'
 import { online, type Action, type Region } from './region.ts'
@@ -22,6 +24,11 @@ watchEffect(() => {
   else if (r.last || r.prediction || r.site === 'Ridge' || r.rig.placement !== initialRig.placement ||
       r.rig.antenna !== initialRig.antenna || r.rig.watts !== initialRig.watts) revealed.value = Math.max(revealed.value,1)
 })
+const powerSeen = ref(false)
+watchEffect(() => {
+  if (revealed.value >= 2 || props.region.prediction || rig.value.antenna !== initialRig.antenna
+      || rig.value.placement !== initialRig.placement || rig.value.watts !== initialRig.watts) powerSeen.value = true
+})
 const offset = ref<HTMLSelectElement>()
 const tone = ref<HTMLSelectElement>()
 async function showControls() {
@@ -31,6 +38,14 @@ async function showControls() {
   firstNew.value?.focus()
 }
 const signal = computed(() => assess(rig.value, props.region.site, props.region.minute, online(props.region)))
+const audio = inject(mixerKey)!
+const monitor = ref(false)
+const silent = computed(() => audio.mix.muted || !audio.mix.Radio || audio.unavailable.value)
+watchEffect(() => {
+  const s = signal.value
+  audio.receiverNoise.value = monitor.value && s.level >= rig.value.squelch ? .13 / Math.max(1,s.level) : 0
+})
+onUnmounted(() => { audio.receiverNoise.value = 0 })
 // Traffic receipts also update the last call, sometimes in the same simulated minute.
 const conversation = shallowRef<Region['last']>(null)
 const replies = computed(() => conversation.value === props.region.last ? followUps(props.region) : [])
@@ -51,8 +66,10 @@ function value(event: Event) {
 
 <template>
   <section class="instrument">
-    <div class="row">
+    <div class="row face" :class="{shack:region.site==='Northlight'}" :style="{backgroundImage:'linear-gradient(90deg,#081318ec,var(--fade,#08131833 70%),#081318a6),url('+places[region.site].art+')'}">
       <h2><Radio /> VHF station</h2>
+      <span class="mono">{{ places[region.site].name }}</span>
+      <button :disabled="silent" :aria-pressed="monitor && !silent" @click="monitor=!monitor">Hiss</button>
       <button v-if="!onWatch" @click="emit('act','wait')"><Clock /> Next watch · {{ next }}</button>
     </div>
     <div class="receiver">
@@ -63,6 +80,7 @@ function value(event: Event) {
           <i v-for="n in 9" :key="n" :class="{lit:n <= signal.level}"></i> {{ signal.level }}/9
         </span>
       </div>
+      <div class="mono lamp" :class="{lit:signal.heard}">{{ signal.heard ? '● FM · '+signal.station+' readable' : signal.level ? '◌ Carrier · '+signal.reason : '○ No signal' }}</div>
       <div class="spectrum" aria-hidden="true">
         <i v-for="s in preview" :key="s.khz" :style="{left:scale(s.khz),height: 2 + 3*s.level + 'px'}"></i>
         <b :style="{left:scale(rig.khz)}"></b>
@@ -96,10 +114,9 @@ function value(event: Event) {
     </p>
     <p v-for="reply in replies" :key="reply" class="response">{{ reply }}</p>
     <div v-if="revealed < 3" class="row">
-      <span class="mono">{{ revealed === 0 ? 'Try the direct channel or inspect the rig.' : revealed === 1 ? 'Select Alder output to set an offset.' : 'Set an offset to expose tone controls.' }}</span>
+      <span class="mono">{{ revealed === 0 ? 'Try the direct channel or inspect the rig.' : revealed === 1 ? 'Try the mast or change the antenna to see power settings. Select Alder output for offset.' : 'Set an offset to expose tone controls.' }}</span>
       <button @click="showControls">Show all controls</button>
     </div>
-    <slot />
     <details v-if="revealed">
       <summary>Path estimate · terrain and signal</summary>
       <span class="mono">RX {{ signal.down.dbm.toFixed(1) }} · TX at {{ signal.up.b }} {{ signal.up.dbm.toFixed(1) }} dBm</span>
@@ -114,10 +131,11 @@ function value(event: Event) {
       <label>Placement<select :value="rig.placement" @change="tune({placement:value($event) as Rig['placement']})">
         <option value="low">{{ region.site === 'Ridge' ? 'Field · 2 m' : 'Indoors · 2 m' }}</option><option value="mast">Mast · 12 m</option>
       </select></label>
-      <label>TX power<select :value="rig.watts" @change="tune({watts:Number(value($event)) as Rig['watts']})">
+      <label v-if="powerSeen">TX power<select :value="rig.watts" @change="tune({watts:Number(value($event)) as Rig['watts']})">
         <option value="0.25">0.25 W</option><option value="1">1 W</option><option value="5">5 W</option>
       </select></label>
     </div>
+    <slot />
     <slot name="net" />
     <div v-if="revealed && !onWatch && !region.prediction && region.site === 'Northlight' && rig.placement === 'low' && signal.active && !signal.via && rig.khz === signal.khz" class="experiment">
       <p>Before trying the mast, predict what the receiver will pick up. The meter will record both readings.</p>
@@ -127,12 +145,15 @@ function value(event: Event) {
       </div>
     </div>
     <p v-else-if="!onWatch && region.prediction" id="mast-result" tabindex="-1" class="mono">Mast trial · Predicted {{ region.prediction.choice }} · {{ region.prediction.before.toFixed(1) }} dBm before · {{ region.prediction.after.toFixed(1) }} dBm after</p>
-    <button v-if="revealed && !region.guided && !region.relay" class="quiet" @click="emit('act','guide')"><Lightbulb /> Show repeater hint</button>
+    <button v-if="revealed && !onWatch && !region.guided && !region.relay" class="quiet" @click="emit('act','guide')"><Lightbulb /> Show repeater hint · guided</button>
     <p v-if="!onWatch && region.guided" id="repeater-hint" tabindex="-1" class="feedback">Listen on the output. Subtract the output frequency from the input to find your transmit offset. Send the access tone shown on the plate.</p>
   </section>
 </template>
 
 <style scoped>
+.face { background-size:cover; background-position:50% 49%; padding:16px; border-radius:6px; color:white; text-shadow:0 1px 3px #000 }
+.lamp { color:#bed1d4; margin-top:6px }
+.lamp.lit { color:var(--green) }
 summary { color:var(--green); cursor:pointer; min-height:44px; padding-block:10px }
 .controls:not(.station):has(label:nth-child(2):last-child) { grid-template-columns:repeat(2,minmax(0,1fr)) }
 .receiver { background:#0a171e; color:var(--green); padding:14px 17px; border:1px solid #406365; border-radius:7px }
@@ -157,6 +178,16 @@ label input { height:44px }
 .response span { display:block; color:var(--muted); margin-bottom:4px }
 .explanation { color:#bdcbd3; font-size:16px }
 .actions { margin-top:10px }
+@media(min-width:681px){
+  .face.shack {
+    --fade:#081318 calc(100% - 360px),#08131833 calc(100% - 110px);
+    padding-right:clamp(140px,22%,210px);
+    background-size:100% 100%,auto 210%;
+    background-position:center,right 6%;
+    background-repeat:no-repeat;
+    background-color:#081318;
+  }
+}
 @media(max-width:680px){
   .controls:not(.station),.controls { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .station label:first-child { grid-column:1/-1 }

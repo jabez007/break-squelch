@@ -1,13 +1,14 @@
 import { assess, type Assessment, type Station } from './network.ts'
 import { advance, online, type Action, type Region } from './region.ts'
 import { explain } from './radioReport.ts'
-import { operators, requestIds, requests, stationOf, type RequestId } from './trafficContent.ts'
-import { sameWords, type Ticket, type Traffic, type Message } from './trafficRecord.ts'
+import { capture, clarify, missing, readbackMatches, transcript } from './reception.ts'
+import { scriptFor, operators, requestIds, requests, stationOf, type RequestId } from './trafficContent.ts'
+import { type Ticket, type Traffic, type Message } from './trafficRecord.ts'
 import { supportLevel } from './learning.ts'
 import { nextWindow } from './schedule.ts'
 
 type Task = { request:RequestId } & (
-  { op:'accept'|'receive'|'record'|'send'|'ack'|'hint'|'repeat' } | { op:'write',text:string }
+  { op:'accept'|'receive'|'record'|'send'|'ack'|'hint'|'repeat'|'clarify'|'reveal' } | { op:'write',text:string }
 )
 export type Operation = Action | Task | 'monitor'
 
@@ -21,8 +22,9 @@ function fresh(id:RequestId):Ticket {
   return requests[id].discovery === 'link' ? {...t, found:'station log'} : t
 }
 
-export function board(r:Region):Traffic {
-  return r.traffic ?? {seeds:fresh('seeds'),landing:fresh('landing')}
+export function board(r:Region):Required<Traffic> {
+  const existing = r.traffic ?? {seeds:fresh('seeds'),landing:fresh('landing')}
+  return {...existing,gate:existing.gate ?? fresh('gate')}
 }
 
 export function phase(t:Ticket) {
@@ -36,6 +38,7 @@ export function phase(t:Ticket) {
 }
 
 export function nextRound(id:RequestId,t:Ticket) {
+  if (id === 'gate') return
   const ack = t.messages.at(-1)?.ack
   return ack ? nextWindow(stationOf(requests[id].from),ack.minute) : undefined
 }
@@ -57,7 +60,7 @@ function refreshNotice(t:Ticket):Ticket {
   if (!t.notice) return t
   switch (phase(t)) {
     case 'accepted': return {...t,notice:''}
-    case 'recorded': return sameWords(t.messages.at(-1)!.content,t.draft) ? {...t,notice:copyChecked} : t
+    case 'recorded': return readbackMatches(t.messages.at(-1)!.content,t.draft) ? {...t,notice:copyChecked} : t
     case 'sent': return {...t,notice:awaitingAck}
     default: return t
   }
@@ -67,15 +70,38 @@ export function refreshStation(previous:Region,next:Region):Region {
   if (!next.traffic) return next
   if (next.rig === previous.rig && next.site === previous.site && next.minute === previous.minute
       && online(next) === online(previous)) return next
-  const traffic = {...next.traffic}
+  const traffic = board(next)
   for (const id of requestIds) traffic[id] = refreshNotice(traffic[id])
   return {...next,traffic}
 }
 
-function record(t:Ticket,m:Message,minute:number):Ticket {
-  if (!sameWords(m.content,t.draft)) return retry(t,'Check your copy against the received words, including the count and place.')
-  const copy = {minute,text:t.draft.trim(),support:supportLevel(t.guided,t.errors > 0)}
-  return {...t, messages:[...t.messages.slice(0,-1),{...m,copy}], errors:0,
+function checkOrigin(r:Region,m:Message) {
+  const s = assess(r.rig,r.site,r.minute,online(r))
+  if (s.station !== stationOf(m.origin)) return 'Return to '+stationOf(m.origin)+' for a readback or repeat.'
+  if (m.origin === 'landing' && s.via) return 'The landing watch only answers on simplex.'
+  return s.reason === 'contact' ? s : explain(s)
+}
+
+function recover(r:Region,t:Ticket,id:RequestId,guide:boolean):Ticket {
+  if (phase(t) !== 'received') return t
+  const m = t.messages.at(-1)!
+  const script = scriptFor(id,t.round,t.messages.length===2)
+  if (!m.rx || m.rx.recovery || (guide && !missing(script,m.rx))) return t
+  const signal = guide ? undefined : checkOrigin(r,m)
+  if (typeof signal === 'string') return {...t,notice:signal}
+  const rx = clarify(m.rx,r.minute,signal)
+  const content = transcript(script,rx)
+  return {...t,guided:guide || t.guided,messages:[...t.messages.slice(0,-1),{...m,rx,content}],
+    notice:guide ? 'Guided reveal. The original recording has not changed.' : 'Repeat received from '+stationOf(m.origin)+'. Check the missing detail before reading back.'}
+}
+
+function record(r:Region,t:Ticket,m:Message):Ticket {
+  if (m.content.includes('[unclear]')) return retry(t,'Incomplete copy. Ask the sender to repeat before reading back.')
+  if (!readbackMatches(m.content,t.draft)) return retry(t,'Check your copy. Verify the quantities, place and timing. Resolve every question mark.')
+  const signal = checkOrigin(r,m)
+  if (typeof signal === 'string') return {...t,notice:signal}
+  const copy = {minute:r.minute,text:t.draft.trim(),support:supportLevel(t.guided,t.errors > 0)}
+  return {...t,draft:m.content,messages:[...t.messages.slice(0,-1),{...m,copy}],errors:0,
     notice:copyChecked}
 }
 
@@ -84,13 +110,14 @@ function sent(t:Ticket,m:Message,path:Message['received']):Ticket {
     notice:awaitingAck}
 }
 
-function acknowledge(id:RequestId,t:Ticket,m:Message,ack:Message['received']):Ticket {
+function acknowledge(id:RequestId,t:Ticket,m:Message,ack:Message['received'],signal:Assessment):Ticket {
   const messages = [...t.messages.slice(0,-1),{...m,ack}]
   const replies = requests[id].replies
   const receipt = operators[m.recipient].name + ' · “Northlight, copy complete.” '
   if (messages.length === 1 && replies) {
-    const content = replies[(t.round-1) % replies.length]
-    messages.push({origin:m.recipient,recipient:m.origin,content,received:ack})
+    const rx = capture(signal)
+    const content = transcript(scriptFor(id,t.round,true),rx)
+    messages.push({origin:m.recipient,recipient:m.origin,content,received:ack,rx})
     return {...t,messages,errors:0,notice:receipt + 'Record the reply for the originating station.'}
   }
   return {...t,messages,notice:receipt + requests[id].outcome}
@@ -109,11 +136,12 @@ function overAir(r:Region,id:RequestId,t:Ticket,op:'receive'|'send'|'ack'):Ticke
   }
   const path = stamp(r,s,t)
   if (!m) {
-    const content = rule.texts[(t.round-1) % rule.texts.length]
-    return {...t,messages:[{origin:rule.from,recipient:rule.to,content,received:path}],
-      notice:'Traffic received. Copy the words exactly.',errors:0}
+    const rx = capture(s)
+    const content = transcript(scriptFor(id,t.round),rx)
+    return {...t,messages:[{origin:rule.from,recipient:rule.to,content,received:path,rx}],
+      notice:'Traffic received. Read back to the sender before changing channels.',errors:0}
   }
-  return op === 'send' ? sent(t,m,path) : acknowledge(id,t,m,path)
+  return op === 'send' ? sent(t,m,path) : acknowledge(id,t,m,path,s)
 }
 
 function take(t:Ticket,id:RequestId,minute:number,repeat:boolean):Ticket {
@@ -127,6 +155,7 @@ function handle(r:Region,t:Ticket,a:Task):Ticket {
   const stage = phase(t)
   if (a.op === 'accept' || a.op === 'repeat') return take(t,a.request,r.minute,a.op === 'repeat')
   if (stage === 'complete' || !t.accepted) return t
+  if (a.op === 'clarify' || a.op === 'reveal') return recover(r,t,a.request,a.op === 'reveal')
   if (a.op === 'hint') return {...t,guided:true}
   if (a.op === 'write') return stage === 'received' || stage === 'recorded'
     ? {...t,draft:a.text.slice(0,90),notice:''} : t
@@ -137,12 +166,12 @@ function exchange(r:Region,t:Ticket,id:RequestId,op:'receive'|'record'|'send'|'a
   const stage = phase(t)
   const m = t.messages.at(-1)
   switch (op) {
-    case 'record': return stage === 'received' ? record(t,m!,r.minute) : t
+    case 'record': return stage === 'received' ? record(r,t,m!) : t
     case 'receive': return stage === 'accepted' ? overAir(r,id,t,op) : t
     case 'ack': return stage === 'sent' ? overAir(r,id,t,op) : t
     case 'send':
       if (stage !== 'recorded') return t
-      if (!sameWords(m!.content,t.draft)) return retry(t,'Outgoing text differs from the verified copy. Check every word.')
+      if (!readbackMatches(m!.content,t.draft)) return retry(t,'Outgoing text differs from the verified copy. Check the quantities and destination.')
       return overAir(r,id,t,op)
   }
 }
@@ -165,10 +194,11 @@ function work(r:Region,action:Task):Region {
   const previous = traffic[action.request]
   const next = handle(r,previous,action)
   if (next === previous) return r
-  const transmit = action.op === 'send' || action.op === 'ack'
+  const transmit = action.op === 'send' || action.op === 'ack' || action.op === 'record'
     || (action.op === 'receive' && requests[action.request].directOnly)
   // Listening and editing a draft cannot establish a new two-way contact.
-  const station = transmit && phase(next) !== phase(previous) ? advance(r,'call') : r
+  const answered = action.op === 'clarify' && previous.messages !== next.messages
+  const station = answered || (transmit && phase(next) !== phase(previous)) ? advance(r,'call') : r
   return {...station,traffic:{...traffic,[action.request]:next}}
 }
 
@@ -180,9 +210,9 @@ export function dispatch(r:Region,a:Operation):Region {
   if (!next.completedAt) return next
   if (a === 'call') return discover(next,true)
   if (a === 'manual' && next.traffic) {
-    const {seeds,landing} = next.traffic
+    const {seeds,landing,gate} = board(next)
     const guide = (t:Ticket) => t.accepted && phase(t) !== 'complete' ? {...t,guided:true} : t
-    return {...next,traffic:{seeds:guide(seeds),landing:guide(landing)}}
+    return {...next,traffic:{seeds:guide(seeds),landing:guide(landing),gate:guide(gate)}}
   }
   return next
 }
@@ -192,6 +222,7 @@ export function followUps(r:Region) {
   if (!r.traffic || last?.reading.reason !== 'contact') return []
   return requestIds.flatMap(id => {
     const t = r.traffic![id]
+    if (!t) return []
     const final = (t.first ?? t.messages).at(-1)
     if (!final?.ack || last.minute < final.ack.minute || last.reading.station !== stationOf(final.recipient)) return []
     return [operators[final.recipient].name + ' · “' + requests[id].followUp + '”']

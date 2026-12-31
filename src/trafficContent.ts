@@ -1,3 +1,4 @@
+import type { SignalId } from './reception.ts'
 import { channels, type Station } from './network.ts'
 
 // Stable IDs keep operator assignments separate from the station on duty.
@@ -22,7 +23,8 @@ export function frequencies(station:Station) {
   return channels.filter(c => c.station === station)
 }
 
-export const requestIds = ['seeds','landing'] as const
+export const recurringIds = ['seeds','landing'] as const
+export const requestIds = ['gate',...recurringIds] as const
 export type RequestId = typeof requestIds[number]
 interface Request {
   title:string
@@ -31,29 +33,45 @@ interface Request {
   discovery:'link' | 'watch'
   directOnly:boolean
   offer:string
-  texts:string[]
-  replies?:string[]
+  texts:SignalId[]
+  replies?:SignalId[]
   outcome:string
   followUp:string
   hint:string
 }
 
+export function scriptFor(id:RequestId,round:number,reply=false) {
+  const rule = requests[id]
+  const variants = reply ? rule.replies! : rule.texts
+  return variants[(round-1)%variants.length]
+}
+
+export const meetingReceipt = 'Good. Now Dad won’t spend the morning at the wrong gate.'
+
 export const requests: Record<RequestId,Request> = {
+  gate: {
+    title:'The First Useful Message', from:'nia', to:'rowan', discovery:'link', directOnly:false,
+    offer:'Rowan’s dad is heading out to meet the crew. Nia needs you to pass the meeting point and time to Rowan at Millcross.',
+    texts:['gate'],
+    outcome:'Rowan · “'+meetingReceipt+'”',
+    followUp:'Dad has the meeting point. Thanks for getting it right.',
+    hint:'Tune to Riverbend. Mark any gaps, then ask Nia to say it again on a two-way path. Read it back before switching to Millcross simplex.',
+  },
   seeds: {
     title:'Seed exchange', from:'rowan', to:'nia', discovery:'link', directOnly:false,
     offer:'Rowan left a request. “We have seed for Riverbend. Can you bring back their count?”',
-    texts:['OFFER SIX SEED BAGS AT LANDING', 'OFFER FOUR BEAN SACKS AT LANDING'],
-    replies:['SEND FOUR KEEP TWO FOR MILL', 'SEND THREE KEEP ONE FOR MILL'],
+    texts:['seeds','beans'],
+    replies:['reply','spare'],
     outcome:'Millcross has split the seed for collection and local planting.',
     followUp:'The bags are marked. Nobody has to guess what stays here.',
-    hint:'On Millcross use simplex. Copy the words, then switch to Riverbend and advance to their watch. You can use Alder outside the simplex-only watch. Bring the reply back on Millcross simplex.',
+    hint:'On Millcross use simplex. Check the count and location, read back, then switch to Riverbend and advance to their watch. You can use Alder outside the simplex-only watch. Bring the reply back on Millcross simplex.',
   },
   landing: {
     title:'Landing watch', from:'landing', to:'rowan', discovery:'watch', directOnly:true,
     offer:'The Riverbend landing crew needs a direct radio check. “Can you pass our loading point to the mill?”',
-    texts:['LOAD AT EAST STEPS AFTER DAWN', 'LOAD AT WEST STEPS BEFORE DUSK'],
+    texts:['landing','west'],
     outcome:'Millcross has posted the landing instructions for the cart crew.',
     followUp:'The cart crew has the new directions. We can stop sending a runner.',
-    hint:'The landing operator only has simplex. Use the Riverbend memory with zero offset. Try a vertical on the mast at 5 W, or take the rig to Alder Ridge. Relay the words to Millcross.',
+    hint:'The landing operator only has simplex. Use the Riverbend memory with zero offset. Try a vertical on the mast at 5 W, or take the rig to Alder Ridge. Relay the directions to Millcross.',
   },
 }

@@ -23,6 +23,9 @@ const tickets = computed(() => board(props.region))
           <strong>Round {{ index ? tickets[id].round : 1 }} · {{ operators[m.origin].name }} to {{ operators[m.recipient].name }}</strong>
           <p>{{ m.content }}</p>
           <div class="mono">Received · {{ localTime(m.received.minute) }} · {{ stationOf(m.origin) }} · {{ mhz(m.received.khz) }} MHz</div>
+          <div v-if="m.rx?.recovery" class="mono">
+            {{ m.rx.recovery.kind==='guide' ? 'Guided reveal' : 'Repeat · '+mhz(m.rx.recovery.khz)+' MHz' }} · {{ localTime(m.rx.recovery.minute) }}
+          </div>
           <div v-if="m.copy" class="mono">Recorded · {{ localTime(m.copy.minute) }}</div>
           <div v-if="m.sent" class="mono">Sent · {{ localTime(m.sent.minute) }} · {{ stationOf(m.recipient) }} · {{ mhz(m.sent.khz) }} MHz</div>
           <div v-if="m.ack" class="mono">Acknowledged · {{ localTime(m.ack.minute) }}</div>

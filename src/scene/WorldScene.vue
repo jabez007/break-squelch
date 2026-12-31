@@ -20,9 +20,12 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
 </script>
 
 <template>
-  <section class="world" :class="[place,{ paused }]" :aria-label="'Explore ' + scene.name">
+  <section class="world" :class="[place,{ paused, night:minute%1440>=1260 || minute%1440<360 }]" :aria-label="'Explore ' + scene.name">
     <div v-if="!failed" class="painting">
       <img :src="scene.art" :alt="scene.alt" width="1942" height="809" fetchpriority="high" @error="failed=true">
+      <div v-if="!list" class="markers" aria-hidden="true">
+        <span v-for="(p,i) in objects" :key="p.id" :style="{left:p.x+'%',top:p.y+'%'}">{{ i+1 }}</span>
+      </div>
       <div class="weather"></div>
       <i v-if="live" class="lamp"></i>
     </div>
@@ -45,7 +48,8 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
 </template>
 
 <style scoped>
-.suggested { display:none }
+.suggested,.markers { display:none }
+.Northlight.night .painting::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 48% 65%,transparent 16%,#0a163b87 80%) }
 .world { position:relative; isolation:isolate; background:#0a151c; --light-x:46%; --light-y:63% }
 .painting { position:relative; overflow:hidden }
 .painting img { display:block; width:100%; height:auto }
@@ -87,12 +91,19 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
 @keyframes rain { to { background-position:-32px 0 } }
 @media(max-width:700px){
   .suggested { display:flex; gap:6px; align-items:center; color:var(--gold); font-size:15px; margin-top:5px }
-  .pins button { width:clamp(28px,8vw,44px); height:clamp(28px,8vw,44px); min-height:0 }
-  .pins button svg { width:16px }
   .painting + .ident { position:static; align-items:center }
   .world { display:flex; flex-direction:column }
   .ident { order:-1 }
   .painting { aspect-ratio:1942/809 }
-  .pins { position:absolute; bottom:0; width:100%; aspect-ratio:1942/809 }
+}
+@media(max-width:700px),(pointer:coarse) {
+  .markers { display:block }
+  .markers span { position:absolute; translate:-50% -50%; background:#0b1821ee; color:#ffda9c; border:1px solid; width:24px; text-align:center; border-radius:50%; font:500 13px/22px var(--mono) }
+  .pins { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr)); gap:6px; padding:10px; counter-reset:pin }
+  .pins button { position:static; translate:none; min-height:48px; width:auto; height:auto; border-radius:5px; padding:6px 8px; font-size:15px; text-align:left; justify-content:flex-start; counter-increment:pin }
+  .pins button::before { content:counter(pin); font:500 13px var(--mono) }
+  .pins button svg { display:none }
+  .pins button span { display:block; position:static; white-space:normal; color:inherit; background:none; padding:0 }
+  .actions button,.ident button { min-height:44px }
 }
 </style>

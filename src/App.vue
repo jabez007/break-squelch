@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue'
+import { computed, nextTick, provide, ref, watch } from 'vue'
 import {
   Volume2, VolumeX, RadioTower, BookOpen, NotebookPen, Settings, ArrowRight,
   MessageCircle, Radio, Check, Zap, Mic, Crosshair, X, RotateCcw, AudioLines, Clock, Notebook,
@@ -28,7 +28,7 @@ import { practice, supportLabels } from './learning.ts'
 import { circuit } from './bench.ts'
 import { headings, routeRequest } from './story.ts'
 import { localTime, windowText } from './schedule.ts'
-import { channels, useAudio } from './scene/audio.ts'
+import { channels, useAudio, mixerKey } from './scene/audio.ts'
 import Broadcast from './scene/Broadcast.vue'
 import { cueAfter, type Cue } from './scene/cues.ts'
 import WorldScene from './scene/WorldScene.vue'
@@ -47,11 +47,13 @@ watch(place,(to,from) => {
   if (ready.value) trail.value = places[from].name+' → '+places[to].name
 },{flush:'sync'})
 const audio = useAudio(place)
+provide(mixerKey,audio)
 const { mix, choosing, unavailable } = audio
 const cue = ref<Cue>()
 const restored = ref(0)
 function replay(clip:Cue) {
   dialog.value?.close()
+  audio.stopPlayback()
   cue.value = clip
 }
 const inRoom = ref(false)
@@ -353,7 +355,7 @@ async function restore(next = newGame()) {
         <p v-if="game.region.completedAt" class="feedback">The practice record counts this manual as guidance for unfinished regional tasks, accepted requests and any paused watch duty.</p>
         <template v-if="game.region.completedAt">
           <h3>Passing traffic</h3>
-          <p>Copy the words in order and compare the word count. Check the addressee and listen before calling. Ask for a repeat if any words are unclear. Wait for the recipient to confirm the copy. If they send a reply, carry it back to the originator.</p>
+          <p>Mark a gap with a question mark. Replay plays the same reception, gaps included. Ask the sender for a repeat on a working two-way path. Check the addressee, read back the details and listen before calling. Wait for the recipient to confirm the copy. If they send a reply, carry it back to the originator.</p>
           <p>Here the rig supplies “Northlight” as your fictional ID. The messages and watches follow local story conventions. US amateur stations generally give their assigned call sign at the end of each communication and at least every ten minutes during it. These exchanges are simplified practice, not authorization to transmit.</p>
         </template>
         <h3>Working through Alder</h3>
