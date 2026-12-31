@@ -7,6 +7,7 @@ import { assess, band, channels, initialRig, repeater, nextWatch, type Rig } fro
 import { online, type Action, type Region } from './region.ts'
 import { mhz } from './radio.ts'
 import { clockTime } from './schedule.ts'
+import { morningReply } from './mornings.ts'
 import { appointment } from './home.ts'
 import { followUps } from './traffic.ts'
 import { explain } from './radioReport.ts'
@@ -49,15 +50,15 @@ watchEffect(() => {
 onUnmounted(() => { audio.receiverNoise.value = 0 })
 // Traffic receipts also update the last call, sometimes in the same simulated minute.
 const conversation = shallowRef<Region['last']>(null)
-const checkIn = ref(false)
+const checkIn = ref('')
 const early = ref(false)
 const replies = computed(() => conversation.value === props.region.last ? followUps(props.region) : [])
 async function makeCall() {
-  const before = props.region.home?.checkIn
+  const before = props.region
   emit('act','call')
   await nextTick()
   conversation.value = props.region.last
-  checkIn.value = props.region.home?.checkIn !== before
+  checkIn.value = props.region.home?.checkIn !== before.home?.checkIn ? morningReply(before) : ''
   const last = conversation.value
   early.value = last?.site === 'Northlight' && last.reading.station === 'Millcross'
     && last.reading.reason === 'contact' && appointment(props.region).deferred
@@ -124,9 +125,7 @@ function value(event: Event) {
       Rowan · “Good to hear you early. I’ll still listen for you on the round we planned.”
     </p>
     <p v-else-if="checkIn && conversation === region.last" role="status" class="response live">
-      Rowan · {{ region.completedAt ? '“Copy, Northlight. I like hearing that set come up while the mill’s still quiet.”'
-      : '“Morning, Northlight. I can hear you fine. Riverbend keeps dropping out on me. Could you try them?”' }}
-      <template v-if="!region.completedAt">Ev taps the map. “Try Riverbend direct. Then take a look at that ridge.”</template>
+      {{ checkIn }}
     </p>
     <p v-else-if="!onWatch && region.site==='Northlight' && appointment(region).ready" class="response">
       Rowan’s morning round · Millcross, 146.520 FM, simplex. Select the channel and make a call.

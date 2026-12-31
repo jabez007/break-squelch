@@ -1,4 +1,4 @@
-import { homeRecord } from './home.ts'
+import { homeRecord, reviewAvailable } from './home.ts'
 import { toolkitRecord, validToolkit } from './toolkit/book.ts'
 import { validWatch, watchRecord } from './watchRecord.ts'
 import { planning } from './technician/privileges.ts'
@@ -87,6 +87,7 @@ const controller = z.strictObject({
 }).refine(c => !c.fixed || c.diagnosed)
 
 function validRegion(r: Region) {
+  if (r.home?.reviewed && !reviewAvailable(r)) return false
   if (r.home?.checkIn && r.home.checkIn > r.minute) return false
   if (r.view === 'repair' && r.site !== 'Ridge') return false
   if (atDepot(r) && (r.watch?.open || r.toolkit?.active || (r.echo && r.echo.view !== 'closed'))) return false

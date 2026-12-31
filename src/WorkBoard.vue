@@ -2,6 +2,7 @@
 import { computed, nextTick, ref } from 'vue'
 import { X } from '@lucide/vue'
 import { appointment, experience, nextMorning, reasons, type Identity, type HomeAction } from './home.ts'
+import { millRequest } from './mornings.ts'
 import { localTime } from './schedule.ts'
 import { board, phase } from './traffic.ts'
 import { requests, requestIds, type RequestId } from './trafficContent.ts'
@@ -12,6 +13,11 @@ const emit = defineEmits<{ act:[action:HomeAction|'radio'], traffic:[id:RequestI
 const mic = ref<HTMLButtonElement>()
 async function waitForRowan() {
   emit('act','join')
+  await nextTick()
+  mic.value?.focus()
+}
+async function keepRound() {
+  emit('act','keep')
   await nextTick()
   mic.value?.focus()
 }
@@ -46,9 +52,11 @@ defineExpose({show})
         <button :disabled="booking.ready" @click="waitForRowan">Wait for check-in</button>
         <button ref="mic" class="primary" @click="sheet?.close(); emit('act','radio')">Take the mic</button>
         <button :disabled="booking.deferred" @click="emit('act','postpone')">Defer to {{ localTime(nextMorning(booking.normal)) }}</button>
-        <button v-if="booking.deferred" @click="emit('act','keep')">{{ booking.normal < region.minute - region.minute % 1440 + 1440 ? 'Keep today’s call' : 'Keep original call' }}</button>
+        <button v-if="booking.deferred" @click="keepRound">{{ booking.today ? 'Keep today’s call' : 'Keep original call' }}</button>
       </div>
     </section>
+    <p v-if="millRequest(region)">Mill floor check · Rowan needs to hear how the set carries over the machinery. Call during this morning’s round.</p>
+    <p>Ev · “Here we use 146.520 for the round. In the US that’s the national FM simplex calling frequency. Make contact, then move routine traffic to a clear simplex channel.”</p>
     <button @click="sheet?.close(); emit('act','rest')">Rest until {{ localTime(nextMorning(region.minute)) }}</button>
     <template v-if="region.completedAt">
       <h3>Traffic slips</h3>
@@ -80,6 +88,7 @@ defineExpose({show})
 </template>
 
 <style scoped>
+dialog { margin-block:3vh auto; max-height:94dvh }
 .slip { background:repeating-linear-gradient(#ede2be 0 26px,#cccaac 26px 27px); padding:16px; margin:18px 0; color:#233437; box-shadow:2px 5px 0 #0b151c }
 .slip strong { font:700 24px var(--title) }
 .slip p { margin:5px 0; line-height:27px }

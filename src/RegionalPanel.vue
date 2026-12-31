@@ -18,6 +18,7 @@ import { mhz } from './radio.ts'
 import BenchPanel from './BenchPanel.vue'
 import ControllerPanel from './ControllerPanel.vue'
 import { appointment, dayPart, nextMorning, reasons, watchNote } from './home.ts'
+import { stationNote } from './mornings.ts'
 import WorkBoard from './WorkBoard.vue'
 import DeskMarks from './scene/DeskMarks.vue'
 import WorldScene from './scene/WorldScene.vue'
@@ -51,14 +52,7 @@ const arrival = computed(() => {
   if (!home.value) return online(props.region)
     ? 'The relay holds. On the case beside the trail, the portable set is ready for a call.'
     : 'Wind tugs at the tower stays. The relay is silent. '+(props.region.home?.meter ? 'Your bench meter is in the pack.' : 'Borrow the meter in the cabinet.')
-  if (props.region.echo?.completedAt) return watchNote(props.region)
-  if (!props.region.trial && !props.region.relay && props.region.home?.checkIn)
-    return 'Ev marks the trail north. “Try Riverbend direct. Take the meter if you go up to Alder.”'
-  if (!props.region.trial && !props.region.relay && schedule.value.ready)
-    return 'The First Morning · Ev slides you a mug. “Yesterday you heard one person. Let’s see who else is still within reach.” Rowan is listening on Millcross. Leave your name on the work board if you like.'
-  if (props.region.completedAt) return 'Back at Northlight. The path through Alder is in your log. Check the traffic desk for calls.'
-  if (props.region.controller.fixed) return 'The mast rises above the trees again. Check the relay from this end of the valley.'
-  return 'Rowan needs a route to Riverbend. You can try their direct channel from here.'
+  return stationNote(props.region)
 })
 function explore() {
   if (home.value) emit('change',dispatch(props.region,'shack'))
@@ -72,7 +66,11 @@ async function trafficDesk() {
 }
 const documents = { log:'Handwritten log', storage:'Storage cabinet', manual:'Field manual', map:'Basin map' }
 function inspect(target:Target) {
-  if (target === 'log' && signed(props.region)) return emit('open','Logbook')
+  if (target === 'log' && signed(props.region)) {
+    inspection.value = ''
+    emit('change',dispatch(props.region,'review-log'))
+    return emit('open','Logbook')
+  }
   if (target in documents) return emit('open',documents[target as keyof typeof documents])
   switch (target) {
     case 'board': return board.value?.show()
@@ -216,9 +214,9 @@ async function act(action:Operation) {
         <template v-if="room">
           <div class="eyebrow">{{ identity?.name || 'Northlight' }} · {{ current }} · {{ online(region) ? 'Relay online' : 'Relay offline' }}</div>
           <p aria-live="polite">{{ arrival }}</p>
-          <p v-if="home" class="slate" role="status">
+          <p v-if="home" class="slate">
             <button @click="board?.show()">View schedule &amp; operator page</button>
-            {{ schedule.ready ? 'Rowan on watch now' : 'Rowan · '+localTime(schedule.at) }}
+            <span role="status">{{ schedule.ready ? 'Rowan on watch now' : 'Rowan · '+localTime(schedule.at) }}</span>
             <span v-if="identity?.reason">{{ reasons[identity.reason] }}</span>
           </p>
         </template>
@@ -281,6 +279,7 @@ async function act(action:Operation) {
         <p v-else-if="region.completedAt" class="live">Link confirmed. <template v-if="!region.traffic?.gate?.messages[0]?.ack">Nia has a short message for Rowan. Open the traffic desk to hear it on Riverbend’s watch.</template> Rowan needs help with a seed exchange.</p>
         <p v-else-if="region.relay">Riverbend heard you through Alder. Bring the station back to Northlight.</p>
         <p v-else-if="region.direct">Direct contact logged. Can the relay carry the same traffic at lower power?</p>
+        <p v-else-if="region.controller.fixed">Controller repaired. Test the route through Alder.</p>
         <p v-else-if="schedule.ready && !region.trial">Morning check-in · Millcross. The rig is free for your own calls.</p>
         <p v-else>Rowan asks, “Can you reach Riverbend? Try their direct channel and check the route through Alder.”</p>
         <ol>

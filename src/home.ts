@@ -15,10 +15,11 @@ export type Identity = z.infer<typeof identity>
 const stamp = z.int().min(arrival).max(100_000_000)
 export const homeRecord = z.strictObject({
   identity:identity.optional(), checkIn:stamp.optional(), deferred:stamp.optional(),
+  reviewed:z.literal(true).optional(),
   ridge:z.boolean().optional(), meter:z.boolean().optional(),
 })
 export type Home = z.infer<typeof homeRecord>
-export type HomeAction = 'shack' | 'depot' | 'rest' | 'join' | 'postpone' | 'keep' | 'pack-meter' | {identity:Identity}
+export type HomeAction = 'shack' | 'depot' | 'rest' | 'join' | 'postpone' | 'keep' | 'pack-meter' | 'review-log' | {identity:Identity}
 
 const day = 1440
 const dawn = 360
@@ -48,7 +49,7 @@ export function appointment(r:Region) {
   const normal = open ? minute : done || next >= start+noon ? tomorrow : Math.max(opening,next)
   const at = Math.max(normal,home?.deferred ?? 0)
   const deferred = at > normal
-  return {ready:open && !deferred,at,deferred,normal}
+  return {ready:open && !deferred,at,deferred,normal,today:normal < start+day}
 }
 
 export function atHome(r:Region,a:HomeAction):Region {
@@ -59,7 +60,10 @@ export function atHome(r:Region,a:HomeAction):Region {
   }
   const home = {...r.home}
   if (typeof a === 'object') home.identity = a.identity
-  else if (a === 'pack-meter') home.meter = true
+  else if (a === 'review-log') {
+    if (!reviewAvailable(r)) return r
+    home.reviewed = true
+  } else if (a === 'pack-meter') home.meter = true
   else if (a === 'keep') delete home.deferred
   else if (a === 'postpone') {
     const slot = appointment(r)
@@ -78,17 +82,28 @@ const suggestions = {
   Explore:'Take the portable up to Alder for a listen.',
 }
 
+export function reviewAvailable(r:Region) {
+  const filed = (r.watch?.first ?? r.watch?.current.events)?.at(-1)
+  return filed?.duty === 'file' && r.minute >= nextMorning(filed.minute)
+}
+
 export function watchNote(r:Region) {
   const watch = r.watch
   if (!watch) return 'The Chair Beside the Bench · Ev pulls up a chair and reaches for the dial. She stops. “The pump crew needs me for an hour. You can do the next one. I’ll be close.”'
   const events = watch.first ?? watch.current.events
   const filed = events.find(e => e.duty === 'file')
   if (!filed) return 'Ev left the watch card in your chair. Pick up where you left off.'
-  if (r.minute < nextMorning(filed.minute)) return 'Your signed log lies open beside the mic. Ev settles into her chair. “Let’s read it together in the morning.”'
+  if (!reviewAvailable(r)) return 'Your signed log lies open beside the mic. Ev settles into her chair. “Let’s read it together in the morning.”'
   const ack = events.find(e => e.duty === 'ack')!
   const reason = r.home?.identity?.reason
   const offer = r.toolkit?.log.bank?.field ? 'The Quarry test notes are filed.' : 'Ev brought a load bank from Tomas at Quarry Exchange. The job slip is in the toolkit.'
-  if (r.minute >= nextMorning(filed.minute)+day) return 'Your first watch is open at the Millcross receipt. '+offer
+  if (r.home?.reviewed) {
+    const repaired = r.toolkit?.log.bank?.field?.minute
+    if (repaired && Math.floor(repaired/day) === Math.floor(r.minute/day)-1)
+      return 'Ev · “I followed your load bank notes this morning. Didn’t have to ask you a thing.”'
+    const notes = ['Ev leaves the good pencil beside your log.', 'Ev · “I’ll get the tea. You take the first call.”', 'Ev has pulled the second chair up to your side of the desk.']
+    return notes[Math.floor(r.minute/day)%notes.length]+' '+offer
+  }
   return 'The Morning After · Ev turns to the Millcross receipt. “'+localTime(ack.minute)
     +'. You waited for the answer. I got to finish my tea this time. Keep the chair.” '+offer+(reason ? ' '+suggestions[reason] : '')
 }
