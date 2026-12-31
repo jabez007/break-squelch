@@ -3,7 +3,7 @@
 **Creative development draft 0.1**\
 **Scope:** Settlement visits, character-led encounters, and the local Technician ending.\
 **Companion to:** Technician Alpha plan; Technician campaign encounter proposals (T01–T10); Ashwater Basin settlement dossiers; principal character dossiers; authoritative history of the Silence.\
-**Status:** Proposed scenes and dialogue, not final canon or an implementation handoff. Alpha 3 is in development; integrate with the actual resulting world-time, scene, contact, and persistence systems.
+**Status:** Proposed scenes and dialogue, not final canon or an implementation handoff. Use [Alpha 3's world clock, scenes, contacts and save system](alpha-3.md) as the starting point for settlement visits.
 
 ## 1. Creative contract
 
