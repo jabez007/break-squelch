@@ -33,14 +33,14 @@ export const claims = {
 }
 export type Claim = keyof typeof claims
 export type RecordId = keyof typeof records
-const id = z.enum(Object.keys(records) as RecordId[])
+export const recordId = z.enum(Object.keys(records) as RecordId[])
 const line = z.string().min(1).max(360)
 export const archiveEntry = z.strictObject({
-  id,minute:z.int().nonnegative(),origin:line,source:line,text:line,limit:line,
+  id:recordId,minute:z.int().nonnegative(),origin:line,source:line,text:line,limit:line,
 }).refine(item => item.origin === records[item.id].origin)
 export type Artifact = z.infer<typeof archiveEntry>
 export const conclusion = z.strictObject({
-  claim:z.enum(['storm','recovery']),minute:z.int().nonnegative(),text:line,links:z.tuple([id,id]),
+  claim:z.enum(['storm','recovery']),minute:z.int().nonnegative(),text:line,links:z.tuple([recordId,recordId]),
 })
 export type Conclusion = z.infer<typeof conclusion>
 
@@ -48,9 +48,20 @@ export function collect(id:RecordId,minute:number):Artifact {
   return {id,minute,...records[id]}
 }
 
+// Only an attribution or a documented observation establishes a relationship.
+export function relationship(a:RecordId,b:RecordId) {
+  if (a === b) return 'same'
+  const ids = [a,b]
+  if (ids.includes('clue.e07') && ids.includes('copy.e07')) return 'copy'
+  if ((ids.includes('clue.e07') || ids.includes('copy.e07')) && ids.includes('clue.e09')) return 'independent'
+  if (ids.includes('clue.e06') && ids.includes('clue.e08')) return 'independent'
+  if (ids.includes('clue.e06') && ids.includes('clue.e09')) return 'shared-call'
+  return 'unknown'
+}
+
 // A carbon copy can stand in for the original, never for a second witness.
 export function compare(claim:Claim,a:Artifact,b:Artifact) {
-  if (a.origin === b.origin) return 'These records share the same source. Find an independent account.'
+  if (relationship(a.id,b.id) === 'copy' || a.id === b.id) return 'These records share the same source. Find an independent account.'
   const from = (id:RecordId) => [a.origin,b.origin].includes(records[id].origin)
   switch (claim) {
     case 'storm': return from('clue.e07') && from('clue.e09') ? null
@@ -66,5 +77,5 @@ export function compare(claim:Claim,a:Artifact,b:Artifact) {
 
 export function validConclusion(records:Artifact[],item:Conclusion) {
   const [a,b] = item.links.map(id => records.find(r => r.id === id && r.minute <= item.minute))
-  return !!a && !!b && !compare(item.claim,a,b)
+  return item.text === claims[item.claim] && !!a && !!b && !compare(item.claim,a,b)
 }

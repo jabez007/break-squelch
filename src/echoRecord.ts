@@ -1,3 +1,4 @@
+import { notebook, validBook } from './remember.ts'
 import { homeCheck } from './homeCheck.ts'
 import { z } from 'zod'
 import { archiveEntry, conclusion, validConclusion } from './investigation.ts'
@@ -11,7 +12,7 @@ export const echoRecord = z.strictObject({
   kit:z.boolean(),receiver:z.strictObject({
     baud:z.literal([300,1200]),battery:z.boolean(),remote:z.boolean(),attenuator:z.boolean(),
   }),
-  baseline:z.number().optional(),index:z.int().min(0).max(endOfPass),
+  book:notebook,baseline:z.number().optional(),index:z.int().min(0).max(endOfPass),
   khz:z.int().min(center-10).max(center+10).multipleOf(5),
   home:homeCheck.optional(),skills,notice:z.string().max(360),
   records:z.array(archiveEntry).max(5),conclusions:z.array(conclusion).max(2),
@@ -66,7 +67,7 @@ function validTrip(r:Region,e:Echo) {
 export function validEcho(r:Region) {
   const e = r.echo
   if (!e) return true
-  if (!validTrip(r,e)) return false
+  if (!validTrip(r,e) || !validBook(r,e)) return false
   if (e.home && !e.completedAt) return false
   const transfer = e.home?.record.success
   if (transfer && (transfer.minute < e.completedAt! || transfer.minute > r.minute || e.home?.baseline === undefined)) return false
