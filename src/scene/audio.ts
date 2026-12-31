@@ -66,9 +66,9 @@ function mixer() {
   function apply(mix:typeof defaults,place:Place,level:number,daylight:boolean) {
     const t = ctx.currentTime
     for (const c of channels) buses[c].gain.setTargetAtTime(mix.muted ? 0 : mix[c]/100,t,.012)
-    const hz = {Northlight:daylight ? 490 : 280, Depot:630, Ridge:980, Bellweather:2400}[place]
+    const hz = {Northlight:daylight ? 490 : 280, Depot:630, Ridge:980, Bellweather:2400, Millcross:385, Riverbend:1450}[place]
     air.frequency.setTargetAtTime(hz,t,.3)
-    room.gain.setTargetAtTime(place === 'Ridge' ? .28 : .12,t,.2)
+    room.gain.setTargetAtTime(place === 'Ridge' ? .28 : place === 'Riverbend' ? .19 : .12,t,.2)
     hiss.gain.setTargetAtTime(level,t,.03)
   }
   function click(radio:boolean) {

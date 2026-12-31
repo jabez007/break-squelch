@@ -1,6 +1,6 @@
 import { appointment } from './home.ts'
 import { assess, type Assessment, type Station } from './network.ts'
-import { advance, blockedAtDepot, online, type Action, type Region } from './region.ts'
+import { advance, awayFromRig, online, type Action, type Region } from './region.ts'
 import { explain } from './radioReport.ts'
 import { capture, clarify, missing, readbackMatches, transcript } from './reception.ts'
 import { scriptFor, operators, requestIds, requests, stationOf, type RequestId } from './trafficContent.ts'
@@ -213,7 +213,7 @@ function finishCall(r:Region) {
 }
 
 export function dispatch(r:Region,a:Operation):Region {
-  if (blockedAtDepot(r,a)) return r
+  if (awayFromRig(r,a)) return r
   if (r.watch?.open || (r.echo && r.echo.view !== 'closed')) return r
   if (a === 'monitor') return r.completedAt && r.view === 'radio' ? discover(r,false) : r
   if (typeof a === 'object' && 'request' in a) return work(r,a)

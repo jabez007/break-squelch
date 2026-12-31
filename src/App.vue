@@ -16,6 +16,8 @@ import Checkpoint from './technician/Checkpoint.vue'
 import { journey } from './echoes.ts'
 import PracticeExam from './technician/PracticeExam.vue'
 import SavePanel from './SavePanel.vue'
+import { town } from './settlementRecord.ts'
+import SettlementLog from './SettlementLog.vue'
 import BasinMap from './BasinMap.vue'
 import BenchPanel from './BenchPanel.vue'
 import RadioPanel from './RadioPanel.vue'
@@ -337,11 +339,11 @@ async function restore(next = newGame()) {
     <p v-else-if="panel === 'Workbench'">Receiver supply · {{ powered ? '12 V' : 'No power' }}. {{ mentor(game) }}</p>
     <p v-else-if="panel === 'Transceiver'">{{ powered ? 'Receiver online. ' + mentor(game) : 'The dial is dark. Check the power supply on the workbench.' }}</p>
     <template v-else-if="panel === 'Basin map'">
-      <BasinMap :region="game.region" @pack="regional(dispatch(game.region!,'pack-meter'))" :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
-      <button v-if="game.region" @click="dialog?.close(); stationPanel?.depart()">
+      <BasinMap @travel="dialog?.close(); stationPanel?.travel($event)" :region="game.region" @pack="regional(dispatch(game.region!,'pack-meter'))" :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
+      <button v-if="game.region && !town(game.region)" @click="dialog?.close(); stationPanel?.depart()">
         {{ game.region.site === 'Ridge' ? 'Return to Northlight' : 'Depart for Alder Ridge' }} · 30 min
       </button>
-      <button v-if="game.region?.site==='Northlight'" @click="dialog?.close(); stationPanel?.depot()">Revisit Larch Depot · 25 min each way</button>
+      <button v-if="game.region?.site==='Northlight' && !town(game.region)" @click="dialog?.close(); stationPanel?.depot()">Revisit Larch Depot · 25 min each way</button>
       <button v-if="game.step === 5 && !game.away" @click="dialog?.close(); act(game.packed ? 'travel' : 'pack')">{{ game.packed ? 'Depart for Larch Depot' : 'Pack for the trail' }}</button>
     </template>
     <template v-else-if="panel === 'Field manual' && game.region && !game.region.completedAt">
@@ -387,6 +389,7 @@ async function restore(next = newGame()) {
       <p>In the US, 146.520 MHz is the national 2 meter FM simplex calling frequency. The station names are fictional. This game never transmits.</p>
     </template>
     <template v-else-if="panel === 'Logbook'">
+      <SettlementLog v-if="game.region" :region="game.region" />
       <p v-if="game.region?.home?.identity?.name">Operator · {{ game.region.home.identity.name }}</p>
       <p v-if="game.region?.home?.checkIn">Latest morning check-in · Millcross · {{ localTime(game.region.home.checkIn) }}</p>
       <template v-if="game.region?.watch">

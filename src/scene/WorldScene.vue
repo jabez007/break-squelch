@@ -27,7 +27,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
   <section class="world" :class="[place,dayPart(minute),{paused}]" :aria-label="'Explore ' + scene.name">
     <div v-if="!failed" class="painting">
       <img :src="scene.art" :alt="scene.alt" width="1942" height="809" fetchpriority="high" @error="failed=true">
-      <div v-if="place!=='Bellweather'" class="sky" :style="{'--art':'url('+scene.art+')'}" aria-hidden="true"></div>
+      <div v-if="place==='Northlight' || place==='Depot' || place==='Ridge'" class="sky" :style="{'--art':'url('+scene.art+')'}" aria-hidden="true"></div>
       <div v-if="place==='Northlight' || place==='Depot'" class="panes" aria-hidden="true"></div>
       <slot name="layers" />
       <div v-if="!list" class="markers" aria-hidden="true">
@@ -78,7 +78,8 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
 .Depot:is(.Morning,.Afternoon) .panes { backdrop-filter:grayscale(1) brightness(1.5); background:#377bb940 }
 .Depot.Night .panes { backdrop-filter:grayscale(1) brightness(.7); background:#081b3240 }
 .Ridge:is(.Morning,.Afternoon) img { filter:saturate(.7) }
-.Ridge.Night img { filter:brightness(.66) }
+.Millcross.Evening img,.Riverbend.Evening img { filter:sepia(.28) brightness(.83) }
+.Millcross.Night img,.Riverbend.Night img,.Ridge.Night img { filter:brightness(.66) }
 .Ridge:not(.Evening) .sky {
   clip-path:polygon(23% 0,100% 0,100% 100%,29.5% 100%,29.5% 27%,27% 27%,27% 18%,32% 16%);
   mask-image:linear-gradient(black 43%,transparent 71%),radial-gradient(ellipse 17% 15% at 62% 53%,black 40%,transparent);

@@ -1,3 +1,4 @@
+import { settlementRecord, town, towns, validNeighbors } from './settlementRecord.ts'
 import { homeRecord, reviewAvailable } from './home.ts'
 import { toolkitRecord, validToolkit } from './toolkit/book.ts'
 import { validWatch, watchRecord } from './watchRecord.ts'
@@ -88,7 +89,7 @@ const controller = z.strictObject({
 
 function validLocation(r:Region) {
   if (r.view === 'repair') return r.site === 'Ridge'
-  if (atDepot(r) && (r.watch?.open || r.toolkit?.active || (r.echo && r.echo.view !== 'closed'))) return false
+  if ((atDepot(r) || town(r)) && (r.watch?.open || r.toolkit?.active || (r.echo && r.echo.view !== 'closed'))) return false
   return r.view === 'radio' || r.site === 'Northlight'
 }
 
@@ -110,7 +111,7 @@ const contact = attempt.refine(a => a.rig.mode === 'FM' &&
   a.reading.station === 'Riverbend' && a.reading.reason === 'contact')
 
 const region = z.strictObject({
-  minute, site, view:z.enum(['radio','repair','lab','shack','depot']), rig, controller, lab:bench('Fuse',12),
+  minute, site, view:z.enum(['radio','repair','lab','shack','depot',...towns]), rig, controller, lab:bench('Fuse',12),
   guided:flag, missed:flag, completedAt:minute.nullable(),
   prediction:z.strictObject({choice:z.enum(['stronger','weaker']),before:z.number(),after:z.number()}).nullable(),
   trial:trial.nullable(),
@@ -119,16 +120,16 @@ const region = z.strictObject({
     && a.rig.tone === repeater.tone && a.reading.via).nullable(),
   last:attempt.nullable(),
   heardAt:minute.optional(), traffic:trafficRecord.optional(),echo:echoRecord.optional(),watch:watchRecord.optional(),
-  toolkit:toolkitRecord.optional(), home:homeRecord.optional(),
-}).refine(validRegion).refine(validEcho).refine(validWatch).refine(validToolkit).refine(r => !r.heardAt || r.heardAt <= r.minute)
+  toolkit:toolkitRecord.optional(), home:homeRecord.optional(), neighbors:settlementRecord.optional(),
+}).refine(validRegion).refine(validNeighbors).refine(validEcho).refine(validWatch).refine(validToolkit).refine(r => !r.heardAt || r.heardAt <= r.minute)
   .refine(r => !r.traffic || (!!r.completedAt && requestIds.every(id =>
     id === 'gate' && !r.traffic!.gate || validTicket(id,r.traffic![id]!,r.completedAt!,r.minute))))
 
 const schema = firstContact.safeExtend({region:region.optional(),exam:examRecord.optional(),plans:planning.optional()})
   .refine(g => !g.region || (g.step === 7 && g.region.minute >= g.minute))
-const version = 3
+const version = 4
 export class NewerSaveError extends Error {}
-const saveFile = z.strictObject({version:z.literal([1,2,version]), game:schema, checksum:z.string()})
+const saveFile = z.strictObject({version:z.literal([1,2,3,version]), game:schema, checksum:z.string()})
 
 async function checksum(game: Game) {
   const bytes = new TextEncoder().encode(JSON.stringify(game))
@@ -150,6 +151,7 @@ export async function decode(raw: string): Promise<Game> {
   if (raw.length > maxBytes) throw Error('Invalid save')
   const save = saveFile.parse(data)
   if (save.version === 1 && save.game.region?.home) throw Error('Invalid save version')
+  if (save.version < 4 && save.game.region?.neighbors) throw Error('Invalid save version')
   if (save.checksum !== await checksum(save.game)) throw Error('Invalid checksum')
   return save.game
 }

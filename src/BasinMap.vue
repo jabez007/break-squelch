@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
+import { town, towns } from './settlementRecord.ts'
+import { roadsOpen, journeyTime, type Destination } from './neighbors.ts'
 import { signed } from './toolkit/book.ts'
 import { online, type Region } from './region.ts'
 import { assess, channels } from './network.ts'
@@ -9,7 +11,7 @@ import { mhz } from './radio.ts'
 import { sites, type Location } from './network.ts'
 import type { Entry } from './story.ts'
 
-const emit = defineEmits<{pack:[]}>()
+const emit = defineEmits<{pack:[],travel:[to:Destination]}>()
 const packed = ref<HTMLElement>()
 async function pack() {
   emit('pack')
@@ -85,13 +87,24 @@ const depot = plot({x:9/Math.SQRT2, y:-9/Math.SQRT2})
   <p v-else-if="contact" class="feedback">Ev has circled the tower on Alder Ridge to the north. The old relay path to Riverbend is still unconfirmed.</p>
   <template v-if="region">
     <h3>Trail notes</h3>
+    <template v-if="roadsOpen(region)">
+      <h3>Settlement roads</h3>
+      <p>Your radio stays at Northlight. The mill and landing have public records to compare.</p>
+      <div class="actions">
+        <template v-for="to in towns" :key="to">
+          <button v-if="town(region)!==to" @click="emit('travel',to)">{{ region.neighbors?.[to] ? 'Revisit' : 'Visit' }} {{ to }} · {{ journeyTime(region,to) }} min</button>
+          <span v-else>{{ to }} · Here</span>
+        </template>
+        <button v-if="town(region)" @click="emit('travel','Northlight')">Return to Northlight · {{ journeyTime(region,'Northlight') }} min</button>
+      </div>
+    </template>
     <p>Northlight and Larch Depot visited. Alder Ridge · {{ region.home?.ridge || region.controller.fixed || region.site === 'Ridge' || region.trial?.site==='Ridge' ? 'Visited' : 'Trail open' }}. Check the controller circuit with a meter. The portable radio travels with you.</p>
-    <button v-if="region.site==='Northlight' && !region.home?.meter" @click="pack">Pack bench meter</button>
+    <button v-if="!town(region) && region.site==='Northlight' && !region.home?.meter" @click="pack">Pack bench meter</button>
     <p ref="packed" tabindex="-1" role="status">{{ region.home?.meter ? 'Bench meter packed.' : 'A loan meter is available in the cabinet at Alder.' }}</p>
     <p v-if="region.echo">Bellweather Station · {{ region.echo.visited ? 'Visited' : 'Lead from Ev' }}. Take the archive trail through the investigation at Northlight.</p>
     <p v-if="signed(region)">Quarry Exchange · Work orders at the Northlight bench.</p>
     <h3>Radio paths</h3>
-    <p>Millcross and Riverbend are radio destinations. Lines show logged routes and leads. Estimates below assume you retune only the dial at {{ region.site }}.</p>
+    <p>Lines show logged routes and leads. Estimates below assume you retune only the dial at {{ region.site }}.</p>
     <details v-for="c in routes" :key="c.khz">
       <summary>{{ c.station }} · {{ stationStatus(region,c.station) }} · {{ mhz(c.khz) }} {{ c.via ? 'via Alder' : 'simplex' }} · {{ c.usable ? 'Usable now' : 'Unavailable' }}</summary>
       <p>{{ c.report }}</p>
