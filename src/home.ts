@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import type { Region } from './region.ts'
+import type { Action, Region } from './region.ts'
 import { arrival, localTime, nextWindow, scheduled } from './schedule.ts'
 
 export const reasons = {
@@ -19,7 +19,13 @@ export const homeRecord = z.strictObject({
   ridge:z.boolean().optional(), meter:z.boolean().optional(),
 })
 export type Home = z.infer<typeof homeRecord>
-export type HomeAction = 'shack' | 'depot' | 'rest' | 'join' | 'postpone' | 'keep' | 'pack-meter' | 'review-log' | {identity:Identity}
+const homeActions = ['shack','depot','rest','join','postpone','keep','pack-meter','review-log'] as const
+export type HomeAction = typeof homeActions[number] | {identity:Identity}
+
+export function isHomeAction(action:Action):action is HomeAction {
+  if (typeof action === 'object') return 'identity' in action
+  return homeActions.some(item => item===action)
+}
 
 const day = 1440
 const dawn = 360
@@ -69,8 +75,7 @@ export function atHome(r:Region,a:HomeAction):Region {
     const slot = appointment(r)
     if (slot.deferred) return r
     home.deferred = nextMorning(slot.at)
-  }
-  else return {...r,view:'shack',minute:a === 'rest' ? nextMorning(r.minute) : appointment(r).at}
+  } else return {...r,view:'shack',minute:a === 'rest' ? nextMorning(r.minute) : appointment(r).at}
   return {...r,home}
 }
 

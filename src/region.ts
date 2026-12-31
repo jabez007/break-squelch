@@ -1,4 +1,4 @@
-import { atHome, type Home, type HomeAction } from './home.ts'
+import { atHome, isHomeAction, type Home, type HomeAction } from './home.ts'
 import type { Toolkit } from './toolkit/book.ts'
 import type { Watch } from './watchRecord.ts'
 import type { Echo } from './echoRecord.ts'
@@ -112,14 +112,9 @@ export function blockedAtDepot(r:Region,action:unknown) {
   return atDepot(r) && action !== 'shack' && action !== 'manual'
 }
 
-function homeAction(action:Action):action is HomeAction {
-  return action === 'shack' || action === 'depot' || action === 'rest' || action === 'join'
-    || action === 'review-log' || action === 'postpone' || action === 'keep' || action === 'pack-meter' || (typeof action === 'object' && 'identity' in action)
-}
-
 export function advance(r: Region, action: Action): Region {
   if (blockedAtDepot(r,action)) return r
-  if (homeAction(action)) return atHome(r,action)
+  if (isHomeAction(action)) return atHome(r,action)
   if (action === 'radio') return {...r,view:'radio'}
   if (action === 'workbench') return {...r,view:r.site === 'Ridge' ? 'repair' : 'lab'}
   // The manual covers both open circuits and repeater access, regardless of the current panel.

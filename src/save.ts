@@ -86,12 +86,16 @@ const controller = z.strictObject({
   on:flag, diagnosed:flag, fixed:flag, guided:flag, missed:flag, measured:z.array(flag).length(4), message:feedback,
 }).refine(c => !c.fixed || c.diagnosed)
 
+function validLocation(r:Region) {
+  if (r.view === 'repair') return r.site === 'Ridge'
+  if (atDepot(r) && (r.watch?.open || r.toolkit?.active || (r.echo && r.echo.view !== 'closed'))) return false
+  return r.view === 'radio' || r.site === 'Northlight'
+}
+
 function validRegion(r: Region) {
+  if (!validLocation(r)) return false
   if (r.home?.reviewed && !reviewAvailable(r)) return false
   if (r.home?.checkIn && r.home.checkIn > r.minute) return false
-  if (r.view === 'repair' && r.site !== 'Ridge') return false
-  if (atDepot(r) && (r.watch?.open || r.toolkit?.active || (r.echo && r.echo.view !== 'closed'))) return false
-  if (['shack','depot','lab'].includes(r.view) && r.site !== 'Northlight') return false
   if (r.completedAt !== null && (!r.relay || r.completedAt < r.relay.minute || r.completedAt > r.minute)) return false
   if (r.relay && r.site === 'Northlight' && !r.completedAt) return false
   return [r.trial,r.direct,r.relay,r.last].every(log =>
