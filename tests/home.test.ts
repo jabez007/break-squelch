@@ -5,7 +5,7 @@ import { firstContact, regional, afterEchoes } from './checkpoints.ts'
 import { afterWatch } from './signed.ts'
 import { startRegion } from '../src/region.ts'
 import { dispatch } from '../src/traffic.ts'
-import { dayPart, appointment, nextMorning } from '../src/home.ts'
+import { dayPart, appointment, nextMorning, watchNote } from '../src/home.ts'
 import { decode, encode } from '../src/save.ts'
 import { dueAt } from '../src/watchRecord.ts'
 
@@ -53,4 +53,18 @@ test('v1 campaign records survive rest, profile edits and the v2 round trip', as
     if (r.watch) assert.equal(dueAt(fresh.region!.watch!),dueAt(r.watch))
     await assert.rejects(encode({...g,region:{...region,home:{checkIn:region.minute+1}}}))
   }
+})
+
+test('the depot is a round trip and the original signed shift still supplies the morning receipt',async()=>{
+  const game = afterWatch()
+  const r = game.region
+  const depot = dispatch(r,'depot')
+  assert.equal(depot.minute,r.minute+25)
+  const away = (await decode(await encode({...game,region:depot}))).region!
+  assert.equal(dispatch(away,'call'),away)
+  const back = dispatch(away,'shack')
+  assert.equal(back.minute,r.minute+50)
+  assert.deepEqual(back.traffic,r.traffic)
+  assert.deepEqual(back.watch,r.watch)
+  assert.match(watchNote(dispatch(back,'rest')),/Millcross receipt/)
 })

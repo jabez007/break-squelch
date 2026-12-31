@@ -58,6 +58,7 @@ export const places = {
 } as const
 export type Place = keyof typeof places
 export function location(game:Readonly<Game>):Place {
+  if (game.region?.view === 'depot') return 'Depot'
   if (game.region?.echo?.view === 'archive') return 'Bellweather'
   if (game.region?.site === 'Ridge') return 'Ridge'
   return game.away ? 'Depot' : 'Northlight'

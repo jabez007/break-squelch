@@ -22,7 +22,7 @@ interface Attempt {
 export interface Region {
   minute: number
   site: Location
-  view: 'radio' | 'repair' | 'lab'
+  view: 'shack' | 'depot' | 'radio' | 'repair' | 'lab'
   rig: Rig
   lab: Bench
   controller: Controller
@@ -103,6 +103,8 @@ function equipment(r: Region, action: Equipment): Region {
 }
 
 export function advance(r: Region, action: Action): Region {
+  if (r.view === 'depot' && action !== 'shack') return r
+  if (action === 'shack' || action === 'depot') return atHome(r,action)
   if (action === 'rest' || action === 'join' || action === 'postpone' || action === 'pack-meter'
     || (typeof action === 'object' && 'identity' in action)) return atHome(r,action)
   if (action === 'radio') return {...r,view:'radio'}

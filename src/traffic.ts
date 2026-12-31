@@ -203,6 +203,7 @@ function work(r:Region,action:Task):Region {
 }
 
 export function dispatch(r:Region,a:Operation):Region {
+  if (r.view === 'depot' && a !== 'shack') return r
   if (r.watch?.open || (r.echo && r.echo.view !== 'closed')) return r
   if (a === 'monitor') return r.completedAt && r.view === 'radio' ? discover(r,false) : r
   if (typeof a === 'object' && 'request' in a) return work(r,a)

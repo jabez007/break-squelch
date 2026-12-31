@@ -34,6 +34,7 @@ defineExpose({show})
       <strong>Millcross · Rowan Hale</strong>
       <p role="status">{{ booking.ready ? 'Listening now' : 'Next check-in' }} · {{ localTime(booking.at) }}</p>
       <p>146.520 MHz FM, simplex. Ten minutes every half hour during the morning round. If we miss each other, try the next window.</p>
+      <p v-if="region.home?.identity?.experience==='New'">Choose Millcross on the rig. Simplex means no transmit offset. Listen before calling.</p>
       <p v-if="region.home?.checkIn">Last check-in · {{ localTime(region.home.checkIn) }}</p>
       <div class="actions">
         <button v-if="!booking.ready" @click="emit('act','join')">Wait for check-in</button>

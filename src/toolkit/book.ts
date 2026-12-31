@@ -35,7 +35,7 @@ export function signed(r:Region) {
   return (r.watch?.first ?? r.watch?.current.events)?.at(-1)?.duty==='file'
 }
 function available(r:Region) {
-  return signed(r) && r.site==='Northlight' && !r.watch?.open && r.echo?.view==='closed'
+  return signed(r) && r.view!=='depot' && r.site==='Northlight' && !r.watch?.open && r.echo?.view==='closed'
 }
 export function validToolkit(r:Region) {
   const book = r.toolkit

@@ -186,7 +186,7 @@ function perform(s:Shift,a:WatchAction,r:Region,now:number) {
 }
 
 export function standWatch(r:Region,a:WatchAction,now:number):Region {
-  if (r.site !== 'Northlight' || !r.echo?.completedAt || r.echo.view !== 'closed') return r
+  if (r.view === 'depot' || r.site !== 'Northlight' || !r.echo?.completedAt || r.echo.view !== 'closed') return r
   if (a === 'start') {
     const current = r.watch?.current ?? begin(r,'watch',now)
     return {...r,watch:{...r.watch,open:true,current}}

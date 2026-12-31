@@ -112,7 +112,7 @@ function regional(next: Region) {
 }
 async function beginRegion(rest = false) {
   const station = startRegion(game.value.minute, game.value.bench)
-  regional(rest ? dispatch(station,'rest') : station)
+  regional(rest ? dispatch({...station,minute:game.value.minute},'rest') : station)
   await nextTick()
   document.querySelector<HTMLElement>('.regional h2')?.focus()
 }
@@ -338,6 +338,7 @@ async function restore(next = newGame()) {
       <button v-if="game.region" @click="dialog?.close(); stationPanel?.depart()">
         {{ game.region.site === 'Ridge' ? 'Return to Northlight' : 'Depart for Alder Ridge' }} · 30 min
       </button>
+      <button v-if="game.region?.site==='Northlight'" @click="dialog?.close(); stationPanel?.depot()">Revisit Larch Depot · 25 min each way</button>
       <button v-if="game.step === 5 && !game.away" @click="dialog?.close(); act(game.packed ? 'travel' : 'pack')">{{ game.packed ? 'Depart for Larch Depot' : 'Pack for the trail' }}</button>
     </template>
     <template v-else-if="panel === 'Field manual' && game.region && !game.region.completedAt">

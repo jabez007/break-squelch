@@ -42,7 +42,6 @@ test.describe('narrow offline shack',()=>{
     await expect(page.getByText('Saved locally')).toBeVisible()
     await page.reload()
     await expect(page.getByRole('button',{name:'Stop playback'})).toHaveCount(0)
-    await click(page,'Look around')
     await expect(page.locator('.station-bar')).toContainText('Spruce')
     await expect(page.locator('.station-bar')).toContainText('Day 4')
     await click(page,'Work board','Wait for check-in','Close board')

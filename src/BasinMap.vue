@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { signed } from './toolkit/book.ts'
 import { online, type Region } from './region.ts'
 import { assess, channels } from './network.ts'
 import { stationStatus } from './traffic.ts'
@@ -76,11 +77,11 @@ const depot = plot({x:9/Math.SQRT2, y:-9/Math.SQRT2})
   <p v-else-if="contact" class="feedback">Ev has circled the tower on Alder Ridge to the north. The old relay path to Riverbend is still unconfirmed.</p>
   <template v-if="region">
     <h3>Trail notes</h3>
-    <p>Northlight and Larch Depot visited. Alder Ridge · {{ region.home?.ridge || region.controller.fixed || region.site === 'Ridge' || region.trial?.site==='Ridge' ? 'Visited' : 'Trail open' }}. Check the controller return with a meter. The portable radio travels with you.</p>
+    <p>Northlight and Larch Depot visited. Alder Ridge · {{ region.home?.ridge || region.controller.fixed || region.site === 'Ridge' || region.trial?.site==='Ridge' ? 'Visited' : 'Trail open' }}. Check the controller circuit with a meter. The portable radio travels with you.</p>
     <button v-if="region.site==='Northlight' && !region.home?.meter" @click="$emit('pack')">Pack bench meter</button>
     <p role="status">{{ region.home?.meter ? 'Bench meter packed.' : 'A loan meter is available in the cabinet at Alder.' }}</p>
     <p v-if="region.echo">Bellweather Station · {{ region.echo.visited ? 'Visited' : 'Lead from Ev' }}. Take the archive trail through the investigation at Northlight.</p>
-    <p v-if="region.toolkit">Quarry Exchange · Work orders at the Northlight bench.</p>
+    <p v-if="signed(region)">Quarry Exchange · Work orders at the Northlight bench.</p>
     <h3>Radio paths</h3>
     <p>Millcross and Riverbend are radio destinations. Lines show logged routes and leads. Estimates below assume you retune only the dial at {{ region.site }}.</p>
     <details v-for="c in routes" :key="c.khz">

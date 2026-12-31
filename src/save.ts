@@ -89,7 +89,8 @@ const controller = z.strictObject({
 function validRegion(r: Region) {
   if (r.home?.checkIn && r.home.checkIn > r.minute) return false
   if (r.view === 'repair' && r.site !== 'Ridge') return false
-  if (r.view === 'lab' && r.site !== 'Northlight') return false
+  if (r.view === 'depot' && (r.watch?.open || r.toolkit?.active || (r.echo && r.echo.view !== 'closed'))) return false
+  if (['shack','depot','lab'].includes(r.view) && r.site !== 'Northlight') return false
   if (r.completedAt !== null && (!r.relay || r.completedAt < r.relay.minute || r.completedAt > r.minute)) return false
   if (r.relay && r.site === 'Northlight' && !r.completedAt) return false
   return [r.trial,r.direct,r.relay,r.last].every(log =>
@@ -104,7 +105,7 @@ const contact = attempt.refine(a => a.rig.mode === 'FM' &&
   a.reading.station === 'Riverbend' && a.reading.reason === 'contact')
 
 const region = z.strictObject({
-  minute, site, view:z.enum(['radio','repair','lab']), rig, controller, lab:bench('Fuse',12),
+  minute, site, view:z.enum(['radio','repair','lab','shack','depot']), rig, controller, lab:bench('Fuse',12),
   guided:flag, missed:flag, completedAt:minute.nullable(),
   prediction:z.strictObject({choice:z.enum(['stronger','weaker']),before:z.number(),after:z.number()}).nullable(),
   trial:trial.nullable(),

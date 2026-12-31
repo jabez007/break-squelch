@@ -164,7 +164,7 @@ function work(e:Echo,step:Exclude<Step,'open'|'close'|'visit'|'return'>,minute:n
 }
 
 export function journey(r:Region,step:Step):Region {
-  if (r.watch?.open || r.site !== 'Northlight' || !exchangeTime(r)) return r
+  if (r.view === 'depot' || r.watch?.open || r.site !== 'Northlight' || !exchangeTime(r)) return r
   if (!r.echo || r.echo.view === 'closed') {
     if (step !== 'open') return r
     const echo = r.echo ? {...r.echo,view:'shack' as const,notice:''} : start(r.minute)
