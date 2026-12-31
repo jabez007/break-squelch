@@ -92,6 +92,17 @@ export function reviewAvailable(r:Region) {
   return filed?.duty === 'file' && r.minute >= nextMorning(filed.minute)
 }
 
+export function yesterday(r:Region,minute?:number) {
+  return minute !== undefined && Math.floor(minute/day) === Math.floor(r.minute/day)-1
+}
+
+function laterNote(r:Region,offer:string) {
+  if (yesterday(r,r.toolkit?.log.bank?.field?.minute))
+    return 'Ev · “I followed your load bank notes this morning. Didn’t have to ask you a thing.”'
+  const notes = ['Ev leaves the good pencil beside your log.', 'Ev · “I’ll get the tea. You take the first call.”', 'Ev has pulled the second chair up to your side of the desk.']
+  return notes[Math.floor(r.minute/day)%notes.length]+' '+offer
+}
+
 export function watchNote(r:Region) {
   const watch = r.watch
   if (!watch) return 'The Chair Beside the Bench · Ev pulls up a chair and reaches for the dial. She stops. “The pump crew needs me for an hour. You can do the next one. I’ll be close.”'
@@ -102,13 +113,7 @@ export function watchNote(r:Region) {
   const ack = events.find(e => e.duty === 'ack')!
   const reason = r.home?.identity?.reason
   const offer = r.toolkit?.log.bank?.field ? 'The Quarry test notes are filed.' : 'Ev brought a load bank from Tomas at Quarry Exchange. The job slip is in the toolkit.'
-  if (r.home?.reviewed) {
-    const repaired = r.toolkit?.log.bank?.field?.minute
-    if (repaired && Math.floor(repaired/day) === Math.floor(r.minute/day)-1)
-      return 'Ev · “I followed your load bank notes this morning. Didn’t have to ask you a thing.”'
-    const notes = ['Ev leaves the good pencil beside your log.', 'Ev · “I’ll get the tea. You take the first call.”', 'Ev has pulled the second chair up to your side of the desk.']
-    return notes[Math.floor(r.minute/day)%notes.length]+' '+offer
-  }
+  if (r.home?.reviewed) return laterNote(r,offer)
   return 'The Morning After · Ev turns to the Millcross receipt. “'+localTime(ack.minute)
     +'. You waited for the answer. I got to finish my tea this time. Keep the chair.” '+offer+(reason ? ' '+suggestions[reason] : '')
 }

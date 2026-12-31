@@ -1,4 +1,4 @@
-import { appointment, dayPart, watchNote } from './home.ts'
+import { appointment, dayPart, watchNote, yesterday } from './home.ts'
 import { online, type Region } from './region.ts'
 
 // Both sides of the morning conversation use the same physical progress.
@@ -22,10 +22,6 @@ function ridgeLead(r:Region) {
     ev:'Try Riverbend direct. Take the meter if you go up to Alder.',
     rowan:'I can hear you fine. Riverbend keeps dropping out on me. Could you try them?',
   }
-}
-
-function yesterday(r:Region,minute?:number) {
-  return minute !== undefined && Math.floor(minute/1440) === Math.floor(r.minute/1440)-1
 }
 
 // An optional signal check uses the regular round and its actual two-way path.
