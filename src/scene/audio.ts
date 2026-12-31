@@ -63,10 +63,10 @@ function mixer() {
     return Math.min(1, Math.max(...waveform)*4)
   }
   const speaker = filter('Voice','lowpass',3400)
-  function apply(mix:typeof defaults,place:Place,level:number) {
+  function apply(mix:typeof defaults,place:Place,level:number,daylight:boolean) {
     const t = ctx.currentTime
     for (const c of channels) buses[c].gain.setTargetAtTime(mix.muted ? 0 : mix[c]/100,t,.012)
-    const hz = {Northlight:280, Depot:630, Ridge:980, Bellweather:2400}[place]
+    const hz = {Northlight:daylight ? 490 : 280, Depot:630, Ridge:980, Bellweather:2400}[place]
     air.frequency.setTargetAtTime(hz,t,.3)
     room.gain.setTargetAtTime(place === 'Ridge' ? .28 : .12,t,.2)
     hiss.gain.setTargetAtTime(level,t,.03)
@@ -109,7 +109,7 @@ function mixer() {
 export const mixerKey:InjectionKey<Mixer> = Symbol('station audio')
 export const clips = import.meta.glob<string>('./voice/*.mp3',{ eager:true, import:'default' })
 
-export function useAudio(place:Ref<Place>) {
+export function useAudio(place:Ref<Place>,daylight:Ref<boolean>) {
   const saved = preferences()
   const mix = reactive(saved ?? {...defaults})
   const choosing = ref(!saved)
@@ -128,7 +128,7 @@ export function useAudio(place:Ref<Place>) {
     return session
   }
   let output:ReturnType<typeof mixer> | undefined
-  function sync() { output?.apply(mix,place.value,playbackNoise.value ?? receiverNoise.value) }
+  function sync() { output?.apply(mix,place.value,playbackNoise.value ?? receiverNoise.value,daylight.value) }
   function activate() {
     if (unavailable.value || (!output && mix.muted)) return
     try {
@@ -155,7 +155,7 @@ export function useAudio(place:Ref<Place>) {
   }
   document.addEventListener('click',gesture,true)
   document.addEventListener('visibilitychange',visibility)
-  watch([place,receiverNoise,playbackNoise],sync)
+  watch([place,daylight,receiverNoise,playbackNoise],sync)
   watch([mix,choosing],() => {
     sync()
     try { localStorage.setItem(key,JSON.stringify(mix)) } catch { /* Session only. */ }

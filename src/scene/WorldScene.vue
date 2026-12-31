@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { List, Scan } from '@lucide/vue'
+import { dayPart } from '../home.ts'
 import { localTime } from '../schedule.ts'
 import { places, type Place, type Target } from './places.ts'
 
-const props = defineProps<{ place:Place, minute:number, highlight?:Target, hidden?:Target[], live?:boolean, exitLabel?:string }>()
+const props = defineProps<{ place:Place, minute:number, highlight?:Target, hidden?:Target[], settled?:boolean, restLabel?:string, live?:boolean, exitLabel?:string }>()
 const emit = defineEmits<{ use:[id:Target] }>()
 const scene = computed(() => places[props.place])
 const objects = computed(() => scene.value.points
+  .filter(p => props.settled || (p.id !== 'rest' && p.id !== 'board'))
+  .map(p => p.id === 'rest' && props.restLabel ? {...p,label:props.restLabel} : p)
   .filter(p => !props.hidden?.includes(p.id))
   .map(p => p.id === 'exit' && props.exitLabel ? {...p,label:props.exitLabel} : p))
 const suggested = computed(() => objects.value.find(p => p.id === props.highlight))
@@ -20,9 +23,10 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
 </script>
 
 <template>
-  <section class="world" :class="[place,{ paused, night:minute%1440>=1260 || minute%1440<360 }]" :aria-label="'Explore ' + scene.name">
+  <section class="world" :class="[place,dayPart(minute),{paused}]" :aria-label="'Explore ' + scene.name">
     <div v-if="!failed" class="painting">
       <img :src="scene.art" :alt="scene.alt" width="1942" height="809" fetchpriority="high" @error="failed=true">
+      <slot name="layers" />
       <div v-if="!list" class="markers" aria-hidden="true">
         <span v-for="(p,i) in objects" :key="p.id" :style="{left:p.x+'%',top:p.y+'%'}">{{ i+1 }}</span>
       </div>
@@ -49,19 +53,22 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
 
 <style scoped>
 .suggested,.markers { display:none }
-.Northlight.night .painting::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 48% 65%,transparent 16%,#0a163b87 80%) }
+.Northlight.Morning .painting img,.Northlight.Afternoon .painting img { filter:saturate(.76) brightness(1.15) }
+.Northlight:is(.Morning,.Afternoon) .painting::before { content:''; position:absolute; z-index:1; inset:0; pointer-events:none; background:linear-gradient(#69c6ff94,#ffea9e56 36%,transparent 62%); mask-image:linear-gradient(90deg,transparent 4%,black 23% 60%,transparent 71%); mix-blend-mode:screen }
+.Northlight.Afternoon .painting::before { background:linear-gradient(#439febaa,#80c5fb77 35%,transparent 57%) }
+.Northlight.Night .painting::before { content:''; position:absolute; inset:0; background:radial-gradient(ellipse at 48% 65%,transparent 16%,#0a163b87 80%) }
 .world { position:relative; isolation:isolate; background:#0a151c; --light-x:46%; --light-y:63% }
 .painting { position:relative; overflow:hidden }
 .painting img { display:block; width:100%; height:auto }
 .painting::after { content:''; position:absolute; inset:0; background:linear-gradient(#081320aa,transparent 26%,transparent 78%,#08121a77) }
 .ident { display:flex; justify-content:space-between; align-items:start; gap:6px; padding:clamp(9px,1.6vw,24px); text-shadow:0 2px 6px #000 }
-.painting + .ident { position:absolute; inset:0 0 auto }
+.painting + .ident { z-index:1; position:absolute; inset:0 0 auto }
 .ident :slotted(button) { background:#0b1821bd; font:500 12px var(--mono); padding:4px 8px; min-height:34px; margin-top:3px }
 .ident strong { font:700 clamp(22px,2.8vw,42px)/1 var(--title); display:block }
 .ident button,.pins button { background:#0b1821dd; border:1px solid #ffe1a88c; color:#fff0cd; box-shadow:0 2px 9px #0006 }
 .ident button { padding:6px 12px }
 .actions,p { padding:14px }
-.pins button { position:absolute; translate:-50% -50%; width:44px; height:44px; padding:0; border-radius:50% }
+.pins button { z-index:1; position:absolute; translate:-50% -50%; width:44px; height:44px; padding:0; border-radius:50% }
 .pins span { display:none; position:absolute; bottom:110%; background:#0b161ff5; color:#fff5df; white-space:nowrap; padding:5px 11px; border-radius:4px }
 .pins .below { bottom:auto; top:110% }
 .pins .right { right:0 }
@@ -98,7 +105,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
 }
 @media(max-width:700px),(pointer:coarse) {
   .markers { display:block }
-  .markers span { position:absolute; translate:-50% -50%; background:#0b1821ee; color:#ffda9c; border:1px solid; width:24px; text-align:center; border-radius:50%; font:500 13px/22px var(--mono) }
+  .markers span { z-index:2; position:absolute; translate:-50% -50%; background:#0b1821ee; color:#ffda9c; border:1px solid; width:24px; text-align:center; border-radius:50%; font:500 13px/22px var(--mono) }
   .pins { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(145px,100%),1fr)); gap:6px; padding:10px; counter-reset:pin }
   .pins button { position:static; translate:none; min-height:48px; width:auto; height:auto; border-radius:5px; padding:6px 8px; font-size:15px; text-align:left; justify-content:flex-start; counter-increment:pin }
   .pins button::before { content:counter(pin); font:500 13px var(--mono) }

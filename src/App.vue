@@ -23,6 +23,7 @@ import RegionalPanel from './RegionalPanel.vue'
 import InvestigationJournal from './InvestigationJournal.vue'
 import TrafficLog from './TrafficLog.vue'
 import { dispatch } from './traffic.ts'
+import { dayPart, nextMorning } from './home.ts'
 import { regionalPractice, startRegion, type Region } from './region.ts'
 import { practice, supportLabels } from './learning.ts'
 import { circuit } from './bench.ts'
@@ -46,7 +47,8 @@ const trail = ref('')
 watch(place,(to,from) => {
   if (ready.value) trail.value = places[from].name+' → '+places[to].name
 },{flush:'sync'})
-const audio = useAudio(place)
+const daylight = computed(() => ['Morning','Afternoon'].includes(dayPart(game.value.region?.minute ?? game.value.minute)))
+const audio = useAudio(place,daylight)
 provide(mixerKey,audio)
 const { mix, choosing, unavailable } = audio
 const cue = ref<Cue>()
@@ -108,8 +110,9 @@ const powered = computed(() => game.value.bench.fixed && game.value.bench.on)
 function regional(next: Region) {
   replace({ ...game.value, region:next })
 }
-async function beginRegion() {
-  regional(startRegion(game.value.minute, game.value.bench))
+async function beginRegion(rest = false) {
+  const station = startRegion(game.value.minute, game.value.bench)
+  regional(rest ? dispatch(station,'rest') : station)
   await nextTick()
   document.querySelector<HTMLElement>('.regional h2')?.focus()
 }
@@ -264,10 +267,12 @@ async function restore(next = newGame()) {
             <button :class="{primary: game.microphone}" @click="act('return')">Return to shack</button>
           </template>
         </div>
+        <p v-if="game.step === 7">Ev pins a slip above the receiver. “Rowan keeps a morning round. Stay here tonight. I’ll put the kettle on.”</p>
         <div v-if="game.step === 7" class="actions">
+          <button class="primary" @click="beginRegion(true)">Rest at Northlight · {{ localTime(nextMorning(game.minute)) }}</button>
           <button v-if="!account" class="primary" @click="act('ask-rowan')">Ask Rowan about the Silence</button>
           <button :class="{ primary: account }" class="review" @click="open('Logbook')"><NotebookPen /> Review contact</button>
-          <button class="primary" @click="beginRegion">The Regional Network <ArrowRight /></button>
+          <button @click="beginRegion()">The Regional Network <ArrowRight /></button>
           <button @click="open('Restart mission?')">Play again</button>
         </div>
       </section>
@@ -329,7 +334,7 @@ async function restore(next = newGame()) {
     <p v-else-if="panel === 'Workbench'">Receiver supply · {{ powered ? '12 V' : 'No power' }}. {{ mentor(game) }}</p>
     <p v-else-if="panel === 'Transceiver'">{{ powered ? 'Receiver online. ' + mentor(game) : 'The dial is dark. Check the power supply on the workbench.' }}</p>
     <template v-else-if="panel === 'Basin map'">
-      <BasinMap :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
+      <BasinMap :region="game.region" @pack="regional(dispatch(game.region!,'pack-meter'))" :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
       <button v-if="game.region" @click="dialog?.close(); stationPanel?.depart()">
         {{ game.region.site === 'Ridge' ? 'Return to Northlight' : 'Depart for Alder Ridge' }} · 30 min
       </button>

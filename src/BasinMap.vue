@@ -1,12 +1,26 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { online, type Region } from './region.ts'
+import { assess, channels } from './network.ts'
+import { stationStatus } from './traffic.ts'
+import { explain } from './radioReport.ts'
+import { mhz } from './radio.ts'
 import { sites, type Location } from './network.ts'
 import type { Entry } from './story.ts'
 
-const props = defineProps<{ evidence: Entry[], recovered: boolean, linked?: Location, direct?: Location }>()
+defineEmits<{pack:[]}>()
+const props = defineProps<{ region?:Region, evidence: Entry[], recovered: boolean, linked?: Location, direct?: Location }>()
 const heard = computed(() => props.evidence.some(item => item.id === 'observation.millcross.first-reception'))
 const contact = computed(() => props.evidence.some(item => item.id === 'clue.e03'))
 
+const routes = computed(() => {
+  const r = props.region
+  if (!r) return []
+  return channels.map(c => {
+    const path = assess({...r.rig,khz:c.khz},r.site,r.minute,online(r))
+    return {...c, usable:path.reason === 'contact', report:explain(path)}
+  })
+})
 // Draw east and north at the same scale, with north toward the top of the SVG.
 function plot({x,y}:{x:number,y:number}) {
   return {x:191 + 9*x, y:221 - 9*y}
@@ -60,9 +74,24 @@ const depot = plot({x:9/Math.SQRT2, y:-9/Math.SQRT2})
   <p v-if="direct" class="live">Riverbend · Simplex contact logged from {{ direct }}.</p>
   <p v-if="linked" class="live">Riverbend · Two-way contact via Alder Ridge from {{ linked }}.</p>
   <p v-else-if="contact" class="feedback">Ev has circled the tower on Alder Ridge to the north. The old relay path to Riverbend is still unconfirmed.</p>
+  <template v-if="region">
+    <h3>Trail notes</h3>
+    <p>Northlight and Larch Depot visited. Alder Ridge · {{ region.home?.ridge || region.controller.fixed || region.site === 'Ridge' || region.trial?.site==='Ridge' ? 'Visited' : 'Trail open' }}. Check the controller return with a meter. The portable radio travels with you.</p>
+    <button v-if="region.site==='Northlight' && !region.home?.meter" @click="$emit('pack')">Pack bench meter</button>
+    <p role="status">{{ region.home?.meter ? 'Bench meter packed.' : 'A loan meter is available in the cabinet at Alder.' }}</p>
+    <p v-if="region.echo">Bellweather Station · {{ region.echo.visited ? 'Visited' : 'Lead from Ev' }}. Take the archive trail through the investigation at Northlight.</p>
+    <p v-if="region.toolkit">Quarry Exchange · Work orders at the Northlight bench.</p>
+    <h3>Radio paths</h3>
+    <p>Millcross and Riverbend are radio destinations. Lines show logged routes and leads. Estimates below assume you retune only the dial at {{ region.site }}.</p>
+    <details v-for="c in routes" :key="c.khz">
+      <summary>{{ c.station }} · {{ stationStatus(region,c.station) }} · {{ mhz(c.khz) }} {{ c.via ? 'via Alder' : 'simplex' }} · {{ c.usable ? 'Usable now' : 'Unavailable' }}</summary>
+      <p>{{ c.report }}</p>
+    </details>
+  </template>
 </template>
 
 <style scoped>
+summary { padding:10px 0; cursor:pointer }
 .chart { width:100%; height:auto; background:#ede2be; border-radius:3px; display:block }
 .sites { stroke:#294e46; stroke-width:2 }
 text { font:600 19px Barlow,sans-serif; text-anchor:middle; fill:#233437; stroke:#ede2be; stroke-width:5px; paint-order:stroke }

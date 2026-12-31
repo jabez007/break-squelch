@@ -7,6 +7,7 @@ import { assess, band, channels, initialRig, repeater, nextWatch, type Rig } fro
 import { online, type Action, type Region } from './region.ts'
 import { mhz } from './radio.ts'
 import { clockTime } from './schedule.ts'
+import { appointment } from './home.ts'
 import { followUps } from './traffic.ts'
 import { explain } from './radioReport.ts'
 import PathProfile from './PathProfile.vue'
@@ -48,11 +49,14 @@ watchEffect(() => {
 onUnmounted(() => { audio.receiverNoise.value = 0 })
 // Traffic receipts also update the last call, sometimes in the same simulated minute.
 const conversation = shallowRef<Region['last']>(null)
+const checkIn = ref(false)
 const replies = computed(() => conversation.value === props.region.last ? followUps(props.region) : [])
 async function makeCall() {
+  const before = props.region.home?.checkIn
   emit('act','call')
   await nextTick()
   conversation.value = props.region.last
+  checkIn.value = props.region.home?.checkIn !== before
 }
 const next = computed(() => clockTime(nextWatch(signal.value,props.region.minute)))
 const preview = computed(() => channels.map(channel =>
@@ -111,6 +115,14 @@ function value(event: Event) {
     <p v-if="!onWatch && region.last" class="response" :class="{live:region.last.reading.reason==='contact'}" role="status">
       <span class="mono">Last call · {{ clockTime(region.last.minute) }} · {{ mhz(region.last.rig.khz) }} MHz</span>
       {{ explain(region.last.reading) }}
+    </p>
+    <p v-if="checkIn && conversation === region.last" role="status" class="response live">
+      Rowan · {{ region.completedAt ? '“Copy, Northlight. I like hearing that set come up while the mill’s still quiet.”'
+      : '“Morning, Northlight. I can hear you fine. Riverbend keeps dropping out on me. Could you try them?”' }}
+      <template v-if="!region.completedAt">Ev taps the map. “Try Riverbend direct. Then take a look at that ridge.”</template>
+    </p>
+    <p v-else-if="!onWatch && region.site==='Northlight' && appointment(region).ready" class="response">
+      Rowan’s morning round · Millcross, 146.520 FM, simplex. Select the channel and make a call.
     </p>
     <p v-for="reply in replies" :key="reply" class="response">{{ reply }}</p>
     <div v-if="revealed < 3" class="row">

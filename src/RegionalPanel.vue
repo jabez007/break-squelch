@@ -17,12 +17,18 @@ import { repeater } from './network.ts'
 import { mhz } from './radio.ts'
 import BenchPanel from './BenchPanel.vue'
 import ControllerPanel from './ControllerPanel.vue'
+import { appointment, dayPart, nextMorning, reasons } from './home.ts'
+import WorkBoard from './WorkBoard.vue'
+import DeskMarks from './scene/DeskMarks.vue'
 import WorldScene from './scene/WorldScene.vue'
 import type { Target } from './scene/places.ts'
 import RegionalRadio from './RegionalRadio.vue'
 
 const props = defineProps<{ region:Region }>()
 const emit = defineEmits<{ change:[next:Region], open:[title:string], checkpoint:[] }>()
+const board = ref<InstanceType<typeof WorkBoard>>()
+const schedule = computed(() => appointment(props.region))
+const identity = computed(() => props.region.home?.identity)
 const title = ref<HTMLElement>()
 const notes = ref<HTMLElement>()
 const firstBriefing = ref(false)
@@ -43,6 +49,10 @@ const arrival = computed(() => {
   if (!home.value) return online(props.region)
     ? 'The relay holds. On the case beside the trail, the portable set is ready for a call.'
     : 'Wind tugs at the tower stays. The relay is silent. A service plate hangs inside the open cabinet.'
+  if (!props.region.trial && !props.region.relay && props.region.home?.checkIn)
+    return 'Ev marks the trail north. “Try Riverbend direct. Take the meter if you go up to Alder.”'
+  if (!props.region.trial && !props.region.relay && schedule.value.ready)
+    return 'The First Morning · Ev slides you a mug. “Yesterday you heard one person. Let’s see who else is still within reach.” Rowan is listening on Millcross. Leave your name on the work board if you like.'
   if (props.region.completedAt) return 'Back at Northlight. The path through Alder is in your log. Check the traffic desk for calls.'
   if (props.region.controller.fixed) return 'The mast rises above the trees again. Check the relay from this end of the valley.'
   return 'Rowan needs a route to Riverbend. You can try their direct channel from here.'
@@ -60,6 +70,8 @@ const documents = { log:'Handwritten log', storage:'Storage cabinet', manual:'Fi
 function inspect(target:Target) {
   if (target in documents) return emit('open',documents[target as keyof typeof documents])
   switch (target) {
+    case 'board': return board.value?.show()
+    case 'rest': return act('rest')
     case 'exit': return act('travel')
     case 'bench': return act('workbench')
     case 'radio': return act('radio')
@@ -128,6 +140,7 @@ async function act(action:Operation) {
   const focused = document.activeElement
   const next = dispatch(props.region,action)
   const wasRoom = room.value
+  if (action === 'rest' || action === 'join' || action === 'postpone') inspection.value = ''
   if (action === 'travel') {
     room.value = true
     inspection.value = ''
@@ -154,14 +167,23 @@ async function act(action:Operation) {
   <main v-else class="wrap regional" :class="{exploring:room}">
     <article>
       <WorldScene v-if="room" :key="region.site" :place="home ? 'Northlight' : 'Ridge'" :minute="region.minute"
+        :settled="home" :rest-label="'Rest until '+localTime(nextMorning(region.minute))"
         :exit-label="home ? 'Trailhead to Alder Ridge · 30 min' : 'Downhill trail to Northlight · 30 min'"
         :highlight="highlight" :live="home || online(region)" @use="inspect">
+        <template v-if="home" #layers><DeskMarks :region="region" /></template>
+        <span class="mono" aria-live="polite">{{ dayPart(region.minute) }} · {{ localTime(region.minute) }}</span>
         <template #name><h2 ref="title" tabindex="-1">{{ home ? 'Northlight Shack' : 'Alder Ridge' }}</h2></template>
       </WorldScene>
+      <WorkBoard v-if="home && room" ref="board" :region="region" @act="act" @traffic="selected=$event; trafficDesk()" />
       <section class="station-bar">
         <template v-if="room">
-          <div class="eyebrow">{{ current }} · {{ online(region) ? 'Relay online' : 'Relay offline' }}</div>
+          <div class="eyebrow">{{ identity?.name || 'Northlight' }} · {{ current }} · {{ online(region) ? 'Relay online' : 'Relay offline' }}</div>
           <p aria-live="polite">{{ arrival }}</p>
+          <p v-if="home" class="slate" role="status">
+            <button @click="board?.show()">View schedule &amp; operator page</button>
+            {{ schedule.ready ? 'Rowan on watch now' : 'Rowan · '+localTime(schedule.at) }}
+            <span v-if="identity?.reason">{{ reasons[identity.reason] }}</span>
+          </p>
         </template>
         <div v-else class="row">
           <h2 ref="title" tabindex="-1"><MapPin /> {{ home ? 'Northlight Shack' : 'Alder Ridge' }}</h2>
@@ -213,6 +235,7 @@ async function act(action:Operation) {
         <p v-else-if="region.completedAt" class="live">Link confirmed. <template v-if="!region.traffic?.gate?.messages[0]?.ack">Nia has a short message for Rowan. Open the traffic desk to hear it on Riverbend’s watch.</template> Rowan needs help with a seed exchange.</p>
         <p v-else-if="region.relay">Riverbend heard you through Alder. Bring the station back to Northlight.</p>
         <p v-else-if="region.direct">Direct contact logged. Can the relay carry the same traffic at lower power?</p>
+        <p v-else-if="schedule.ready && !region.trial">Morning check-in · Millcross. The rig is free for your own calls.</p>
         <p v-else>Rowan asks, “Can you reach Riverbend? Try their direct channel and check the route through Alder.”</p>
         <ol>
           <li v-for="task in tasks.filter(t => !t.optional || t.done || !region.completedAt)" :key="task.name" :class="{past:task.done}" :aria-current="task.name===current ? 'step' : undefined">
@@ -246,6 +269,7 @@ async function act(action:Operation) {
 </template>
 
 <style scoped>
+.slate { display:flex; flex-wrap:wrap; gap:12px; align-items:center; color:var(--green) }
 .regional { align-items:start }
 .world h2 { font-size:clamp(22px,2.8vw,42px); scroll-margin-top:24px }
 .exploring .station-bar { background:linear-gradient(#152630,#111c24); border-top:2px solid #ca924f }

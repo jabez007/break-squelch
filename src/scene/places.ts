@@ -1,4 +1,4 @@
-import { Archive, BookOpen, BookMarked, Boxes, Cable, ClipboardList, Footprints, Map, MessageCircle, Radio, Satellite, Wrench, RadioTower } from '@lucide/vue'
+import { Moon, Archive, BookOpen, BookMarked, Boxes, Cable, ClipboardList, Footprints, Map, MessageCircle, Radio, Satellite, Wrench, RadioTower } from '@lucide/vue'
 import shack from '../art/shack.png'
 import depot from '../art/depot.png'
 import ridge from '../art/alder.webp'
@@ -21,6 +21,8 @@ export const places = {
       point('manual','Read handbook',BookOpen,8,84),
       point('storage','Storage cabinet',Boxes,95,31),
       point('exit','Trailhead',Footprints,94,81),
+      point('board','Work board',ClipboardList,60,72),
+      point('rest','Rest until morning',Moon,87,68),
     ],
   },
   Depot: {
