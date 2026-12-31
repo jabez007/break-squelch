@@ -109,12 +109,12 @@ export function atStation(r:Region) {
 }
 
 export function blockedAtDepot(r:Region,action:unknown) {
-  return atDepot(r) && action !== 'shack'
+  return atDepot(r) && action !== 'shack' && action !== 'manual'
 }
 
 function homeAction(action:Action):action is HomeAction {
   return action === 'shack' || action === 'depot' || action === 'rest' || action === 'join'
-    || action === 'postpone' || action === 'pack-meter' || (typeof action === 'object' && 'identity' in action)
+    || action === 'postpone' || action === 'keep' || action === 'pack-meter' || (typeof action === 'object' && 'identity' in action)
 }
 
 export function advance(r: Region, action: Action): Region {

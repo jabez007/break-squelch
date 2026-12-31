@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { signed } from './toolkit/book.ts'
 import { online, type Region } from './region.ts'
 import { assess, channels } from './network.ts'
@@ -9,7 +9,13 @@ import { mhz } from './radio.ts'
 import { sites, type Location } from './network.ts'
 import type { Entry } from './story.ts'
 
-defineEmits<{pack:[]}>()
+const emit = defineEmits<{pack:[]}>()
+const packed = ref<HTMLElement>()
+async function pack() {
+  emit('pack')
+  await nextTick()
+  packed.value?.focus()
+}
 const props = defineProps<{ region?:Region, evidence: Entry[], recovered: boolean, linked?: Location, direct?: Location }>()
 const heard = computed(() => props.evidence.some(item => item.id === 'observation.millcross.first-reception'))
 const contact = computed(() => props.evidence.some(item => item.id === 'clue.e03'))
@@ -19,7 +25,9 @@ const routes = computed(() => {
   if (!r) return []
   return channels.map(c => {
     const path = assess({...r.rig,khz:c.khz},r.site,r.minute,online(r))
-    return {...c, usable:path.reason === 'contact', report:explain(path)}
+    const usable = path.reason === 'contact'
+    const report = usable ? (c.via ? 'A call through Alder should get through.' : 'A direct call should get through.') : explain(path)
+    return {...c,usable,report}
   })
 })
 // Draw east and north at the same scale, with north toward the top of the SVG.
@@ -78,8 +86,8 @@ const depot = plot({x:9/Math.SQRT2, y:-9/Math.SQRT2})
   <template v-if="region">
     <h3>Trail notes</h3>
     <p>Northlight and Larch Depot visited. Alder Ridge · {{ region.home?.ridge || region.controller.fixed || region.site === 'Ridge' || region.trial?.site==='Ridge' ? 'Visited' : 'Trail open' }}. Check the controller circuit with a meter. The portable radio travels with you.</p>
-    <button v-if="region.site==='Northlight' && !region.home?.meter" @click="$emit('pack')">Pack bench meter</button>
-    <p role="status">{{ region.home?.meter ? 'Bench meter packed.' : 'A loan meter is available in the cabinet at Alder.' }}</p>
+    <button v-if="region.site==='Northlight' && !region.home?.meter" @click="pack">Pack bench meter</button>
+    <p ref="packed" tabindex="-1" role="status">{{ region.home?.meter ? 'Bench meter packed.' : 'A loan meter is available in the cabinet at Alder.' }}</p>
     <p v-if="region.echo">Bellweather Station · {{ region.echo.visited ? 'Visited' : 'Lead from Ev' }}. Take the archive trail through the investigation at Northlight.</p>
     <p v-if="signed(region)">Quarry Exchange · Work orders at the Northlight bench.</p>
     <h3>Radio paths</h3>

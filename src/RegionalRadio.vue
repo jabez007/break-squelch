@@ -50,6 +50,7 @@ onUnmounted(() => { audio.receiverNoise.value = 0 })
 // Traffic receipts also update the last call, sometimes in the same simulated minute.
 const conversation = shallowRef<Region['last']>(null)
 const checkIn = ref(false)
+const early = ref(false)
 const replies = computed(() => conversation.value === props.region.last ? followUps(props.region) : [])
 async function makeCall() {
   const before = props.region.home?.checkIn
@@ -57,6 +58,9 @@ async function makeCall() {
   await nextTick()
   conversation.value = props.region.last
   checkIn.value = props.region.home?.checkIn !== before
+  const last = conversation.value
+  early.value = last?.site === 'Northlight' && last.reading.station === 'Millcross'
+    && last.reading.reason === 'contact' && appointment(props.region).deferred
 }
 const next = computed(() => clockTime(nextWatch(signal.value,props.region.minute)))
 const preview = computed(() => channels.map(channel =>
@@ -116,7 +120,10 @@ function value(event: Event) {
       <span class="mono">Last call · {{ clockTime(region.last.minute) }} · {{ mhz(region.last.rig.khz) }} MHz</span>
       {{ explain(region.last.reading) }}
     </p>
-    <p v-if="checkIn && conversation === region.last" role="status" class="response live">
+    <p v-if="early && conversation === region.last" role="status" class="response live">
+      Rowan · “Good to hear you early. I’ll still listen for you on the round we planned.”
+    </p>
+    <p v-else-if="checkIn && conversation === region.last" role="status" class="response live">
       Rowan · {{ region.completedAt ? '“Copy, Northlight. I like hearing that set come up while the mill’s still quiet.”'
       : '“Morning, Northlight. I can hear you fine. Riverbend keeps dropping out on me. Could you try them?”' }}
       <template v-if="!region.completedAt">Ev taps the map. “Try Riverbend direct. Then take a look at that ridge.”</template>

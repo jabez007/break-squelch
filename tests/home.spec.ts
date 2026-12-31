@@ -39,7 +39,10 @@ test.describe('narrow offline shack',()=>{
     await page.reload()
     await page.getByRole('button',{name:'Tool case'}).tap()
     await expect(page.locator('.station-bar')).toContainText('replacement lead')
-    await click(page,'Trail to Northlight','Speak to Ev','Ask Ev for a guided safety check')
+    await click(page,'Settings','Technician checkpoint')
+    await expect(page.getByRole('dialog')).toContainText('Return to Northlight first')
+    await expect(page.getByRole('button',{name:'Practice supply'})).toHaveCount(0)
+    await click(page,'Close','Trail to Northlight','Speak to Ev','Ask Ev for a guided safety check')
     for (const label of ['Disconnect','Remove the bypass','Use the surveyed','Close the public']) await page.getByLabel(label).check()
     await page.getByLabel('Expected current').selectOption('2')
     await page.getByLabel('Transmit per').selectOption('2')
@@ -172,4 +175,43 @@ test('a new operator returns for a morning round, takes the watch and resumes at
   await expect(resume.locator('.station-bar')).toContainText('Pine')
   await expect(resume.getByRole('button',{name:'Stop playback'})).toHaveCount(0)
   expect(errors).toEqual([])
+})
+
+async function firstMorning(page:Page) {
+  await page.goto('./')
+  await click(page,'Play muted','Settings')
+  await page.locator('input[type=file]').setInputFiles(await saveFile(firstContact()))
+  await click(page,'Replace progress','Rest at Northlight')
+}
+
+test('the map forecasts a possible call without inventing a reply',async({page})=>{
+  await firstMorning(page)
+  await click(page,'Basin map')
+  const path = page.getByRole('dialog').locator('details').first()
+  await path.locator('summary').click()
+  await expect(path).toContainText('A direct call should get through')
+  await expect(path).not.toContainText('replies')
+})
+
+test('packing the meter focuses the map confirmation',async({page})=>{
+  await firstMorning(page)
+  await click(page,'Basin map')
+  await page.getByRole('button',{name:'Pack bench meter'}).press('Enter')
+  await expect(page.getByText('Bench meter packed.')).toBeFocused()
+})
+
+test('a double click postpones just one morning and the change is reversible',async({page})=>{
+  await firstMorning(page)
+  await click(page,'Work board')
+  const defer = page.getByRole('button',{name:'Defer to Day 3'})
+  const mic = page.getByRole('button',{name:'Take the mic'})
+  const before = await mic.boundingBox()
+  await defer.dblclick()
+  await expect(page.getByRole('dialog')).toBeVisible()
+  expect(await mic.boundingBox()).toEqual(before)
+  await expect(defer).toBeDisabled()
+  await click(page,'Keep today')
+  await expect(page.getByRole('dialog')).toContainText('Listening now')
+  await click(page,'Defer to Day 3','Take the mic','Millcross 146','Make call')
+  await expect(page.getByText(/Good to hear you early/)).toBeVisible()
 })

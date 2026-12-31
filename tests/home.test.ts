@@ -22,6 +22,8 @@ test('morning windows roll forward without spending a real day or inventing a ca
   assert.equal(dispatch(wrong,'call').home?.checkIn,undefined)
   const later = dispatch(tuned,'postpone')
   assert.equal(dispatch(later,'call').home?.checkIn,undefined)
+  assert.deepEqual(dispatch(later,'postpone'),later)
+  assert.equal(appointment(dispatch(later,'keep')).ready,true)
   assert.equal(appointment(later).at,tuned.minute+1440)
   const missed = {...tuned,minute:tuned.minute+11}
   assert.equal(appointment(missed).ready,false)
@@ -78,4 +80,16 @@ test('traffic readback does not silently spend the morning check-in',()=>{
   assert.ok(checked.traffic?.seeds.messages[0].copy)
   assert.equal(checked.home?.checkIn,undefined)
   assert.equal(dispatch(checked,'call').home?.checkIn,morning.minute)
+})
+
+test('reading repeater help at Larch guides both tasks without enabling the rig', async()=>{
+  const g = firstContact()
+  const depot = dispatch(startRegion(g.minute),'depot')
+  const region = dispatch(depot,'manual')
+  assert.equal(region.guided,true)
+  assert.equal(region.controller.guided,true)
+  assert.equal(region.view,'depot')
+  assert.equal(region.minute,depot.minute)
+  assert.equal(dispatch(region,'call'),region)
+  assert.deepEqual((await decode(await encode({...g,region}))).region,region)
 })

@@ -18,7 +18,7 @@ export const homeRecord = z.strictObject({
   ridge:z.boolean().optional(), meter:z.boolean().optional(),
 })
 export type Home = z.infer<typeof homeRecord>
-export type HomeAction = 'shack' | 'depot' | 'rest' | 'join' | 'postpone' | 'pack-meter' | {identity:Identity}
+export type HomeAction = 'shack' | 'depot' | 'rest' | 'join' | 'postpone' | 'keep' | 'pack-meter' | {identity:Identity}
 
 const day = 1440
 const dawn = 360
@@ -42,11 +42,13 @@ export function appointment(r:Region) {
   const start = minute - minute % day
   const opening = start+morningSlot
   const tomorrow = opening+day
-  const floor = Math.max(opening, home?.deferred ?? 0, (home?.checkIn ?? -1) >= start ? tomorrow : 0)
-  const ready = minute >= floor && minute < start+noon && scheduled('Millcross',minute)
+  const done = (home?.checkIn ?? -1) >= start
+  const open = !done && minute >= opening && minute < start+noon && scheduled('Millcross',minute)
   const next = nextWindow('Millcross',minute)
-  const at = ready ? minute : Math.max(floor,next < start+noon ? next : tomorrow)
-  return {ready,at}
+  const normal = open ? minute : done || next >= start+noon ? tomorrow : Math.max(opening,next)
+  const at = Math.max(normal,home?.deferred ?? 0)
+  const deferred = at > normal
+  return {ready:open && !deferred,at,deferred,normal}
 }
 
 export function atHome(r:Region,a:HomeAction):Region {
@@ -58,7 +60,12 @@ export function atHome(r:Region,a:HomeAction):Region {
   const home = {...r.home}
   if (typeof a === 'object') home.identity = a.identity
   else if (a === 'pack-meter') home.meter = true
-  else if (a === 'postpone') home.deferred = nextMorning(appointment(r).at)
+  else if (a === 'keep') delete home.deferred
+  else if (a === 'postpone') {
+    const slot = appointment(r)
+    if (slot.deferred) return r
+    home.deferred = nextMorning(slot.at)
+  }
   else return {...r,view:'shack',minute:a === 'rest' ? nextMorning(r.minute) : appointment(r).at}
   return {...r,home}
 }
@@ -77,7 +84,7 @@ export function watchNote(r:Region) {
   const events = watch.first ?? watch.current.events
   const filed = events.find(e => e.duty === 'file')
   if (!filed) return 'Ev left the watch card in your chair. Pick up where you left off.'
-  if (r.minute < nextMorning(filed.minute)) return 'Your signed log lies open beside the mic. Ev will be back in the morning. You can rest here.'
+  if (r.minute < nextMorning(filed.minute)) return 'Your signed log lies open beside the mic. Ev settles into her chair. “Let’s read it together in the morning.”'
   const ack = events.find(e => e.duty === 'ack')!
   const reason = r.home?.identity?.reason
   const offer = r.toolkit?.log.bank?.field ? 'The Quarry test notes are filed.' : 'Ev brought a load bank from Tomas at Quarry Exchange. The job slip is in the toolkit.'

@@ -43,9 +43,10 @@ defineExpose({show})
       <p v-if="region.home?.identity?.experience==='New'">Choose Millcross on the rig. Simplex means no transmit offset. Listen before calling.</p>
       <p v-if="region.home?.checkIn">Last check-in · {{ localTime(region.home.checkIn) }}</p>
       <div class="actions">
-        <button v-if="!booking.ready" @click="waitForRowan">Wait for check-in</button>
+        <button :disabled="booking.ready" @click="waitForRowan">Wait for check-in</button>
         <button ref="mic" class="primary" @click="sheet?.close(); emit('act','radio')">Take the mic</button>
-        <button @click="emit('act','postpone')">Defer to {{ localTime(nextMorning(booking.at)) }}</button>
+        <button :disabled="booking.deferred" @click="emit('act','postpone')">Defer to {{ localTime(nextMorning(booking.normal)) }}</button>
+        <button v-if="booking.deferred" @click="emit('act','keep')">{{ booking.normal < region.minute - region.minute % 1440 + 1440 ? 'Keep today’s call' : 'Keep original call' }}</button>
       </div>
     </section>
     <button @click="sheet?.close(); emit('act','rest')">Rest until {{ localTime(nextMorning(region.minute)) }}</button>
@@ -84,7 +85,8 @@ defineExpose({show})
 .slip p { margin:5px 0; line-height:27px }
 .slip button:not(.primary) { color:#fff0cd }
 .slip button:focus-visible { outline-color:#00536e }
-.slip .actions { margin-top:12px }
+.slip .actions { display:grid; gap:4px; margin-top:12px }
+.slip button:disabled { opacity:.75 }
 button { margin:3px 0 }
 label { display:grid; gap:4px; margin-bottom:12px }
 input,select { font:inherit; background:#101b24; border:1px solid #758896; border-radius:4px; padding:8px; min-width:0; min-height:44px }
