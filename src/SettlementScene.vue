@@ -6,8 +6,7 @@ import WorldScene from './scene/WorldScene.vue'
 import SignalStrip from './scene/SignalStrip.vue'
 import type { Target } from './scene/places.ts'
 import type { Region } from './region.ts'
-import { localTime } from './schedule.ts'
-import { landingProof, nextCart, town } from './settlementRecord.ts'
+import { town } from './settlementRecord.ts'
 import { settle, journeyTime, type Destination, type VisitAction } from './neighbors.ts'
 import { cartState, routePlan, encounter, visits, collection, type Inspection } from './encounters.ts'
 import SettlementLog from './SettlementLog.vue'
@@ -25,6 +24,11 @@ const mark = computed(() => n.value.receipt ? '4 ✓' : n.value.loaded ? '4 →'
 const object = ref<Inspection>()
 const response = ref('')
 const line = computed(() => object.value && encounter(props.region,object.value))
+const choices = computed(() => story.value.choices(props.region).filter(c => {
+  if (here.value === 'Millcross') return !response.value
+  if (c.action === 'receipt') return object.value === 'dock'
+  return !response.value && (object.value === 'person' || object.value === 'tally')
+}))
 const sheet = ref<HTMLElement>()
 const highlight = computed(() => {
   if (!n.value[here.value]?.met) return 'person'
@@ -42,7 +46,8 @@ function inspect(id:Target) {
   nextTick(() => sheet.value?.scrollIntoView({block:'nearest'}))
 }
 
-function act(action:VisitAction,reply='') {
+function act(action:VisitAction,reply='',show?:Inspection) {
+  if (show) object.value = show
   response.value = reply
   emit('change',settle(props.region,action))
   nextTick(() => sheet.value?.focus({preventScroll:true}))
@@ -71,31 +76,14 @@ function act(action:VisitAction,reply='') {
       </template>
       <p v-else role="status">{{ line.text }}</p>
       <SettlementLog v-if="object==='tally' || object==='ledger'" :region="region" />
-      <div v-if="here==='Millcross' && n.Millcross?.met && !response" class="actions">
+      <div class="actions" v-if="here==='Millcross' && n.Millcross?.met && !response && (!n.tally || !n.tags)">
         <button v-if="!n.tally" @click="inspect('tally')">Check public tally</button>
-        <button v-else-if="!n.tags" @click="inspect('tags')">Check blue tags</button>
-        <button v-else-if="!n.proposed" class="primary" @click="act('propose'); object='person'">Offer the mill yard for loading</button>
-        <button v-else-if="n.deferred" @click="act('resume')">Resume collection check</button>
-        <button v-else-if="!n.booking" @click="act('defer'); object='person'">Leave it pending</button>
-        <button v-if="cart==='scheduled'" class="primary" @click="act('wait-cart')">Wait for the cart · {{ localTime(n.booking!.at) }}</button>
-        <button v-if="cart==='ready'" class="primary" @click="act('load'); object='tags'">Witness four bags loaded</button>
+        <button v-else @click="inspect('tags')">Check blue tags</button>
       </div>
-      <template v-if="here==='Riverbend'">
-        <button v-if="object==='dock' && cart==='arrived'" class="primary" @click="act('receipt')">Verify four against the signed tally</button>
-        <div v-if="n.Riverbend?.met && !response && (object==='person' || object==='tally')" class="actions">
-          <button v-if="cart==='pending' || cart==='missed'" class="primary" @click="act('book','I’ve put the crew down for noon tomorrow. Mill yard, four bags.')">
-            {{ cart==='missed' ? 'Reschedule' : 'Confirm' }} mill cart · {{ localTime(nextCart(region.minute)) }}
-          </button>
-          <button v-if="!n.plan" @click="act('plan')">Plan a fallback with Nia</button>
-          <template v-else-if="!n.filed">
-            <button v-if="landingProof(region) && !n.fallback" @click="act('use-log')">Use the original direct landing check</button>
-            <button v-if="n.fallback || n.limit" @click="act('file')">{{ n.fallback ? 'Agree to try simplex next watch' : 'File limitation and keep Alder' }}</button>
-          </template>
-          <button v-else-if="!n.fallback" @click="act('retry')">Reopen the direct check</button>
-          <button v-else-if="!n.second" @click="act('second','You’ve given me one position. Can you hear us from the other one too?')">A Second Pair of Ears · Check another position</button>
-        </div>
-        <p v-if="n.plan && object!=='tally'" role="status">{{ n.second ? (n.other ? 'Both positions checked.' : 'Try simplex from the other position.') : plan.note }}</p>
-      </template>
+      <div v-if="choices.length" class="actions">
+        <button v-for="c in choices" :key="c.action" @click="act(c.action,c.line,c.show)">{{ c.label }}</button>
+      </div>
+      <p v-if="here==='Riverbend' && n.plan && object!=='tally'" role="status">{{ n.second ? (n.other ? 'Both positions checked.' : 'Try simplex from the other position.') : plan.note }}</p>
       <p v-if="n.proposed && object!=='tally' && object!=='ledger'" class="live" role="status">{{ job.note }}</p>
       <div class="actions">
         <button @click="emit('map')"><Map /> Plan next trip</button>

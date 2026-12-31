@@ -1,11 +1,11 @@
 import { exchangeTime } from './echoRecord.ts'
 import { localTime } from './schedule.ts'
-import { landingProof, cartMinutes, loadingMinutes, town, type Town } from './settlementRecord.ts'
+import { landingProof, nextCart, cartMinutes, loadingMinutes, town, type Town } from './settlementRecord.ts'
 import type { Region } from './region.ts'
 
 export const visits = {
   Millcross:{
-    id:'four-bags', title:'Four Bags, Not Six', speaker:'Rowan Hale',
+    choices:millChoices, id:'four-bags', title:'Four Bags, Not Six', speaker:'Rowan Hale',
     arrival:'The wheel thumps once every turn. Between thumps you can hear a child in the yard counting sacks out loud. They keep getting to five.',
     greeting:'Oh, you’re Northlight. Sorry, I meant to say something more impressive than that. It’s strange hearing you without the speaker.',
     clip:'rowan-meet', replies:[
@@ -14,7 +14,7 @@ export const visits = {
     ],
   },
   Riverbend:{
-    id:'two-routes', title:'Two Routes, One Promise', speaker:'Nia Serrano',
+    choices:landingChoices, id:'two-routes', title:'Two Routes, One Promise', speaker:'Nia Serrano',
     arrival:'A winch rattles to a stop. Someone on the boat whistles twice. Nia crosses a departure off the board without looking up.',
     greeting:'Northlight? Good. Give me a minute. I told two people I’d be in three places today.',
     clip:'nia-meet', replies:[
@@ -28,6 +28,56 @@ export const visits = {
 export type Reply = (typeof visits)[Town]['replies'][number]['id']
 export type Inspection = 'person'|'tally'|'tags'|'ledger'|'set'|'dock'
 interface Node { text:string, clip?:string, replies?:readonly {id:Reply,label:string,line:string}[] }
+
+export type Decision = 'propose'|'defer'|'resume'|'book'|'wait-cart'|'load'|'receipt'
+  | 'plan'|'file'|'retry'|'use-log'|'second'
+export interface Choice {
+  action:Decision
+  label:string
+  line?:string
+  show?:Inspection
+}
+
+function millChoices(r:Region):Choice[] {
+  const n = r.neighbors!
+  if (!n.Millcross?.met || !n.tally || !n.tags) return []
+  if (!n.proposed) return [{action:'propose',label:'Offer the mill yard for loading',show:'person'}]
+  if (n.deferred) return [{action:'resume',label:'Resume collection check'}]
+  switch (cartState(r)) {
+    case 'pending': return [{action:'defer',label:'Leave it pending',show:'person'}]
+    case 'scheduled': return [{action:'wait-cart',label:'Wait for the cart · '+localTime(n.booking!.at)}]
+    case 'ready': return [{action:'load',label:'Witness four bags loaded',show:'tags'}]
+    default: return []
+  }
+}
+
+function pathChoices(r:Region):Choice[] {
+  const n = r.neighbors!
+  if (!n.plan) return [{action:'plan',label:'Plan a fallback with Nia'}]
+  if (n.filed) {
+    if (!n.fallback) return [{action:'retry',label:'Reopen the direct check'}]
+    if (n.second) return []
+    return [{action:'second',label:'A Second Pair of Ears · Check another position',show:'person',
+      line:'You’ve given me one position. Can you hear us from the other one too?'}]
+  }
+  const options:Choice[] = []
+  if (landingProof(r) && !n.fallback) options.push({action:'use-log',label:'Use the original direct landing check'})
+  if (n.fallback || n.limit) options.push({action:'file',show:'person',
+    label:n.fallback ? 'Agree to try simplex next watch' : 'File limitation and keep Alder'})
+  return options
+}
+
+function landingChoices(r:Region):Choice[] {
+  const options:Choice[] = []
+  const cart = cartState(r)
+  if (cart === 'arrived') options.push({action:'receipt',label:'Verify four against the signed tally'})
+  if (!r.neighbors?.Riverbend?.met) return options
+  if (cart === 'pending' || cart === 'missed') options.push({
+    action:'book',label:(cart==='missed' ? 'Reschedule' : 'Confirm')+' mill cart · '+localTime(nextCart(r.minute)),
+    show:'person',line:'I’ve put the crew down for noon tomorrow. Mill yard, four bags.',
+  })
+  return options.concat(pathChoices(r))
+}
 
 export function cartState(r:Region) {
   const n = r.neighbors
@@ -90,6 +140,7 @@ export function encounter(r:Region,object:Inspection):Node {
       return reply.id !== 'gate' || r.traffic?.gate?.messages[0]?.ack
     }),
   }
+  if (object === 'person') return place === 'Riverbend' ? nia(r) : rowan(r)
   if (object === 'ledger') return {text:'Rowan’s copy · “Send four, keep two for mill.” Acknowledged '+localTime(exchangeTime(r)!)+'. The space for the driver’s mark is separate.'}
   if (object === 'dock') return {text:n.receipt ? 'The landing book bears the crew’s mark beside four blue tags.' :
     cartState(r) === 'arrived' ? 'The driver hands over four blue tags. A second hand has initialed four full sacks in the landing book.' :
@@ -97,8 +148,11 @@ export function encounter(r:Region,object:Inspection):Node {
   if (object === 'tags' && n.loaded) return {text:'The driver took the four blue tags with the load. The two reserve sacks stayed here.'}
   if (object === 'tags') return {text:'Four blue tags, all addressed to Riverbend. Two plain sacks stay behind the counter for local planting.'}
   if (object === 'tally') return {text:place === 'Millcross' ? 'A thumbprint in chalk beside the count. Only the stores committee can release the reserve.' : 'A string of crossings, some scratched out twice. The mill cart has its own line.'}
-  if (object === 'set') return {text:'The crew needs this set. Use your own rig at Northlight or Alder Ridge to check the path.'}
-  if (place === 'Riverbend') return nia(r)
+  return {text:'The crew needs this set. Use your own rig at Northlight or Alder Ridge to check the path.'}
+}
+
+function rowan(r:Region):Node {
+  const n = r.neighbors!
   if (n.receipt) return {text:'Riverbend confirmed all four arrived. That’s one promise we can mark complete.',clip:'rowan-receipt'}
   if (n.loaded) return {text:'I saw those four go. Let’s get a second count at the other end.'}
   if (cartState(r) === 'missed') return {text:'We put them back under cover. Can you get us another time?'}

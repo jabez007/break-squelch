@@ -1,12 +1,11 @@
 import { exchangeTime } from './echoRecord.ts'
 import { refreshStation } from './traffic.ts'
 import { cartMinutes, landingProof, nextCart, town, type Town, type Neighbors } from './settlementRecord.ts'
-import { cartState, encounter, type Reply } from './encounters.ts'
+import { visits, encounter, type Reply, type Decision } from './encounters.ts'
 import type { Region } from './region.ts'
 
 export type Destination = Town | 'Northlight'
-export type VisitAction = Destination | Reply | 'tags'|'tally'|'propose'|'defer'|'resume'|'book'|'wait-cart'|'load'|'receipt'
-  | 'plan'|'file'|'retry'|'use-log'|'second'
+export type VisitAction = Destination | Reply | Decision | 'tags'|'tally'
 
 export function roadsOpen(r:Region) {
   return !!exchangeTime(r) && r.site === 'Northlight' && r.view !== 'depot' &&
@@ -29,44 +28,31 @@ function visit(r:Region,to:Destination):Region {
   return refreshStation(r,{...r,minute,neighbors,view:to === 'Northlight' ? 'shack' : to})
 }
 
-function stores(n:Neighbors,action:VisitAction,minute:number):Neighbors {
-  if (action === 'tags' || action === 'tally') return n[action] ? n : {...n,[action]:minute}
-  if (action === 'propose' && n.Millcross?.met && n.tags && n.tally && !n.proposed) return {...n,proposed:minute}
-  if (action === 'defer' && !n.booking && n.proposed && !n.deferred) return {...n,deferred:true}
-  if (action === 'resume' && n.deferred) return {...n,deferred:undefined}
-  return n
-}
-
-function moveCart(r:Region,action:VisitAction):Region {
-  const n = r.neighbors!
-  const step = cartState(r)
-  if (town(r) === 'Riverbend') {
-    if (action === 'book' && n.Riverbend?.met && (step === 'pending' || step === 'missed')) {
-      const neighbors = {...n}
-      delete neighbors.slip
-      return {...r,neighbors:{...neighbors,booking:{at:nextCart(r.minute),confirmed:r.minute,by:'landing'}}}
+function decide(r:Region,n:Neighbors,action:Decision):Region {
+  const minute = r.minute
+  const next = {...n}
+  switch (action) {
+    case 'propose': next.proposed = minute; break
+    case 'defer': next.deferred = true; break
+    case 'resume': delete next.deferred; break
+    case 'book':
+      delete next.slip
+      next.booking = {at:nextCart(minute),confirmed:minute,by:'landing'}
+      break
+    case 'wait-cart': return refreshStation(r,{...r,minute:n.booking!.at})
+    case 'load': next.loaded = minute; break
+    case 'receipt': next.receipt = minute; break
+    case 'plan': next.plan = minute; break
+    case 'retry': delete next.filed; break
+    case 'second': next.second = minute; break
+    case 'use-log': {
+      const prior = landingProof(r)!
+      next.fallback = {site:prior.site,minute:prior.minute}
+      break
     }
-    if (action === 'receipt' && step === 'arrived') return {...r,neighbors:{...n,receipt:r.minute}}
-  } else {
-    if (action === 'wait-cart' && step === 'scheduled') return refreshStation(r,{...r,minute:n.booking!.at})
-    if (action === 'load' && step === 'ready') return {...r,neighbors:{...n,loaded:r.minute}}
+    case 'file': next.filed = minute; break
   }
-  return r
-}
-
-function routes(r:Region,n:Neighbors,action:VisitAction):Neighbors {
-  if (!n.Riverbend?.met) return n
-  if (action === 'plan' && !n.plan) return {...n,plan:r.minute}
-  if (!n.plan) return n
-  if (n.filed) {
-    if (action === 'retry' && !n.fallback) return {...n,filed:undefined}
-    if (action === 'second' && n.fallback && !n.second) return {...n,second:r.minute}
-    return n
-  }
-  const prior = landingProof(r)
-  if (action === 'use-log' && !n.fallback && prior) return {...n,fallback:{site:prior.site,minute:prior.minute}}
-  if (action === 'file' && (n.fallback || n.limit)) return {...n,filed:r.minute}
-  return n
+  return {...r,neighbors:next}
 }
 
 export function settle(r:Region,action:VisitAction):Region {
@@ -78,7 +64,10 @@ export function settle(r:Region,action:VisitAction):Region {
   if (encounter(r,'person').replies?.some(reply => reply.id === action)) {
     return {...r,neighbors:{...n,[place]:{...n[place],met:r.minute}}}
   }
-  if (action === 'book' || action === 'load' || action === 'receipt' || action === 'wait-cart') return moveCart(r,action)
-  const next = place === 'Millcross' ? stores(n,action,r.minute) : routes(r,n,action)
-  return n === next ? r : {...r,neighbors:next}
+  if (place === 'Millcross' && (action === 'tags' || action === 'tally')) {
+    return n[action] ? r : {...r,neighbors:{...n,[action]:r.minute}}
+  }
+  // Recheck the same authored choices rendered by the scene, including on stale clicks.
+  const choice = visits[place].choices(r).find(c => c.action === action)
+  return choice ? decide(r,n,choice.action) : r
 }
