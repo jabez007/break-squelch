@@ -1,7 +1,7 @@
 import { openDB } from 'idb'
 import { shallowRef, ref } from 'vue'
 import { newGame, type Game } from './game.ts'
-import { decode, encode, NewerSaveError } from './save.ts'
+import { decode, encode, NewerSaveError, UnsupportedSaveError } from './save.ts'
 
 export function useProgress() {
   const game = shallowRef<Game>(newGame())
@@ -40,8 +40,12 @@ export function useProgress() {
         if (raw !== previous) warning.value = 'Damaged save. Restored the previous checkpoint.'
         return
       } catch (error) {
-        if (error instanceof NewerSaveError) {
-          protect(error.message)
+        if (error instanceof NewerSaveError) return protect(error.message)
+        if (error instanceof UnsupportedSaveError && raw === previous) {
+          mode = 'unreadable'
+          backup = undefined
+          status.value = 'Autosave paused'
+          warning.value = error.message + ' Local data stays untouched until you confirm a restart or import.'
           return
         }
       }
@@ -59,7 +63,7 @@ export function useProgress() {
       previous = await tx.store.get('current')
       backup = await tx.store.get('backup')
       await readCheckpoint()
-      if (mode !== 'protected') status.value = previous ? 'Saved locally' : 'Autosave on'
+      if (mode === 'writable') status.value = previous ? 'Saved locally' : 'Autosave on'
     } catch {
       protect('Cannot load local storage. Export progress before leaving.')
     } finally {

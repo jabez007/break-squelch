@@ -242,6 +242,21 @@ for (const recovery of ['restart', 'import']) {
   })
 }
 
+test('an incompatible development save stays in place until explicit replacement',async ({page})=>{
+  await page.goto('./')
+  await repair(page)
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  await writeCurrent(page, JSON.stringify({version:1}))
+  await expect(page.getByRole('alert')).toContainText('Unsupported development save')
+  await choose(page,'Inspect the circuit')
+  await page.reload()
+  await expect(page.getByRole('alert')).toContainText('Unsupported development save')
+  await choose(page,'Settings','Restart mission','Restart from the beginning')
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
 test('a newer save stays intact even with a usable backup', async ({page}) => {
   await page.goto('./')
   await repair(page)

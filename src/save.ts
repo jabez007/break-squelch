@@ -127,8 +127,9 @@ const region = z.strictObject({
 
 const schema = firstContact.safeExtend({region:region.optional(),exam:examRecord.optional(),plans:planning.optional()})
   .refine(g => !g.region || (g.step === 7 && g.region.minute >= g.minute))
-const version = 4
-export class NewerSaveError extends Error {}
+const version = 5
+export class UnsupportedSaveError extends Error {}
+export class NewerSaveError extends UnsupportedSaveError {}
 const saveFile = z.strictObject({version:z.literal(version), game:schema, checksum:z.string()})
 
 async function checksum(game: Game) {
@@ -147,6 +148,9 @@ export async function decode(raw: string): Promise<Game> {
   const data = JSON.parse(raw)
   if (Number.isInteger(data?.version) && data.version > version) {
     throw new NewerSaveError('This save requires a newer version of Break-Squelch. Update the game to resume.')
+  }
+  if (Number.isInteger(data?.version) && data.version !== version) {
+    throw new UnsupportedSaveError('Unsupported development save. This build accepts only format '+version+'.')
   }
   if (raw.length > maxBytes) throw Error('Invalid save')
   const save = saveFile.parse(data)
