@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import { firstContact } from './checkpoints.ts'
 import { decode, encode } from '../src/save.ts'
 import assert from 'node:assert/strict'
-import { startRegion, advance, regionalPractice, type Action, type Region } from '../src/region.ts'
+import { online, ridgeMinutes, startRegion, advance, regionalPractice, type Action, type Region } from '../src/region.ts'
 import { assess } from '../src/network.ts'
 
 const run = (region: Region, ...actions: Action[]) => actions.reduce(advance, region)
@@ -156,4 +156,26 @@ test('reachable regional checkpoints round-trip and can reach a relay contact at
     }
   }
   t.diagnostic('Checked ' + states.size + ' distinct regional states')
+})
+
+test('only the journey changes sites and a logged contact survives a later power loss',async () => {
+  const game = firstContact()
+  const initial = startRegion(game.minute,game.bench)
+  const home = run(initial,'shack','workbench','radio','shack')
+  assert.deepEqual(home,{...initial,view:'shack'})
+  const ridge = run(home,'travel',...trace,'power','fit')
+  assert.equal(ridge.minute,initial.minute + ridgeMinutes)
+  assert.equal(online(ridge),false)
+  assert.equal(ridge.relay,null)
+  const ready = run(ridge,'power','radio',via)
+  assert.equal(online(ready),true)
+  assert.equal(ready.relay,null)
+  const logged = run(ready,'call')
+  assert.equal(logged.relay?.reading.reason,'contact')
+  const returned = run(logged,'workbench','power','travel','shack')
+  const saved = (await decode(await encode({...game,region:returned}))).region!
+  assert.equal(saved.minute,initial.minute + 2*ridgeMinutes)
+  assert.equal(online(saved),false)
+  assert.deepEqual(saved.relay,logged.relay)
+  assert.deepEqual(regionalPractice(saved),regionalPractice(logged))
 })

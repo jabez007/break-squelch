@@ -101,6 +101,9 @@ li[aria-current] i::after { content:''; background:currentColor; width:6px; heig
 .instrument .row { flex-wrap:wrap }
 .feedback { color:#f5cb91; min-height:1.5em }
 dialog { width:min(92%,550px); padding:24px; color:inherit }
+dialog.atlas { width:min(95%,960px); background:linear-gradient(115deg,#232f32,#141f26); border:1px solid #ac8964 }
+.atlas > .row { position:sticky; top:-1px; background:#1b282d; padding:6px; z-index:1 }
+@media(max-width:540px){ dialog.atlas { padding:10px } }
 dialog::backdrop { background:#060e16cc; backdrop-filter:blur(5px) }
 dialog h3 { font-size:21px; margin-top:20px; color:var(--gold) }
 dialog p { margin:12px 0 18px }

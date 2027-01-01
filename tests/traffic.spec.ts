@@ -98,7 +98,7 @@ test('a phone operator takes a concurrent direct request to the ridge and return
   await simplex(page)
   await page.getByLabel('Placement').selectOption('low')
   await page.getByLabel('TX power').selectOption('1')
-  await choose(page,'Ride to Alder Ridge','Radio','Listen on desk channel','Check in direct')
+  await choose(page,'Ride to Alder Ridge','Use portable rig','Listen on desk channel','Check in direct')
   const copy = page.getByRole('textbox',{name:'Copy message'})
   await copy.fill('LOAD AT EAST')
   await expect(page.getByText('Saved locally')).toBeVisible()
