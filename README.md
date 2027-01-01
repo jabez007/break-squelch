@@ -230,7 +230,8 @@ the box to Rowan at Millcross. Look for Ben on the next shift.
 At Northlight, **Join The Basin Is Listening** starts the optional epilogue.
 You can go straight there after signing the watch. Choose to check in or
 listen to the landing crew, tune Riverbend and use **Next Riverbend watch**
-if needed. See the [walkthrough](docs/alpha-4c.md#playable-walkthrough)
+if needed. Yield to the first minute’s landing report before calling.
+See the [walkthrough](docs/alpha-4c.md#playable-walkthrough)
 for readings, routes and ways to pick up interrupted work.
 
 ### Practice at Northlight
