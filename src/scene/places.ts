@@ -70,6 +70,8 @@ export const places = {
   Bellweather: {
     name:'Bellweather Station', art:archive, alt:'Rain streaks the windows. Imani waits by the files, a receiver, an open ledger and a portable kit.',
     points:[
+      point('index','Public request index',ClipboardList,52,46),
+      point('shelf','Technical shelf',BookMarked,39,32),
       point('imani','Speak to Imani',MessageCircle,77,44),
       point('ledger','Read ledger',BookOpen,47,81),
       point('kit','Open blue case',Boxes,90,72),

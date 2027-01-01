@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { collect, compare } from '../src/investigation.ts'
+import { collect, compare, archiveEntry, recordId } from '../src/investigation.ts'
 
 test('an archive copy shares its origin and cannot corroborate itself', () => {
   const original = collect('clue.e07',1500)
@@ -24,4 +24,12 @@ test('only supported, bounded conclusions can enter the chronology', () => {
 test('Ev records the relay decision after the first days of disruption', () => {
   const log = collect('clue.e09',1500)
   assert.match(log.text,/D0 .*D[+]3 .*Month 2 .*relay/)
+})
+
+test('every archived text must match the identified source, including the carbon',()=>{
+  for (const id of recordId.options) {
+    const entry = collect(id,1500)
+    assert.ok(archiveEntry.safeParse(entry).success)
+    assert.equal(archiveEntry.safeParse({...entry,text:'Changed account'}).success,false,id)
+  }
 })

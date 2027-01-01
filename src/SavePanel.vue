@@ -2,7 +2,7 @@
 import { ref, shallowRef } from 'vue'
 import { Download, Upload } from '@lucide/vue'
 import { type Game, objectives } from './game.ts'
-import { encode, decode, maxBytes, NewerSaveError } from './save.ts'
+import { encode, decode, maxBytes, UnsupportedSaveError } from './save.ts'
 
 const props = defineProps<{ game: Game }>()
 defineEmits<{ restore: [game: Game] }>()
@@ -39,7 +39,7 @@ async function load() {
     if (request === latestImport) preview.value = game
   } catch (cause) {
     if (request !== latestImport) return
-    error.value = cause instanceof NewerSaveError ? cause.message
+    error.value = cause instanceof UnsupportedSaveError ? cause.message
       : 'Invalid or incompatible Break-Squelch save. Your progress is unchanged.'
   }
 }

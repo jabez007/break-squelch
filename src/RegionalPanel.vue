@@ -8,6 +8,8 @@ import Toolkit from './toolkit/Toolkit.vue'
 import { signed, openShop } from './toolkit/book.ts'
 import WatchPanel from './WatchPanel.vue'
 import { standWatch } from './watch.ts'
+import type { Entry } from './story.ts'
+import { planText } from './remember.ts'
 import EchoPanel from './EchoPanel.vue'
 import { exchangeTime } from './echoRecord.ts'
 import { journey, type Step } from './echoes.ts'
@@ -29,7 +31,7 @@ import { town } from './settlementRecord.ts'
 import { settle, type Destination } from './neighbors.ts'
 import RegionalRadio from './RegionalRadio.vue'
 
-const props = defineProps<{ region:Region }>()
+const props = defineProps<{ region:Region,account?:Entry }>()
 const emit = defineEmits<{ change:[next:Region], open:[title:string], checkpoint:[] }>()
 const board = ref<InstanceType<typeof WorkBoard>>()
 const schedule = computed(() => appointment(props.region))
@@ -220,7 +222,7 @@ async function act(action:Operation) {
   </main>
   <Toolkit v-else-if="region.toolkit?.active" :region="region" @change="shopChange" @checkpoint="emit('checkpoint')" />
   <WatchPanel v-else-if="region.watch?.open" :region="region" @change="watchChange" @checkpoint="emit('checkpoint')" />
-  <EchoPanel :briefing="firstBriefing" v-else-if="region.echo && region.echo.view !== 'closed'" :echo="region.echo" :minute="region.minute" @act="investigate" />
+  <EchoPanel :region="region" :account="account" :briefing="firstBriefing" v-else-if="region.echo && region.echo.view !== 'closed'" :echo="region.echo" :minute="region.minute" @act="investigate" />
   <main v-else class="wrap regional" :class="[{exploring:room},region.site,dayPart(region.minute)]">
     <article>
       <WorldScene v-if="room" :key="region.site" :place="home ? 'Northlight' : 'Ridge'" :minute="region.minute"
@@ -247,10 +249,18 @@ async function act(action:Operation) {
           <span class="mono">{{ localTime(region.minute) }}</span>
           <button @click="explore">← Look around</button>
         </div>
+        <button v-if="home && room && region.echo?.visited && !region.watch"
+          @click="investigate('open')">
+          The Blank Column ·
+          <template v-if="region.echo.book.plan">Review watch plan</template>
+          <template v-else>{{ region.echo.book.blank ? 'Return to Ev’s log' : 'Open Ev’s notebook' }}</template>
+        </button>
         <section v-if="home && region.echo?.completedAt && (!room || !signed(region))" ref="handover" tabindex="-1" class="handover">
           <p v-if="!room && !region.watch">{{ watchNote(region) }}</p>
           <template v-if="!region.watch">
-            <p>Nia’s next round · {{ localTime(nextWindow('Riverbend',region.minute)) }}. Check the supply and feed line first. If the relay is quiet, try simplex or wait for another round.</p>
+            <p v-if="region.echo.book.plan">Watch card · {{ planText(region) }}</p>
+            <p v-else>Nia’s next round · {{ localTime(nextWindow('Riverbend',region.minute)) }}.</p>
+            <p>Check the supply and feed line first. If the relay is quiet, try simplex or wait for another round.</p>
             <button @click="takeWatch(true)">Ask Ev for a guided safety check</button>
           </template>
           <p v-else-if="!signed(region)">Ev’s pencil is still tucked into the unfinished watch card.</p>

@@ -52,12 +52,15 @@ test('missing equipment, wrong classification, duplicate sources and missed pass
   assert.deepEqual((await decode(await encode({...g,region:missed}))).region,missed)
 })
 
-test('old readings are snapshots and an import cannot invent independent sources or completion',async () => {
+test('saved readings are snapshots but imports cannot rewrite records, sources or completion',async () => {
   const g = pendingReceipt()
   const region = run(complete(g.region!),'open','log',...field,...finish)
   const e = region.echo!
-  const original = e.records[0]
-  original.text = 'Earlier journal wording'
+  const log = e.records.find(entry=>entry.id==='clue.e09')!
+  const original = log.text
+  log.text = 'Changed journal wording'
+  await assert.rejects(encode({...g,region}))
+  log.text = original
   e.skills.packet.success!.note = 'Earlier reading'
   assert.deepEqual((await decode(await encode({...g,region}))).region,region)
   e.conclusions[0].links = ['clue.e07','copy.e07']

@@ -33,6 +33,8 @@ You can keep exploring or go to Bellweather at any time after the agreement.
 In **Echoes of Yesterday**, Milestone 3B, visit Imani Bell at Bellweather
 Station. Recover a duty register and compare it with local accounts of the
 first days of the Silence.
+[The Things We Remember](docs/alpha-4b.md) adds Imani’s public index,
+a comparison desk and a conversation with Ev about her old log.
 
 **Standing Watch**, Milestone 3C, ends the apprenticeship. Check the
 station, take traffic under Nia's direction and run the next round yourself.
@@ -54,7 +56,9 @@ describes the communities in the basin. The [Ashwater Basin settlement
 dossiers](docs/break-squelch-ashwater-basin-settlement-dossiers.md)
 expand on local operators, institutions and relationships. The
 [principal character dossiers](docs/break-squelch-principal-character-dossiers.md)
-propose individual motives and relationships.
+propose individual motives and relationships. The
+[Quarry Exchange and epilogue draft](docs/break-squelch-alpha-4c-quarry-and-epilogue.md)
+outlines the proposed close of the Technician campaign.
 
 ## Play locally
 
@@ -164,6 +168,9 @@ Typing, reading and switching panels take no simulated time.
 1. Finish **Seed exchange** and return to Northlight. Choose **Talk to Ev**
    in the station controls. The original receipt still counts during practice.
 2. Read Ev's storm log. Ride to Bellweather and inspect the repair ledger.
+   Ask Imani about the public index. You can compare the mill agreement
+   with Quarry's request even if the cart never left Millcross. Back at
+   the mill, show Rowan the signed tally if you picked it up.
    Take the receiver kit to unlock the **Packet bench** and **Satellite trainer**.
 3. Measure the starting noise and compare it with a quieter setup.
    Match the decoder to the cartridge and recover the duty desk packet.
@@ -171,13 +178,17 @@ Typing, reading and switching panels take no simulated time.
    The emergency traffic is fictional, non-amateur and receive-only.
 4. In the **Investigation journal**, select a claim and two records.
    Compare their origins. A duplicate can replace a lost copy but gives
-   no independent confirmation. Keep the conclusions local.
+   no independent confirmation. Keep the conclusions local. Expand
+   **Dates in the records** to see which intervals overlap.
 5. Copy the training beacon on approach and departure. Advance the
    recording one minute at a time. Restart it if the satellite sets.
    The recording controls never change the regional station clock.
 6. Return to Northlight. The **Logbook** keeps the records, their limits
    and the sources behind each conclusion. Choose **Reopen investigation**
    to reuse the kit or troubleshoot a different noise source in **Northlight check**.
+7. Open **The Blank Column** at Northlight to talk to Ev or put the
+   conversation off. You can share a plan for the next watch, leave a
+   route untested or proceed straight to **Standing Watch**.
 
 Each ride takes 45 simulated minutes. You can leave early and revisit
 either site. A missed watch repeats. The journal distinguishes the time
@@ -251,7 +262,12 @@ before clearing site data or changing devices. To load a file, choose **Import s
 the mission step, and confirm replacement.
 
 The [save reader](src/save.ts) accepts only the current development format.
-Unreleased builds can break saves. Your optional nickname, motivation and
+Alpha 4B accepts only format 5. If the browser holds an older save,
+the game starts a temporary session with autosave paused. **Export save**
+copies that session. An export from the older build can only be used with
+a compatible build. Alpha 4B cannot import it. To replace the older progress
+and resume saving, open **Settings** and confirm **Restart mission** or
+import a format 5 save. Your optional nickname, motivation and
 experience are included in exported files.
 
 If another tab saves first, this tab stops saving. Export any progress you

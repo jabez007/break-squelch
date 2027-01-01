@@ -1,3 +1,4 @@
+import { inquire, type Inquiry } from './remember.ts'
 import { checkAtHome, newCheck, type HomeAction } from './homeCheck.ts'
 import { exchangeTime, readyToReturn, type Echo } from './echoRecord.ts'
 import { collect, compare, claims, type Claim, type RecordId } from './investigation.ts'
@@ -9,12 +10,12 @@ import { refreshStation } from './traffic.ts'
 type Bench = 'measure'|'battery'|'remote'|'attenuator'|'decode'|'listen'|'next'|'reset'
   | {baud:300|1200} | {khz:number} | {help:Task}
 export type Step = 'open'|'close'|'visit'|'return'|'log'|'ledger'|'kit'|'file'|'live'|'copy'
-  | Bench | {home:HomeAction} | {claim:Claim,links:[RecordId,RecordId]}
+  | Inquiry | Bench | {home:HomeAction} | {claim:Claim,links:[RecordId,RecordId]}
 
 function start(started:number):Echo {
   const task = () => ({guided:false,missed:false})
   return {
-    view:'shack',started,kit:false,receiver:{baud:300,battery:false,remote:false,attenuator:false},
+    view:'shack',book:{},started,kit:false,receiver:{baud:300,battery:false,remote:false,attenuator:false},
     index:0,khz:center,notice:'',records:[],conclusions:[],
     skills:{interference:task(),packet:task(),approach:task(),depart:task()},
   }
@@ -145,7 +146,7 @@ function travel(e:Echo,minute:number) {
   }
 }
 
-function work(e:Echo,step:Exclude<Step,'open'|'close'|'visit'|'return'>,minute:number) {
+function work(e:Echo,step:Exclude<Step,Inquiry|'open'|'close'|'visit'|'return'>,minute:number) {
   if (typeof step === 'object' && 'home' in step) {
     if (e.completedAt && e.view === 'shack') e.notice = checkAtHome(e.home ??= newCheck(),step.home,minute)
     return
@@ -184,7 +185,11 @@ export function journey(r:Region,step:Step):Region {
       minute += 45
       travel(echo,minute)
       break
-    default: work(echo,step,minute)
+    default:
+      if (typeof step==='object' && ('lead' in step || 'question' in step || 'note' in step)) {
+        echo.notice = ''
+        inquire(echo,r,step)
+      } else work(echo,step,minute)
   }
   return refreshStation(r,{...r,minute,echo})
 }

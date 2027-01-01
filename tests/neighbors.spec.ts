@@ -57,7 +57,7 @@ test('The driver and the landing clerk leave separate marks after a radio bookin
   await expect(page.locator('.ledger')).toContainText('Delivery verified')
   await take('Plan next trip','Revisit Millcross')
   await expect(page.locator('.town .speech')).not.toContainText('counting sacks')
-  await take('Speak to Rowan')
+  await take('Speak to Rowan','Show the signed tally')
   await expect(page.locator('.caption')).toContainText('all four arrived')
   await take('Return to Northlight','Basin map','Depart for Alder','Use portable rig')
   await watch()

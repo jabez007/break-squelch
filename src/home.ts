@@ -1,3 +1,4 @@
+import { handoverRoute } from './remember.ts'
 import { z } from 'zod'
 import type { Action, Region } from './region.ts'
 import { arrival, localTime, nextWindow, scheduled } from './schedule.ts'
@@ -114,7 +115,9 @@ function laterNote(r:Region,offer:string) {
 
 export function watchNote(r:Region) {
   const watch = r.watch
-  if (!watch) return 'The Chair Beside the Bench · Ev pulls up a chair and reaches for the dial. She stops. “The pump crew needs me for an hour. You can do the next one. I’ll be close.”'
+  if (!watch) {
+    return 'The Chair Beside the Bench · Ev reaches for the dial. She stops. “The pump crew needs me for an hour. You can do the next one. I’ll be close.'+handoverRoute(r)+'”'
+  }
   const events = watch.first ?? watch.current.events
   const filed = events.find(e => e.duty === 'file')
   if (!filed) return 'Ev left the watch card in your chair. Pick up where you left off.'
@@ -123,6 +126,11 @@ export function watchNote(r:Region) {
   const reason = r.home?.identity?.reason
   const offer = r.toolkit?.log.bank?.field ? 'The Quarry test notes are filed.' : 'Ev brought a load bank from Tomas at Quarry Exchange. The job slip is in the toolkit.'
   if (r.home?.reviewed) return laterNote(r,offer)
+  const review = events.some(event=>event.support==='guided')
+    ? 'You knew when to ask for help. That’s part of taking a watch too.'
+    : events.some(event=>event.support==='feedback')
+      ? 'I can see where you tried again. I’d want that in the log.'
+      : 'I wasn’t here for all of it. The log’s good. I can see what happened.'
   return 'The Morning After · Ev turns to the Millcross receipt. “'+localTime(ack.minute)
-    +'. You waited for the answer. I got to finish my tea this time. Keep the chair.” '+offer+(reason ? ' '+suggestions[reason] : '')
+    +'. You waited for the answer. '+review+' Keep the chair.” '+offer+(reason ? ' '+suggestions[reason] : '')
 }

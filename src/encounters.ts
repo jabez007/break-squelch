@@ -41,9 +41,12 @@ export function arrival(r:Region) {
 
 export type Reply = (typeof visits)[Town]['replies'][number]['id']
 export type Inspection = 'person'|'tally'|'tags'|'ledger'|'set'|'dock'
-interface Node { text:string, clip?:string, replies?:readonly {id:Reply,label:string,line:string}[] }
+export interface DialogueReply<Id extends string> { id:Id,label:string,line:string }
+interface Node { text:string, clip?:string, replies?:readonly DialogueReply<Reply>[] }
 
-export type Decision = 'propose'|'defer'|'resume'|'book'|'wait-cart'|'load'|'receipt'
+export const millMemory = 'We used to get these little acknowledgments. Then you’d wait for the truck. And wait. I wonder what the folks at Bellweather wrote down.'
+
+export type Decision = 'show-tally'|'remember'|'propose'|'defer'|'resume'|'book'|'wait-cart'|'load'|'receipt'
   | 'plan'|'file'|'retry'|'use-log'|'second'
 export interface Choice {
   action:Decision
@@ -56,6 +59,14 @@ function millChoices(r:Region):Choice[] {
   const n = r.neighbors!
   if (!n.Millcross?.met || !n.tally || !n.tags) return []
   if (!n.proposed) return [{action:'propose',label:'Offer the mill yard for loading',show:'person'}]
+  const options = cartChoices(r)
+  if (n.receipt && !n.told) options.push({action:'show-tally',label:'Show the signed tally to Rowan',show:'person'})
+  if (!n.memory) options.push({action:'remember',label:'Ask Rowan about the old requests',show:'person',line:millMemory})
+  return options
+}
+
+function cartChoices(r:Region):Choice[] {
+  const n = r.neighbors!
   if (n.deferred) return [{action:'resume',label:'Resume collection check'}]
   switch (cartState(r)) {
     case 'pending': return [{action:'defer',label:'Leave it pending',show:'person'}]
@@ -167,12 +178,12 @@ export function encounter(r:Region,object:Inspection):Node {
 
 function rowan(r:Region):Node {
   const n = r.neighbors!
-  if (n.receipt) return {text:'Riverbend confirmed all four arrived. That’s one promise we can mark complete.',clip:'rowan-receipt'}
+  if (n.told) return {text:'Riverbend confirmed all four arrived. That’s one promise we can mark complete.',clip:'rowan-receipt'}
   if (n.loaded) return {text:'I saw those four go. Let’s get a second count at the other end.'}
   if (cartState(r) === 'missed') return {text:'We put them back under cover. Can you get us another time?'}
   if (cartState(r) === 'ready') return {text:'The cart is here. Give me a hand counting the blue tags as they go on?'}
   if (n.booking) return {text:'That’s a time I can put on the board. I’ll have the four out under the awning.'}
   if (n.deferred) return {text:'Leave it pending. I’ll take “I don’t know” over something I have to explain away tomorrow.'}
-  if (n.proposed) return {text:'We used to get these little acknowledgments. Then you’d wait for the truck. And wait. I wonder what the folks at Bellweather wrote down.'}
+  if (n.proposed) return {text:'Do you know when they can send the cart? That empty space on the board reminds me of the old requests.'}
   return {text:'Four can go. Two stay here. The crew can take them from the mill yard at Millcross. I need a time. Check the board against the blue tags for me?'}
 }
