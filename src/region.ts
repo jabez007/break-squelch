@@ -1,3 +1,4 @@
+import type { Quarry } from './quarry.ts'
 import { town, type Neighbors, type Town } from './settlementRecord.ts'
 import { atHome, isHomeAction, type Home, type HomeAction } from './home.ts'
 import type { Toolkit } from './toolkit/book.ts'
@@ -23,7 +24,7 @@ interface Attempt {
 export interface Region {
   minute: number
   site: Location
-  view: Town | 'shack' | 'depot' | 'radio' | 'repair' | 'lab'
+  view: Town | 'Quarry' | 'shack' | 'depot' | 'radio' | 'repair' | 'lab'
   rig: Rig
   lab: Bench
   controller: Controller
@@ -41,6 +42,7 @@ export interface Region {
   watch?: Watch
   toolkit?: Toolkit
   home?: Home
+  quarry?: Quarry
   neighbors?: Neighbors
 }
 
@@ -107,11 +109,11 @@ export function atDepot(r:Region) {
 }
 
 export function atStation(r:Region) {
-  return r.site === 'Northlight' && !atDepot(r) && !town(r)
+  return r.site === 'Northlight' && !atDepot(r) && !town(r) && r.view!=='Quarry'
 }
 
 export function awayFromRig(r:Region,action:unknown) {
-  if (town(r)) return action !== 'manual'
+  if (r.view==='Quarry' || town(r)) return action !== 'manual'
   return atDepot(r) && action !== 'shack' && action !== 'manual'
 }
 

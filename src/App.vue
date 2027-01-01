@@ -340,10 +340,10 @@ async function restore(next = newGame()) {
     <p v-else-if="panel === 'Transceiver'">{{ powered ? 'Receiver online. ' + mentor(game) : 'The dial is dark. Check the power supply on the workbench.' }}</p>
     <template v-else-if="panel === 'Basin map'">
       <BasinMap @travel="dialog?.close(); stationPanel?.travel($event)" :region="game.region" @pack="regional(dispatch(game.region!,'pack-meter'))" :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
-      <button v-if="game.region && !town(game.region)" @click="dialog?.close(); stationPanel?.depart()">
+      <button v-if="game.region && !town(game.region) && game.region.view!=='Quarry'" @click="dialog?.close(); stationPanel?.depart()">
         {{ game.region.site === 'Ridge' ? 'Return to Northlight' : 'Depart for Alder Ridge' }} · 30 min
       </button>
-      <button v-if="game.region?.site==='Northlight' && !town(game.region)" @click="dialog?.close(); stationPanel?.depot()">Revisit Larch Depot · 25 min each way</button>
+      <button v-if="game.region?.site==='Northlight' && !town(game.region) && game.region.view!=='Quarry'" @click="dialog?.close(); stationPanel?.depot()">Revisit Larch Depot · 25 min each way</button>
       <button v-if="game.step === 5 && !game.away" @click="dialog?.close(); act(game.packed ? 'travel' : 'pack')">{{ game.packed ? 'Depart for Larch Depot' : 'Pack for the trail' }}</button>
     </template>
     <template v-else-if="panel === 'Field manual' && game.region && !game.region.completedAt">

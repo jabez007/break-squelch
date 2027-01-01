@@ -49,12 +49,12 @@ function file() {
     <article>
       <section class="instrument">
         <div class="row">
-          <span class="eyebrow"><Wrench /> Northlight · Operator’s toolkit</span>
-          <button @click="emit('change',leaveShop(region))">Back to station</button>
+          <span class="eyebrow"><Wrench /> {{ region.view==='Quarry' ? 'Quarry' : 'Northlight' }} · Operator’s toolkit</span>
+          <button @click="emit('change',leaveShop(region))">{{ region.view==='Quarry' ? 'Back to Quarry' : 'Back to station' }}</button>
         </div>
         <h1 ref="heading" tabindex="-1">{{ task?.title ?? 'Workshop desk' }}</h1>
         <div v-if="id==='shop'" class="paper">
-          <p>Tomas Reed · “Quarry Exchange has a load bank that went quiet. Can you find the open and write down a test that Ben can repeat?”</p>
+          <p>Tomas Reed · “This practice bank can be wired two ways. Leave a test that Ben can repeat. We keep the stores work order at Quarry.”</p>
           <p>Choose a workshop loan or take a request on the club duty sheet. You can leave any job and come back to it.</p>
         </div>
         <template v-else-if="track.started!==undefined">

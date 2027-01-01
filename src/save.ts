@@ -1,3 +1,4 @@
+import { quarryRecord, validQuarry } from './quarry.ts'
 import { settlementRecord, town, towns, validNeighbors } from './settlementRecord.ts'
 import { homeRecord, reviewAvailable } from './home.ts'
 import { toolkitRecord, validToolkit } from './toolkit/book.ts'
@@ -111,7 +112,7 @@ const contact = attempt.refine(a => a.rig.mode === 'FM' &&
   a.reading.station === 'Riverbend' && a.reading.reason === 'contact')
 
 const region = z.strictObject({
-  minute, site, view:z.enum(['radio','repair','lab','shack','depot',...towns]), rig, controller, lab:bench('Fuse',12),
+  minute, site, view:z.enum(['radio','repair','lab','shack','depot','Quarry',...towns]), rig, controller, lab:bench('Fuse',12),
   guided:flag, missed:flag, completedAt:minute.nullable(),
   prediction:z.strictObject({choice:z.enum(['stronger','weaker']),before:z.number(),after:z.number()}).nullable(),
   trial:trial.nullable(),
@@ -120,14 +121,14 @@ const region = z.strictObject({
     && a.rig.tone === repeater.tone && a.reading.via).nullable(),
   last:attempt.nullable(),
   heardAt:minute.optional(), traffic:trafficRecord.optional(),echo:echoRecord.optional(),watch:watchRecord.optional(),
-  toolkit:toolkitRecord.optional(), home:homeRecord.optional(), neighbors:settlementRecord.optional(),
-}).refine(validRegion).refine(validNeighbors).refine(validEcho).refine(validWatch).refine(validToolkit).refine(r => !r.heardAt || r.heardAt <= r.minute)
+  quarry:quarryRecord.optional(), toolkit:toolkitRecord.optional(), home:homeRecord.optional(), neighbors:settlementRecord.optional(),
+}).refine(validRegion).refine(validQuarry).refine(validNeighbors).refine(validEcho).refine(validWatch).refine(validToolkit).refine(r => !r.heardAt || r.heardAt <= r.minute)
   .refine(r => !r.traffic || (!!r.completedAt && requestIds.every(id =>
     validTicket(id,r.traffic![id],r.completedAt!,r.minute))))
 
 const schema = firstContact.safeExtend({region:region.optional(),exam:examRecord.optional(),plans:planning.optional()})
   .refine(g => !g.region || (g.step === 7 && g.region.minute >= g.minute))
-const version = 5
+const version = 6
 export class UnsupportedSaveError extends Error {}
 export class NewerSaveError extends UnsupportedSaveError {}
 const saveFile = z.strictObject({version:z.literal(version), game:schema, checksum:z.string()})

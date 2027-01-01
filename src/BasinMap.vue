@@ -24,7 +24,7 @@ const props = defineProps<{ region?:Region, evidence: Entry[], recovered: boolea
 const heard = computed(() => props.evidence.some(item => item.id === 'observation.millcross.first-reception'))
 const contact = computed(() => props.evidence.some(item => item.id === 'clue.e03'))
 
-function trip(r:Region,to:Town) {
+function trip(r:Region,to:Town | 'Quarry') {
   const travel = journeyTime(r,to)
   const arrival = r.minute+travel
   const open = openingTime(arrival)
@@ -104,14 +104,15 @@ const depot = plot({x:9/Math.SQRT2, y:-9/Math.SQRT2})
           <button v-if="town(region)!==to" @click="emit('travel',to)">{{ region.neighbors?.[to] ? 'Revisit' : 'Visit' }} {{ to }} · {{ trip(region,to) }}</button>
           <span v-else>{{ to }} · Here</span>
         </template>
-        <button v-if="town(region)" @click="emit('travel','Northlight')">Return to Northlight · {{ journeyTime(region,'Northlight') }} min</button>
+        <button v-if="signed(region) && region.view!=='Quarry'" @click="emit('travel','Quarry')">{{ region.quarry ? 'Revisit' : 'Visit' }} Quarry Exchange · {{ trip(region,'Quarry') }}</button>
+        <button v-if="town(region) || region.view==='Quarry'" @click="emit('travel','Northlight')">Return to Northlight · {{ journeyTime(region,'Northlight') }} min</button>
       </div>
     </template>
     <p>Northlight and Larch Depot visited. Alder Ridge · {{ region.home?.ridge || region.controller.fixed || region.site === 'Ridge' || region.trial?.site==='Ridge' ? 'Visited' : 'Trail open' }}. Check the controller circuit with a meter. Take the portable radio on the ridge trail.</p>
-    <button v-if="!town(region) && region.site==='Northlight' && !region.home?.meter" @click="pack">Pack bench meter</button>
+    <button v-if="!town(region) && region.view!=='Quarry' && region.site==='Northlight' && !region.home?.meter" @click="pack">Pack bench meter</button>
     <p ref="packed" tabindex="-1" role="status">{{ region.home?.meter ? 'Bench meter packed.' : 'A loan meter is available in the cabinet at Alder.' }}</p>
     <p v-if="region.echo">Bellweather Station · {{ region.echo.visited ? 'Visited' : 'Lead from Ev' }}. Take the archive trail through the investigation at Northlight.</p>
-    <p v-if="signed(region)">Quarry Exchange · Work orders at the Northlight bench.</p>
+    <p v-if="signed(region)">Quarry Exchange · {{ region.view==='Quarry' ? 'Here' : region.quarry ? 'Visited' : 'Workshop open' }}. The Northlight toolkit stays available.</p>
     <h3>Radio paths</h3>
     <p>Lines show logged routes and leads. Estimates below assume you retune only the dial at {{ region.site }}.</p>
     <details v-for="c in routes" :key="c.khz">

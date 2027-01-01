@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import QuarryScene from './QuarryScene.vue'
 import { computed, nextTick, ref, watchPostEffect } from 'vue'
 import { Check, Map, MapPin, RadioTower, Truck, Wrench } from '@lucide/vue'
 import { online, type Region } from './region.ts'
@@ -151,6 +152,7 @@ async function shopChange(r:Region) {
   if (!moved) return
   await nextTick()
   if (r.toolkit?.active) document.querySelector<HTMLElement>('.shop h1')?.focus()
+  else if (r.view==='Quarry') jump(document.querySelector<HTMLElement>('.world h2') ?? undefined)
   else title.value?.focus()
 }
 
@@ -221,6 +223,7 @@ async function act(action:Operation) {
     <section class="station-bar"><p role="status">{{ inspection || 'The hook where you found the microphone is empty. The tool case is still here.' }}</p></section>
   </main>
   <Toolkit v-else-if="region.toolkit?.active" :region="region" @change="shopChange" @checkpoint="emit('checkpoint')" />
+  <QuarryScene v-else-if="region.view==='Quarry'" :region="region" @map="emit('open','Basin map')" @travel="travel" @change="shopChange" />
   <WatchPanel v-else-if="region.watch?.open" :region="region" @change="watchChange" @checkpoint="emit('checkpoint')" />
   <EchoPanel :region="region" :account="account" :briefing="firstBriefing" v-else-if="region.echo && region.echo.view !== 'closed'" :echo="region.echo" :minute="region.minute" @act="investigate" />
   <main v-else class="wrap regional" :class="[{exploring:room},region.site,dayPart(region.minute)]">
@@ -275,6 +278,7 @@ async function act(action:Operation) {
           <button v-if="home && region.echo?.completedAt" :class="{primary:!signed(region)}" @click="takeWatch()">
             {{ region.watch ? 'Reopen Standing Watch' : 'Standing Watch' }}
           </button>
+          <button v-if="home && signed(region)" @click="emit('open','Basin map')">Quarry Exchange · Plan a visit</button>
           <button v-if="home && signed(region)" class="primary" @click="shopChange(openShop(region))"><Wrench /> Operator’s toolkit</button>
           <button v-if="home && region.echo?.completedAt" @click="emit('checkpoint')">Technician checkpoint</button>
           <button v-if="home && exchangeTime(region)" @click="investigate('open')">

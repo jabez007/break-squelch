@@ -1,3 +1,4 @@
+import quarry from '../art/quarry.webp'
 import { town } from '../settlementRecord.ts'
 import mill from '../art/millcross.webp'
 import landing from '../art/riverbend.webp'
@@ -67,6 +68,19 @@ export const places = {
       point('map','Basin map',Map,7,33),
     ],
   },
+  Quarry: {
+    name:'Quarry Exchange', art:quarry, alt:'Tomas leans over the meter. Ben takes notes below a mended clock. A toy truck sits by the drawers.',
+    points:[
+      point('tomas','Talk to Tomas',MessageCircle,22,54),
+      point('ben','Talk to Ben',MessageCircle,69,53),
+      point('orders','Work orders',ClipboardList,51,43),
+      point('stock','Compare stock tags',Boxes,79,35),
+      point('test','Test bench',Wrench,52,79),
+      point('returns','Return shelf',Archive,93,30),
+      point('map','Basin map',Map,10,44),
+      point('exit','Return to Northlight · 45 min',Footprints,9,74),
+    ],
+  },
   Bellweather: {
     name:'Bellweather Station', art:archive, alt:'Rain streaks the windows. Imani waits by the files, a receiver, an open ledger and a portable kit.',
     points:[
@@ -85,6 +99,7 @@ export const places = {
 export type Place = keyof typeof places
 export function location(game:Readonly<Game>):Place {
   const visiting = game.region && town(game.region)
+  if (game.region?.view==='Quarry') return 'Quarry'
   if (visiting) return visiting
   if (game.region?.view === 'depot') return 'Depot'
   if (game.region?.echo?.view === 'archive') return 'Bellweather'
