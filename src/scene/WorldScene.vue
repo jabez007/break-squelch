@@ -46,6 +46,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
       </div>
       <div class="weather"></div>
       <i v-if="place==='Northlight' && !live" class="unlit"></i>
+      <i v-if="place==='Ridge'" class="cabinet" :class="{energized:live}"></i>
       <i v-if="live" class="lamp"></i>
     </div>
     <p v-else role="status">Illustration unavailable. {{ scene.alt }}</p>
@@ -149,7 +150,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
 .painting::after { content:''; position:absolute; inset:0; background:linear-gradient(#081320aa,transparent 26%,transparent 78%,#08121a77) }
 .ident { display:flex; justify-content:space-between; align-items:start; gap:6px; padding:clamp(9px,1.6vw,24px); text-shadow:0 2px 6px #000 }
 .painting + .ident { z-index:1; position:absolute; inset:0 0 auto }
-.ident :slotted(button) { background:#0b1821bd; font:500 12px var(--mono); padding:4px 8px; min-height:34px; margin-top:3px }
+.ident :slotted(button) { background:#0b1821bd; font:500 12px var(--mono); padding:4px 8px; min-height:44px; margin-top:3px }
 .ident strong { font:700 clamp(22px,2.8vw,42px)/1 var(--title); display:block }
 .ident button,.pins button { background:#0b1821dd; border:1px solid #ffe1a88c; color:#fff0cd; box-shadow:0 2px 9px #0006 }
 .ident button { padding:6px 12px }
@@ -168,23 +169,24 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
 .weather { position:absolute; inset:0; pointer-events:none }
 .Bellweather .weather { background:repeating-linear-gradient(107deg,transparent 0 17px,#dff7ff30 18px,transparent 19px 31px); width:42%; height:20%; mask-image:linear-gradient(black,transparent) }
 @media(prefers-reduced-motion:no-preference){
-  .painting { animation:arrive .65s ease-out }
-  .painting::after { animation:curtain .78s ease-out }
-  @keyframes curtain { from { box-shadow:inset 0 0 80px 50px #050a10 } }
+  /* Enter a site once. Changing tools must not restart the arrival fade. */
+  .world { animation:arrive .48s ease-out }
   .lamp { animation:blink 2s ease infinite alternate }
   .weather { background:radial-gradient(ellipse at 20% 25%,#ffb54820,transparent 41%); animation:glow 5s ease-in-out infinite alternate }
   .Ridge .weather,.Depot .weather { background:radial-gradient(ellipse at 50% 50%,#bceaff24,transparent 40%); animation:drift 14s ease-in-out infinite alternate }
   .Bellweather .weather { animation:rain 1s linear infinite }
-  .paused * { animation-play-state:paused }
+  .world.paused,.world.paused * { animation-play-state:paused }
 }
 @keyframes blink { to { opacity:.4 } }
-@keyframes arrive { from { opacity:.2; transform:translateY(5px) } }
+@keyframes arrive { from { opacity:.2 } }
 @keyframes glow { to { opacity:.2 } }
 @keyframes drift { from { translate:-22% } to { translate:20% } }
 @keyframes rain { to { background-position:-32px 0 } }
 @media(max-width:960px){
   .suggested { display:flex; gap:6px; align-items:center; color:var(--gold); font-size:15px; margin-top:5px }
   .painting + .ident { position:static; align-items:center }
+  .ident :slotted(span) { display:block; font-size:12px }
+  .ident button { padding:6px 8px }
   .world { display:flex; flex-direction:column }
   .ident { order:-1 }
   .painting { aspect-ratio:1942/809 }
@@ -207,18 +209,27 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
   translate:calc(0% - var(--x)) calc(0% - clamp(40%,var(--y),60%));
 }
 .approach::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,#09111225,#09111255 32%,#091112eb 80%) }
+.cabinet { position:absolute; left:13.8%; top:54%; width:5.4%; height:6%; background:#190d09c9; border:1px solid #402416; border-radius:2px }
+.cabinet.energized {
+  border:none;
+  background:radial-gradient(ellipse,#edffe0 0 8%,#73ffaecc 22%,#0dcb7799 42%,transparent 73%) 0 0 / 33.333% 100%;
+  filter:drop-shadow(0 0 4px #7cfda0);
+}
 .unlit { position:absolute; inset:58.5% 48.5% 33% 31.6%; background:#14191cba; backdrop-filter:grayscale(1); border-radius:2px }
 @media(prefers-reduced-motion:no-preference) {
-  .approach .painting { animation:approach .36s ease-out both; transform-origin:var(--x) var(--y) }
+  .approach .painting { animation:approach .3s ease-out; transform-origin:var(--x) var(--y) }
   @keyframes approach { from { transform:scale(.82); opacity:.45 } }
 }
 @media(max-width:960px) {
-  .approach .painting { width:156%; left:clamp(22%,var(--x),78%); top:calc(60px + 5vh) }
+  .approach .painting { width:172%; left:clamp(26%,var(--x),74%); top:calc(44px + 5vh); translate:calc(0% - var(--x)) calc(0% - var(--y)) }
   :is(.Northlight,.Ridge) .pins { grid-template-columns:repeat(2,minmax(0,1fr)); padding:6px; gap:3px }
   :is(.Northlight,.Ridge) .pins button { border-radius:3px; font-size:14px; gap:7px; border:0; border-bottom:1px solid #554732; box-shadow:none; min-height:45px }
   :is(.Northlight,.Ridge) .pins button::before { color:var(--gold) }
   :is(.Northlight,.Ridge) .pins button:is(.target,:hover,:focus-visible)::before { color:inherit }
-  .approach::after { background:linear-gradient(transparent,#091112 38vh) }
+  .approach::after { background:linear-gradient(transparent 12vh,#091112 36vh) }
+  .ident button { font-size:14px }
+  .ident :slotted(button) { font-size:11px; gap:3px; padding-inline:5px }
+  .ident .suggested { font-size:14px }
 }
 @media(min-width:961px) and (pointer:fine) {
   :is(.Ridge,.Northlight) .pins button {

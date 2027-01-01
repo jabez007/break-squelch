@@ -47,8 +47,20 @@ const mission = ref<HTMLElement>()
 const place = computed(() => location(game.value))
 const trail = ref('')
 watch(place,(to,from) => {
-  if (ready.value) trail.value = places[from].name+' → '+places[to].name
+  if (ready.value && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    trail.value = places[from].name+' → '+places[to].name
 },{flush:'sync'})
+// The journey is already committed. Dismissing its caption never travels again.
+watch(trail,(caption,_,cleanup) => {
+  if (!caption) return
+  const skip = () => { trail.value = '' }
+  document.addEventListener('keydown',skip)
+  document.addEventListener('pointerdown',skip)
+  cleanup(() => {
+    document.removeEventListener('keydown',skip)
+    document.removeEventListener('pointerdown',skip)
+  })
+})
 const daylight = computed(() => ['Morning','Afternoon'].includes(dayPart(game.value.region?.minute ?? game.value.minute)))
 const audio = useAudio(place,daylight)
 provide(mixerKey,audio)

@@ -75,6 +75,10 @@ const highlight = computed<Target>(() => {
 })
 const arrival = computed(() => {
   if (inspection.value) return inspection.value
+  if (!home.value && props.region.relay && online(props.region))
+    return 'Riverbend answered through Alder. The downhill trail leads back to Northlight.'
+  if (!home.value && props.region.controller.fixed && !online(props.region))
+    return 'The new return strap is in place. The controller is switched off.'
   if (!home.value) return online(props.region)
     ? 'The relay holds. On the case beside the trail, the portable set is ready for a call.'
     : 'Wind tugs at the tower stays. The relay is silent. '+(props.region.home?.meter ? 'Your bench meter is in the pack.' : 'Borrow the meter in the cabinet.')
@@ -295,6 +299,7 @@ async function act(action:Operation) {
       <section class="station-bar">
         <template v-if="room">
           <div class="eyebrow">{{ identity?.name || (home ? 'Northlight' : 'Alder Ridge') }} · {{ current }} · {{ online(region) ? 'Relay online' : 'Relay offline' }}</div>
+          <span v-if="home && region.relay" class="sr">Riverbend contact logged via Alder · {{ localTime(region.relay.minute) }}</span>
           <p ref="arrivalLine" aria-live="polite">{{ arrival }}</p>
           <p v-if="home && region.quarry?.stores">{{ boxStatus(region) }}</p>
           <p v-if="home" class="slate">
@@ -303,7 +308,6 @@ async function act(action:Operation) {
             <span v-if="identity?.reason">{{ reasons[identity.reason] }}</span>
           </p>
         </template>
-
         <button v-if="home && room && region.echo?.visited && !region.watch"
           @click="investigate('open')">
           The Blank Column ·
@@ -407,8 +411,9 @@ async function act(action:Operation) {
 .exploring .station-bar p { font-size:18px; margin-top:7px }
 .exploring .station-bar .slate { font-size:16px }
 @media(max-width:640px){
-  .return-strip { gap:4px; padding:6px 9px }
-  .return-strip h2 { font-size:19px }
+  .return-strip { gap:4px; padding:6px 9px; justify-content:space-between }
+  .return-strip button:last-child { margin-left:0 }
+  .return-strip h2 { font-size:19px; scroll-margin-top:185px }
   .return-strip h2 svg { display:none }
   .return-strip .mono { order:4 }
   .return-strip button { font-size:14px; padding:6px }
