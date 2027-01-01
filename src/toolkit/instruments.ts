@@ -5,6 +5,10 @@ export type Layout = 'series'|'parallel'
 export type Mode = 'Ω'|'V'|'mA'
 export type Socket = Element|'link'
 
+export function bankCase(teach:boolean) {
+  return {voltage:6,second:200,layout:teach ? 'parallel' : 'series',fault:teach ? 'R1' : 'R2'} as const
+}
+
 // Isolated 100 Ω + interchangeable resistor. One open at most.
 export function loadBank(v:number,second:number,layout:Layout,open?:Element) {
   const r1 = open === 'R1' ? Infinity : 100
