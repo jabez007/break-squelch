@@ -4,7 +4,7 @@
 
 **Purpose:** Develop T09 (Fix Something That Matters), T10 (The Basin Is Listening), the Quarry Exchange settlement visits, Tomas Reed and Ben Calderon's relationship, and the integration of practical electronics work into the story.
 
-**Status:** Proposed narrative and playable encounter design, not an implementation handoff. Alpha 4B is in progress. Reconcile exact world-state prerequisites, supported Toolkit cases, equipment, names and dialogue with the final 4B code before implementation. This document expands the earlier Alpha 4 settlement-quest design; it does not supersede the authoritative history of the Silence.
+**Status:** Proposed narrative and playable encounter design. Before implementation, check the prerequisites, Toolkit cases, equipment, names and dialogue against [Alpha 4B](alpha-4b.md). This draft expands the earlier Alpha 4 settlement quests. The history of the Silence remains authoritative.
 
 ## 1. Dramatic premise
 
@@ -506,7 +506,7 @@ Reuse the 4A quest architecture and the 4B narrative/evidence integration. The q
 
 Minimal new narrative state may track selected work-order assignment, seen dialogue, deferred follow-up, explicit story-ending completion, and the chosen closing response where useful. Work orders distinguish requested, in progress, diagnosed, allocated, verified, awaiting return, returned and deferred when appropriate. Use existing domain state if those distinctions exist already. Repeated practice must not replace a first signed watch log or completed work-order history.
 
-Maintain same-version save/restore validation and consistent retry/resume behavior at each encounter. Jimmy permits breaking prerelease save compatibility until the first public alpha; no elaborate old-save migration requirement here. An incompatible save must be presented clearly rather than silently overwritten. Static hosting, local persistence and assets with no runtime network dependence remain requirements.
+Maintain same-version save/restore validation and consistent retry/resume behavior at each encounter. Until the first public alpha, each build supports only its current save format. An incompatible save must be presented clearly rather than silently overwritten. Static hosting, local persistence and assets with no runtime network dependence remain requirements.
 
 **Core delivery:** Quarry illustrated environment and Q1; one complete Q2 job using existing simulation; Q3 changed-case collaboration and Tomas/Ben beat; Q4 actual return/defer consequence; Q6 state-aware epilogue; preserve M3D and the ongoing free-play loop.
 

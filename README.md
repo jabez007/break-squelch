@@ -56,7 +56,9 @@ describes the communities in the basin. The [Ashwater Basin settlement
 dossiers](docs/break-squelch-ashwater-basin-settlement-dossiers.md)
 expand on local operators, institutions and relationships. The
 [principal character dossiers](docs/break-squelch-principal-character-dossiers.md)
-propose individual motives and relationships.
+propose individual motives and relationships. The
+[Quarry Exchange and epilogue draft](docs/break-squelch-alpha-4c-quarry-and-epilogue.md)
+outlines the proposed close of the Technician campaign.
 
 ## Play locally
 
