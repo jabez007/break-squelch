@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { status } from './quarry.ts'
+import { note } from './service.ts'
 import { signed } from './toolkit/book.ts'
 import { explain } from './radioReport.ts'
 import { landingProof } from './settlementRecord.ts'
@@ -16,6 +18,15 @@ const job = computed(() => collection(props.region))
 
 <template>
   <section v-if="exchangeTime(region)" class="ledger">
+    <template v-if="region.quarry?.stores && region.view!=='Riverbend'">
+      <h3>Millcross test box · M1</h3>
+      <p>{{ status(region) }}</p>
+      <p>{{ note('stores',region.quarry.stores) }}</p>
+      <p v-if="region.quarry.reported">Reported unfinished · {{ localTime(region.quarry.reported) }}</p>
+      <p v-if="region.quarry.collected">Collected · {{ localTime(region.quarry.collected) }}</p>
+      <p v-if="region.quarry.received">Signed at Millcross · {{ localTime(region.quarry.received) }}</p>
+      <p v-if="region.quarry.ben">Ben’s method · B2 · {{ note('ben',region.quarry.ben) }}</p>
+    </template>
     <h3>{{ job.title }} · {{ job.status }}</h3>
     <p>6 offered · 4 requested · 2 retained at Millcross</p>
     <p>Agreement acknowledged · {{ localTime(exchangeTime(region)!) }}</p>

@@ -1,3 +1,4 @@
+import { handoff, status } from '../src/quarry.ts'
 import { service, type BenchAction, type Job } from '../src/service.ts'
 import { observations } from '../src/technician/readiness.ts'
 import assert from 'node:assert/strict'
@@ -77,4 +78,29 @@ test('Ben’s parallel case has a surviving branch and requires fresh tests',asy
   assert.ok(!log[1].transfer)
   const clean = run(later,'ben',...bench,{fit:'R1'},'switch',testLink,{file:540})
   assert.ok(observations({...game,region:clean}).some(row=>row.group==='T7D' && row.transfer && row.note.startsWith('Quarry service')))
+})
+
+test('deferral, a report to Rowan, pickup and receipt are distinct and survive both roads',async()=>{
+  const initial = run(visit(),'stores',...bench,'defer')
+  assert.equal(handoff(initial,'collect'),initial)
+  const atMill = settle(initial,'Millcross')
+  assert.equal(handoff(atMill,'report'),atMill)
+  const reported = await restore(handoff(settle(atMill,'hello'),'report'))
+  assert.ok(reported.quarry!.reported)
+  assert.equal(reported.quarry!.received,undefined)
+  const done = run(settle(reported,'Quarry'),'stores','resume',{fit:'R2'},'switch',testLink,{file:120})
+  assert.match(status(done),/shelf/)
+  assert.equal(handoff(settle(done,'Millcross'),'deliver').quarry!.received,undefined)
+  const carry = await restore(handoff(done,'collect'))
+  assert.equal(handoff(carry,'collect'),carry)
+  assert.match(status(carry),/pack/)
+  const home = await restore(settle(carry,'Northlight'))
+  const receipt = await restore(handoff(settle(home,'Millcross'),'deliver'))
+  assert.ok(receipt.quarry!.received)
+  assert.equal(handoff(receipt,'deliver'),receipt)
+  assert.equal(receipt.neighbors!.receipt,undefined)
+  const bad = structuredClone(receipt)
+  delete bad.quarry!.collected
+  await assert.rejects(restore(bad))
+  await assert.rejects(restore({...carry,quarry:{...carry.quarry!,received:carry.minute}}))
 })

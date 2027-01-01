@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { status as boxStatus } from './quarry.ts'
 import QuarryScene from './QuarryScene.vue'
 import { computed, nextTick, ref, watchPostEffect } from 'vue'
 import { Check, Map, MapPin, RadioTower, Truck, Wrench } from '@lucide/vue'
@@ -241,6 +242,7 @@ async function act(action:Operation) {
         <template v-if="room">
           <div class="eyebrow">{{ identity?.name || 'Northlight' }} · {{ current }} · {{ online(region) ? 'Relay online' : 'Relay offline' }}</div>
           <p ref="arrivalLine" aria-live="polite">{{ arrival }}</p>
+          <p v-if="home && region.quarry?.stores">{{ boxStatus(region) }}</p>
           <p v-if="home" class="slate">
             <button @click="board?.show()">View schedule &amp; operator page</button>
             <span role="status">{{ schedule.ready ? 'Rowan on watch now' : 'Rowan · '+localTime(schedule.at) }}</span>

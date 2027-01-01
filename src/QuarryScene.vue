@@ -3,7 +3,8 @@ import { computed, nextTick, ref } from 'vue'
 import ServiceBench from './ServiceBench.vue'
 import { localTime } from './schedule.ts'
 import { benShift, note, service, type Job } from './service.ts'
-import { conversations } from './quarry.ts'
+import TestBox from './TestBox.vue'
+import { conversations, handoff, status } from './quarry.ts'
 import type { Region } from './region.ts'
 import { openJob } from './toolkit/book.ts'
 import WorldScene from './scene/WorldScene.vue'
@@ -15,6 +16,10 @@ const emit = defineEmits<{change:[region:Region],map:[],travel:[to:'Northlight']
 const q = computed(()=>props.region.quarry!)
 const due = computed(()=>benShift(props.region))
 const job = ref<Job>()
+function collect() {
+  emit('change',handoff(props.region,'collect'))
+  focus()
+}
 function begin(id:Job) {
   if (!q.value[id]) emit('change',service(props.region,id,'accept').region)
   job.value = id
@@ -48,6 +53,7 @@ function reply(_:string,line:string) {
     <WorldScene place="Quarry" :minute="region.minute" highlight="orders" @use="show">
       <template #name><h2 tabindex="-1">Quarry Exchange</h2></template>
       <template #layers>
+        <TestBox v-if="q.stores?.filed && !q.collected" style="right:2%;top:30%;width:9%" />
         <div v-if="q.ben?.filed" class="method" aria-hidden="true">B2<br>✓</div>
       </template>
     </WorldScene>
@@ -76,7 +82,12 @@ function reply(_:string,line:string) {
         </div>
         <p>Ben · “That tells me which drawer. Still have to check the drawing.”</p>
       </template>
-      <p v-else-if="here==='returns'">Ben · “Nothing for collection on our shelf. Red tags stay over by the drawers.”</p>
+      <template v-else-if="here==='returns'">
+        <h2>Return shelf</h2>
+        <p role="status">{{ status(region) }}</p>
+        <button v-if="q.stores?.filed && !q.collected" class="primary" @click="collect">Collect the test box for Rowan</button>
+        <button v-if="q.collected && !q.received" @click="emit('map')">Find Millcross on the map</button>
+      </template>
       <template v-else-if="here==='orders' || here==='test'">
         <h2>Millcross stores · M1</h2>
         <p v-if="!q.stores">Ben · “Rowan’s test box stopped drawing current. That’s not much to go on.”</p>
@@ -98,6 +109,7 @@ function reply(_:string,line:string) {
         </template>
       </div>
       <div class="actions">
+        <button v-if="q.stores?.filed && here!=='returns'" @click="show('returns')">Check return shelf</button>
         <button v-if="job || here!=='orders'" @click="show('orders')">Read the board</button>
         <button @click="emit('change',openJob(props.region,'bank',Date.now()))">Free lab · load bank</button>
         <button @click="emit('map')">Plan the road home</button>
