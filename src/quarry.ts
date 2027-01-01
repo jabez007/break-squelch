@@ -1,9 +1,12 @@
+import { benShift, serviceRecord, validOrder } from './service.ts'
 import { z } from 'zod'
 import type { Region } from './region.ts'
 import { signed } from './toolkit/book.ts'
 import type { DialogueReply } from './encounters.ts'
 
-export const quarryRecord = z.strictObject({first:z.int().nonnegative()})
+export const quarryRecord = z.strictObject({
+  first:z.int().nonnegative(),stores:serviceRecord.optional(),ben:serviceRecord.optional(),
+})
 export type Quarry = z.infer<typeof quarryRecord>
 
 export function validQuarry(r:Region) {
@@ -12,6 +15,9 @@ export function validQuarry(r:Region) {
   if (!signed(r)) return false
   const filed = (r.watch!.first ?? r.watch!.current.events).at(-1)!
   if (q.first<filed.minute || q.first>r.minute) return false
+  if (q.stores && !validOrder('stores',q.stores,q.first,r.minute)) return false
+  const due = benShift(r)
+  if (q.ben && (!due || !validOrder('ben',q.ben,due,r.minute))) return false
   return r.view!=='Quarry' || (r.site==='Northlight' && !r.watch?.open && r.echo?.view==='closed')
 }
 

@@ -134,7 +134,8 @@ function open(title: string) {
     else if (r.watch?.open) regional(standWatch(r,'hint',Date.now()))
     else if (r.completedAt) {
       const next = dispatch(r,'manual')
-      regional(guideWatch(work(next,'hint',Date.now())))
+      const helped = work(next,'hint',Date.now())
+      regional(guideWatch(r.view==='Quarry' ? guideJob(helped,'T7D',Date.now()) : helped))
     }
   } else if (title === 'Repeater help' && r) {
     regional(dispatch(r,'manual'))

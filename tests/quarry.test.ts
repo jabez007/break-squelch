@@ -1,3 +1,5 @@
+import { service, type BenchAction, type Job } from '../src/service.ts'
+import { observations } from '../src/technician/readiness.ts'
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { afterWatch } from './signed.ts'
@@ -29,4 +31,50 @@ test('only a signed operator can take the Quarry road, use the bench and return'
   assert.deepEqual(again.watch,game.region.watch)
   await assert.rejects(restore({...shop,quarry:undefined}))
   await assert.rejects(restore({...shop,site:'Ridge'}))
+})
+
+const run = (r:Region,id:Job,...steps:BenchAction[])=>steps.reduce((r,a)=>service(r,id,a).region,r)
+const testLink = {mode:'mA',socket:'link'} as const
+const r1 = {mode:'Ω',socket:'R1'} as const
+const r2 = {mode:'Ω',socket:'R2'} as const
+const bench:BenchAction[] = ['accept',{suspect:'R2'},testLink,'switch',r2,r1]
+const stores = () => run(visit(),'stores',...bench,{fit:'R2'},'switch',testLink,{file:120})
+
+test('a replacement is not a verified order, and the isolated readings and support survive a break',async()=>{
+  const start = run(visit(),'stores','accept',{suspect:'R1'})
+  assert.match(service(start,'stores',r1).notice,/Isolate/)
+  const unsafe = run(start,'stores',r2,{fit:'R2'},'switch',{fit:'R2'})
+  assert.equal(unsafe.quarry!.stores!.R2,undefined)
+  assert.equal(unsafe.quarry!.stores!.fitted,undefined)
+  const traced = run(await restore(unsafe),'stores','switch',testLink,'switch',r2,r1)
+  assert.match(traced.quarry!.stores!.R2!,/OL/)
+  const fitted = run(traced,'stores',{fit:'R2'},{file:120},testLink)
+  assert.equal(fitted.quarry!.stores!.after,undefined)
+  const checked = run(await restore(fitted),'stores','switch',testLink,{file:119})
+  assert.equal(checked.quarry!.stores!.after,'20.00 mA')
+  assert.equal(checked.quarry!.stores!.filed,undefined)
+  const end = await restore(run(checked,'stores',{file:120}))
+  assert.equal(end.quarry!.stores!.help,'feedback')
+  assert.deepEqual(run(end,'stores','hint','switch',{file:120}),end)
+  const forged = structuredClone(end)
+  delete forged.quarry!.stores!.R2
+  await assert.rejects(restore(forged))
+})
+
+test('Ben’s parallel case has a surviving branch and requires fresh tests',async()=>{
+  const first = stores()
+  assert.equal(first.quarry!.stores!.before,'0.00 mA')
+  assert.equal(run(first,'ben','accept'),first)
+  const later = run(first,'ben','wait')
+  const trial = run(later,'ben',...bench,{fit:'R2'})
+  assert.equal(trial.quarry!.ben!.before,'30.00 mA')
+  assert.equal(trial.quarry!.ben!.fitted,undefined)
+  const done = await restore(run(trial,'ben','hint',{fit:'R1'},'switch',testLink,{file:540}))
+  assert.deepEqual(done.quarry!.stores,first.quarry!.stores)
+  assert.equal(done.quarry!.ben!.after,'90.00 mA')
+  const log = observations({...game,region:done}).filter(row=>row.note.startsWith('Quarry service'))
+  assert.deepEqual(log.map(row=>row.support),['independent','guided'])
+  assert.ok(!log[1].transfer)
+  const clean = run(later,'ben',...bench,{fit:'R1'},'switch',testLink,{file:540})
+  assert.ok(observations({...game,region:clean}).some(row=>row.group==='T7D' && row.transfer && row.note.startsWith('Quarry service')))
 })

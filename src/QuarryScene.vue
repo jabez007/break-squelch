@@ -1,5 +1,8 @@
 <script setup lang="ts">
-import { nextTick, ref } from 'vue'
+import { computed, nextTick, ref } from 'vue'
+import ServiceBench from './ServiceBench.vue'
+import { localTime } from './schedule.ts'
+import { benShift, note, service, type Job } from './service.ts'
 import { conversations } from './quarry.ts'
 import type { Region } from './region.ts'
 import { openJob } from './toolkit/book.ts'
@@ -9,18 +12,30 @@ import DialogueReplies from './DialogueReplies.vue'
 
 const props = defineProps<{region:Region}>()
 const emit = defineEmits<{change:[region:Region],map:[],travel:[to:'Northlight']}>()
+const q = computed(()=>props.region.quarry!)
+const due = computed(()=>benShift(props.region))
+const job = ref<Job>()
+function begin(id:Job) {
+  if (!q.value[id]) emit('change',service(props.region,id,'accept').region)
+  job.value = id
+  focus()
+}
 const here = ref<Target>()
 const response = ref('')
 const panel = ref<HTMLElement>()
 function show(id:Target) {
   if (id==='exit') return emit('travel','Northlight')
   if (id==='map') return emit('map')
+  job.value = undefined
   here.value = id
   response.value = ''
   focus()
 }
 function focus() {
-  nextTick(()=>panel.value?.focus())
+  nextTick(()=>{
+    panel.value?.focus({preventScroll:true})
+    panel.value?.scrollIntoView({block:'nearest'})
+  })
 }
 function reply(_:string,line:string) {
   response.value = line
@@ -32,10 +47,14 @@ function reply(_:string,line:string) {
   <main class="wrap exploring quarry">
     <WorldScene place="Quarry" :minute="region.minute" highlight="orders" @use="show">
       <template #name><h2 tabindex="-1">Quarry Exchange</h2></template>
+      <template #layers>
+        <div v-if="q.ben?.filed" class="method" aria-hidden="true">B2<br>✓</div>
+      </template>
     </WorldScene>
     <section ref="panel" tabindex="-1" aria-label="Cooperative workshop" class="counter">
       <span class="eyebrow">If you tested it, write down how.</span>
-      <template v-if="!here">
+      <ServiceBench v-if="job" :key="job" :region="region" :id="job" @change="emit('change',$event)" />
+      <template v-else-if="!here">
         <h2>The Things Worth Keeping</h2>
         <p v-if="region.minute===region.quarry!.first">Sunlight catches the worn edge of the bench. A fan turns beside a clock with a new minute hand.</p>
         <p v-else>Ben has moved his notebook into the patch of sunlight. The minute hand is still going.</p>
@@ -43,6 +62,8 @@ function reply(_:string,line:string) {
       </template>
       <template v-else-if="here==='tomas' || here==='ben'">
         <p><strong>{{ here==='tomas' ? 'Tomas Reed' : 'Ben Calderon' }}</strong> · “{{ response || (here==='tomas' ? 'We keep the red tags away from the return shelf. Saves somebody a long walk back.' : 'When he says ‘the usual test’, I wish he’d remember I wasn’t here for the last ten years of usual tests.') }}”</p>
+        <p v-if="here==='ben' && q.ben?.filed">Ben taps the method card. “It starts with what still works. I can show the next shift that much.”</p>
+        <p v-if="here==='ben' && region.echo?.book.shelf">“You put a copy of Bellweather’s bench card at Northlight? I like the part about writing down both readings.”</p>
         <DialogueReplies :replies="conversations[here]" @choose="reply" />
       </template>
       <template v-else-if="here==='stock'">
@@ -56,10 +77,28 @@ function reply(_:string,line:string) {
         <p>Ben · “That tells me which drawer. Still have to check the drawing.”</p>
       </template>
       <p v-else-if="here==='returns'">Ben · “Nothing for collection on our shelf. Red tags stay over by the drawers.”</p>
-      <p v-else-if="here==='orders'">Millcross stores · Check the six volt test box. No rush. Rowan can still do the count by hand.</p>
+      <template v-else-if="here==='orders' || here==='test'">
+        <h2>Millcross stores · M1</h2>
+        <p v-if="!q.stores">Ben · “Rowan’s test box stopped drawing current. That’s not much to go on.”</p>
+        <p v-if="!q.stores">Tomas · “It’s enough to start. It’s not enough to order a part.”</p>
+        <p v-else>{{ q.stores.filed ? 'Verified' : q.stores.deferred ? 'Set aside' : 'In progress' }} · {{ note('stores',q.stores) }}</p>
+        <button @click="begin('stores')">{{ !q.stores ? 'Take Rowan’s order' : q.stores.filed ? 'Read the signed card' : 'Open the test box' }}</button>
+      </template>
       <p v-else>Tomas · “Take the practice bank if you want to get a feel for the meter first.”</p>
+      <div v-if="due && (here==='orders' || here==='ben' || job==='stores') && job!=='ben'" class="follow">
+        <h3>Ben’s bench · B2</h3>
+        <template v-if="region.minute<due">
+          <p>Ben · “Can I do the next one?” Tomas · “You can if you tell me why you’re doing it.”</p>
+          <button @click="emit('change',service(region,'ben','wait').region)">Stay for the next box · {{ localTime(due) }}</button>
+        </template>
+        <template v-else>
+          <p v-if="!q.ben">Tomas reaches toward the meter, then stops. “No. Tell me what you’re looking for.” Ben pulls up another stool for you.</p>
+          <p v-else>{{ note('ben',q.ben) }}</p>
+          <button @click="begin('ben')">{{ q.ben?.filed ? 'Read Ben’s method' : 'Work alongside Ben' }}</button>
+        </template>
+      </div>
       <div class="actions">
-        <button v-if="here!=='orders'" @click="show('orders')">Read the board</button>
+        <button v-if="job || here!=='orders'" @click="show('orders')">Read the board</button>
         <button @click="emit('change',openJob(props.region,'bank',Date.now()))">Free lab · load bank</button>
         <button @click="emit('map')">Plan the road home</button>
       </div>
@@ -68,6 +107,8 @@ function reply(_:string,line:string) {
 </template>
 
 <style scoped>
+.method { position:absolute; left:56%; top:31%; background:#f6dc90; color:#593820; transform:rotate(7deg); padding:1%; font:bold clamp(9px,1.4vw,20px)/1 var(--mono); box-shadow:2px 3px 5px #25160d }
+.follow { border-top:1px solid #876849; display:grid; gap:10px; padding-top:14px }
 .counter { display:grid; gap:14px; background:linear-gradient(115deg,#342a20,#172126); padding:clamp(16px,3vw,32px) }
 .counter strong { color:var(--gold) }
 .tags { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr)); gap:14px }
