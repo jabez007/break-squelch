@@ -83,6 +83,20 @@ async function trafficDesk() {
   desk.value?.focus()
 }
 const documents = { log:'Handwritten log', storage:'Storage cabinet', manual:'Field manual', map:'Basin map' }
+function speakAfterWatch(r:Region) {
+  const answer = r.closing?.answer
+  if (answer) {
+    const reply = {
+      tea:'I used to let the kettle go cold on watch. It’s good to have a second cup to pour.',
+      stay:'Slide that chair over a bit. I’d like to listen too.',
+      tomorrow:'Leave me a space on the board tomorrow. I can take a turn while you’re out.',
+    }
+    inspection.value = 'Ev · “'+reply[answer]+'”'
+    return
+  }
+  inspection.value = ''
+  if (!reviewAvailable(r) || r.home?.reviewed) ending.value = true
+}
 function inspect(target:Target) {
   if (target === 'log' && signed(props.region)) {
     inspection.value = ''
@@ -96,11 +110,7 @@ function inspect(target:Target) {
     case 'bench': return act('workbench')
     case 'radio': return act('radio')
     case 'ev':
-      if (signed(props.region)) {
-        if (!props.region.closing?.answer && (!reviewAvailable(props.region) || props.region.home?.reviewed)) ending.value = true
-        inspection.value = ''
-        return
-      }
+      if (signed(props.region)) return speakAfterWatch(props.region)
       if (props.region.echo?.completedAt) return jump(handover.value)
       if (exchangeTime(props.region)) return investigate('open')
       inspection.value = 'Ev · “The old plate lists two frequencies. We kept a copy in the route notes.”'

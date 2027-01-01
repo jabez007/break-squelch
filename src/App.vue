@@ -394,6 +394,11 @@ async function restore(next = newGame()) {
       <SettlementLog v-if="game.region" :region="game.region" />
       <p v-if="game.region?.home?.identity?.name">Operator · {{ game.region.home.identity.name }}</p>
       <p v-if="game.region?.home?.checkIn">Latest morning check-in · Millcross · {{ localTime(game.region.home.checkIn) }}</p>
+      <template v-if="game.region?.closing?.exchange">
+        <h3>The Basin Is Listening</h3>
+        <p>{{ localTime(game.region.closing.exchange.minute) }} · {{ game.region.closing.exchange.rig.khz }} kHz ·
+          {{ game.region.closing.role==='operate' ? 'Northlight checked in with Nia at Riverbend.' : 'Heard Nia and the landing crew on simplex. Receive only.' }}</p>
+      </template>
       <template v-if="game.region?.watch">
         <h3>Standing Watch · station log</h3>
         <p v-for="e in game.region.watch.first ?? game.region.watch.current.events" :key="e.duty">

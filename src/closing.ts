@@ -1,5 +1,5 @@
 import { assess, type Rig } from './network.ts'
-import { atStation, online, type Region } from './region.ts'
+import { atStation, online, ridgeMinutes, type Region } from './region.ts'
 import { explain } from './radioReport.ts'
 import { nextWindow } from './schedule.ts'
 import { signed } from './toolkit/book.ts'
@@ -39,6 +39,10 @@ export function validClosing(r:Region) {
   const {exchange,answer,role} = r.closing
   if (!exchange) return !answer
   if (exchange.minute<firstRound(r) || exchange.minute>r.minute) return false
+  // Only a trip to Alder can change power after a Northlight recording.
+  const elapsed = r.minute-exchange.minute
+  if (r.site==='Ridge' && elapsed<ridgeMinutes) return false
+  if (r.site==='Northlight' && elapsed<2*ridgeMinutes && exchange.online!==online(r)) return false
   const signal = assess(exchange.rig,'Northlight',exchange.minute,exchange.online)
   if (problem(exchange.minute,role,signal) || signal.level!==exchange.level) return false
   const contact = signal.via ? r.relay : r.direct

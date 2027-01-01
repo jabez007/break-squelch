@@ -12,6 +12,7 @@ import { circuit, newController, repair, type Controller, type Repair } from './
 import { operate, startBench, type Bench, type BenchAction } from './bench.ts'
 import { supportLevel, type Support } from './learning.ts'
 
+export const ridgeMinutes = 30
 type Prediction = 'stronger' | 'weaker'
 interface Attempt {
   rig: Rig
@@ -133,7 +134,7 @@ export function advance(r: Region, action: Action): Region {
   let next = r
   if (action === 'travel') {
     const home = r.site === 'Ridge'
-    next = {...r, home:{...r.home,ridge:true}, minute:r.minute + 30, site:home ? 'Northlight' : 'Ridge', view:home ? 'radio' : 'repair'}
+    next = {...r, home:{...r.home,ridge:true}, minute:r.minute + ridgeMinutes, site:home ? 'Northlight' : 'Ridge', view:home ? 'radio' : 'repair'}
   } else if (action === 'call') next = call(r)
   else return equipment(r,action)
   if (next.relay && next.site === 'Northlight' && !next.completedAt) return {...next, completedAt:next.minute}

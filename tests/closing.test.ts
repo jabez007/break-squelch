@@ -105,3 +105,14 @@ test('the landing report occupies minute zero on both paths, but can be heard',a
   }
   assert.ok(run(home,'listen','next','copy').closing?.exchange)
 })
+
+test('saved relay conditions must be possible, including a later trip to change power',async()=>{
+  const heard = run(home,'listen','next','copy')
+  const changed = structuredClone(heard)
+  changed.closing!.exchange!.online = false
+  await assert.rejects(save(changed))
+  const trip = dispatch(dispatch(heard,'travel'),'power')
+  assert.equal(trip.controller.on,false)
+  await save(trip)
+  await save(dispatch(trip,'travel'))
+})

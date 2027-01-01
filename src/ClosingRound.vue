@@ -20,6 +20,7 @@ const next = computed(()=>nextWindow('Riverbend',props.region.minute))
 const hidden = places.Northlight.points.map(p=>p.id)
 const live = ref(false)
 const tea = ref(false)
+const question = ref<InstanceType<typeof SignalStrip>>()
 const call = ref<HTMLButtonElement>()
 const title = ref<HTMLElement>()
 function focusTitle() {
@@ -81,14 +82,15 @@ const ev = [
     </section>
     <section v-else-if="!tea" class="moment">
       <p class="mono">{{ localTime(round.exchange.minute) }} · {{ round.exchange.rig.khz }} kHz</p>
+      <p v-if="operating"><strong>You</strong> · “Riverbend, this is Northlight. Checking in for the next watch. Over.”</p>
       <SignalStrip speaker="Nia Serrano · Riverbend" :incoming="live" :rx="{level:round.exchange.level}" :phrases="operating ? nia : nia.slice(0,1)" />
       <p v-if="!operating"><strong>Landing crew</strong> · “Copy the next round. We’ll keep a set here.”</p>
       <button class="primary" @click="tea=true; focusTitle()">Turn to Ev</button>
     </section>
     <section v-else class="moment">
       <p>Ev reaches for the microphone, then stops. Her hand falls back to the desk.</p>
-      <SignalStrip speaker="Ev Calder" kind="room" :phrases="ev" incoming />
-      <div class="actions">
+      <SignalStrip ref="question" speaker="Ev Calder" kind="room" :phrases="ev" incoming />
+      <div v-if="question && !question.playing" class="actions">
         <button class="primary" @click="act('tea')">Make it two.</button>
         <button @click="act('stay')">I want to listen a little longer.</button>
         <button @click="act('tomorrow')">What’s on the board for tomorrow?</button>

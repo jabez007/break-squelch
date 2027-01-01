@@ -99,7 +99,7 @@ watch(() => JSON.stringify([props.speaker,props.phrases,props.rx]),() => {
   if (props.incoming) void play('incoming')
   else mode.value = 'saved'
 },{immediate:true})
-defineExpose({receiving})
+defineExpose({receiving,playing})
 onUnmounted(() => session?.abort())
 </script>
 
