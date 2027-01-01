@@ -24,6 +24,8 @@ async function open(page:Page,delivery=false) {
 
 test('Bellweather hears the Millcross lead only after the visit. The archive reading has no live repeat.',async({page})=>{
   const {button,go} = await open(page,true)
+  await page.locator('.counter').getByRole('button',{name:'Stop playback'}).click()
+  await expect(page.locator('.counter')).toContainText('duty register is on a data cartridge')
   await button('Rowan remembers').press('Enter')
   await expect(page.getByRole('region',{name:'Bellweather reception'})).toBeFocused()
   await go('Public request index','Read Quarry','Tell Imani')
@@ -61,6 +63,7 @@ test('Bellweather hears the Millcross lead only after the visit. The archive rea
   await expect(button('Stop playback')).toHaveCount(0)
   await go('Investigation journal')
   const journal = page.locator('.journal')
+  await expect(journal).toContainText('Where did the requests go?')
   await expect(journal).toContainText('Open question')
   await expect(journal).toContainText('count one source')
   await expect(journal).toContainText('D+11 to D+24')
@@ -80,6 +83,7 @@ test.describe('A notebook on a phone',()=>{
     await expect(page.locator('.counter')).toContainText('Delivery unverified')
     await go('File request','Browse public','Match the green','Return to Northlight','The Blank Column')
     await go('Sit beside Ev','There are still gaps','Leave this for another time','Put the public')
+    await expect(page.getByText('Copy on the bench')).toBeFocused()
     await expect(page.getByText('Saved locally')).toBeVisible()
     await page.reload()
     await expect(page.locator('main')).toContainText('Copy on the bench')
@@ -89,7 +93,9 @@ test.describe('A notebook on a phone',()=>{
     await button('Would another route').tap()
     await expect(page.locator('.column')).toContainText('can’t go back')
     await page.locator('.column summary').tap()
-    await go('Note the shared call','Prepare the next round','Pencil in the verified route')
+    await button('Note the shared call').press('Enter')
+    await expect(page.locator('.column details [role="status"]')).toBeFocused()
+    await go('Prepare the next round','Pencil in the verified route')
     await expect(page.locator('.column')).toContainText('Try simplex from Northlight')
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(375)
     await go('Back to station','Reopen investigation','Investigation journal')
@@ -122,3 +128,11 @@ for (const morning of [true,false]) {
     await expect(button('Prepare the next round')).toBeVisible()
   })
 }
+
+test('asking about the boxes on return focuses Imani’s answer',async({page})=>{
+  const {go,button} = await open(page)
+  await go('I just wanted','Return to Northlight','Reopen investigation','Ride to Bellweather')
+  await expect(button('Stop playback')).toHaveCount(0)
+  await button('Ask about the dispatch boxes').press('Enter')
+  await expect(page.locator('.counter :focus')).toContainText('duty register is on a data cartridge')
+})

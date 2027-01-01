@@ -80,7 +80,8 @@ async function act(step:Step) {
     heading.value?.scrollIntoView({block:'start'})
   } else if (step === 'ledger' || step === 'log' || step === 'kit') document.getElementById('field-result')?.focus()
   else if (before && !before.isConnected && document.activeElement === document.body) {
-    document.getElementById('field-result')?.focus()
+    const target = typeof step==='object' && 'note' in step ? 'field-'+step.note : 'field-result'
+    document.getElementById(target)?.focus()
   }
 }
 </script>
@@ -132,7 +133,7 @@ async function act(step:Step) {
           </template>
           <template v-if="!away && echo.book.reference">
             <p>{{ reference }}</p>
-            <p v-if="echo.book.shelf" class="live">Copy on the bench. Ev · “Good. Now we have something to look at besides my handwriting.”</p>
+            <p v-if="echo.book.shelf" id="field-shelf" tabindex="-1" class="live">Copy on the bench. Ev · “Good. Now we have something to look at besides my handwriting.”</p>
             <button v-else @click="act({note:'shelf'})">Put the public copy on Ev’s bench</button>
           </template>
           <p id="field-result" tabindex="-1" role="status" class="feedback">{{ notice }}</p>

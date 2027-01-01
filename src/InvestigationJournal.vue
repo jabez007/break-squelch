@@ -4,7 +4,7 @@ import type { Echo } from './echoRecord.ts'
 import type { Region } from './region.ts'
 import type { Entry } from './story.ts'
 import { millMemory } from './encounters.ts'
-import { notes, planText } from './remember.ts'
+import { notes, planText, selectedLead } from './remember.ts'
 import { comparisons, provenance, relationship, timeline, type Claim, type RecordId } from './investigation.ts'
 import { tasks } from './echoPractice.ts'
 import { curriculum } from './trafficPractice.ts'
@@ -15,6 +15,7 @@ import type { Step } from './echoes.ts'
 const props = defineProps<{echo:Echo,region:Region,account?:Entry,editable?:boolean,notice?:string}>()
 const emit = defineEmits<{act:[step:Step]}>()
 const book = computed(()=>props.echo.book)
+const lead = computed(()=>selectedLead(props.region))
 const rows = computed(()=>timeline(props.echo.records))
 const first = ref<RecordId>()
 const second = ref<RecordId>()
@@ -58,7 +59,7 @@ function link() {
       <p v-if="account">Firsthand radio account · {{ localTime(account.minute) }} · {{ account.text }}</p>
       <p v-if="region.neighbors?.memory">In person · {{ localTime(region.neighbors.memory) }} · {{ millMemory }}</p>
     </section>
-    <p v-if="book.lead">Question for Imani · {{ book.lead.id==='mill' ? 'Where did the requests go?' : book.lead.id==='network' ? 'Which services failed?' : book.lead.id==='records' ? 'Which records survived?' : 'What can we find here?' }}</p>
+    <p v-if="lead">Question for Imani · {{ lead.question }}</p>
     <section v-if="book.blank?.id==='talk' || book.question || book.request || book.copies || book.reflection || book.plan" class="finding">
       <strong>My notes</strong>
       <p v-if="book.question">Open question · How are these connected? {{ book.question.links.map(id=>provenance[id]).join(' / ') }}</p>

@@ -90,7 +90,7 @@ function plan() {
         <summary>Compare Ev’s log with Quarry’s ledger</summary>
         <p>{{ log.source }} · {{ log.text }}</p>
         <p>{{ ledger.source }} · {{ ledger.text }}</p>
-        <p v-if="book.reflection" role="status">{{ notes.reflection }} Ev · “That’s all the book says. Thank you for leaving it there.”</p>
+        <p v-if="book.reflection" id="field-reflect" tabindex="-1" role="status">{{ notes.reflection }} Ev · “That’s all the book says. Thank you for leaving it there.”</p>
         <button v-else @click="emit('act',{note:'reflect'})">Note the shared call and leave the outcome open</button>
       </details>
       <button @click="show('plan')">Prepare the next round</button>

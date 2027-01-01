@@ -21,14 +21,18 @@ export const notebook = z.strictObject({
 export type Inquiry = {lead:Lead} | {question:[RecordId,RecordId]} |
   {note:'request'|'copies'|'reference'|'shelf'|'later'|'talk'|'reflect'|'plan'}
 
-const replies:DialogueReply<Lead>[] = [
-  {id:'mill',label:'Rowan remembers acknowledgments, then waiting for a truck.',line:'I can look for a date or a name. I won’t be able to tell you why a truck didn’t come.'},
-  {id:'network',label:'Why did the network stop working?',line:'Which service? There were days when one part worked and another didn’t. Try the duty register. The reader’s been buzzing all week.'},
-  {id:'records',label:'I heard you kept the old records.',line:'Some. We have an index, but not everything that used to be in it. Start with the ledger on loan from Quarry.'},
-  {id:'look',label:'I just wanted to see the place.',line:'Here, sit by the window. Mind the mug. We keep the public manuals on that shelf.'},
+const replies:(DialogueReply<Lead> & {question:string})[] = [
+  {id:'mill',question:'Where did the requests go?',label:'Rowan remembers acknowledgments, then waiting for a truck.',line:'I can look for a date or a name. I won’t be able to tell you why a truck didn’t come.'},
+  {id:'network',question:'Which services failed?',label:'Why did the network stop working?',line:'Which service? There were days when one part worked and another didn’t. Try the duty register. The reader’s been buzzing all week.'},
+  {id:'records',question:'Which records survived?',label:'I heard you kept the old records.',line:'Some. We have an index, but not everything that used to be in it. Start with the ledger on loan from Quarry.'},
+  {id:'look',question:'What can we find here?',label:'I just wanted to see the place.',line:'Here, sit by the window. Mind the mug. We keep the public manuals on that shelf.'},
 ]
 export function leads(r:Region) {
   return replies.filter(l=>l.id!=='mill' || r.neighbors?.memory)
+}
+
+export function selectedLead(r:Region) {
+  return leads(r).find(l=>l.id===r.echo?.book.lead?.id)
 }
 
 export function seedComparison(r:Region) {

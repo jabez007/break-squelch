@@ -3,7 +3,7 @@ import { computed, nextTick, ref } from 'vue'
 import type { Region } from './region.ts'
 import type { Entry } from './story.ts'
 import type { Inquiry } from './remember.ts'
-import { leads, notes, reference, seedComparison } from './remember.ts'
+import { leads, notes, reference, seedComparison, selectedLead } from './remember.ts'
 import { millMemory } from './encounters.ts'
 import { exchangeTime } from './echoRecord.ts'
 import { localTime } from './schedule.ts'
@@ -15,13 +15,20 @@ const emit = defineEmits<{act:[step:Inquiry|'ledger'|'kit'],bench:[],clear:[]}>(
 const echo = computed(()=>props.region.echo!)
 const book = computed(()=>echo.value.book)
 const ledger = computed(()=>echo.value.records.find(r=>r.id==='clue.e06'))
-const answer = computed(()=>leads(props.region).find(l=>l.id===book.value.lead?.id))
+const answer = computed(()=>selectedLead(props.region))
 const here = ref<'imani'|'index'|'shelf'>('imani')
 const panel = ref<HTMLElement>()
 const comment = ref('')
 const asking = ref(false)
 const opening = ref(props.first)
+const greeting = {text:'If you’re looking for a record, tell me what you’re hoping to establish. That helps me find the right one.',clip:'imani-index'}
+const cartridge = {text:'Three boxes survived. This ledger came up from Quarry. The duty register is on a data cartridge. All I get out of the reader is a buzz.',clip:'boxes'}
 const boxes = ref(false)
+const dispatchAnswer = ref<HTMLElement>()
+function askBoxes() {
+  boxes.value = true
+  nextTick(()=>dispatchAnswer.value?.focus())
+}
 function readIndex() {
   emit('act','ledger')
   emit('clear')
@@ -60,14 +67,17 @@ defineExpose({show})
       <span class="eyebrow">The Office That Stayed Open</span>
       <p>{{ answer ? 'Imani puts a strip of paper in her place and slides the other chair out with her foot.' : 'Rain taps on the high windows. Someone has stitched two half-empty binders together. Imani finishes a label.' }}</p>
       <SignalStrip v-if="asking || !answer" :incoming="opening || asking" kind="room" speaker="Imani Bell"
-        :phrases="[{text:'If you’re looking for a record, tell me what you’re hoping to establish. That helps me find the right one.',clip:'imani-index'}]" />
+        :phrases="opening ? [greeting,cartridge] : [greeting]" />
       <p v-else role="status"><strong>Imani Bell</strong> · “{{ answer.line }}”</p>
       <DialogueReplies v-if="asking || !answer" :replies="leads(region)" @choose="ask" />
       <button v-else @click="show('imani')">Ask about another lead</button>
-      <button v-if="!echo.skills.packet.success && !boxes" @click="boxes=true">Ask about the dispatch boxes</button>
-      <SignalStrip v-if="boxes && !echo.skills.packet.success" incoming kind="room" speaker="Imani Bell"
-        :phrases="[{text:'Three boxes survived. This ledger came up from Quarry. The duty register is on a data cartridge. All I get out of the reader is a buzz.',clip:'boxes'}]" />
-      <p v-if="!echo.skills.interference.success">Imani · “Something changes while we listen. I can’t tell how much is the recording and how much is us. Could you take a look?”</p>
+      <template v-if="!opening && !echo.skills.packet.success">
+        <button v-if="!boxes" @click="askBoxes">Ask about the dispatch boxes</button>
+        <div v-else ref="dispatchAnswer" tabindex="-1">
+          <SignalStrip incoming kind="room" speaker="Imani Bell" :phrases="[cartridge]" />
+        </div>
+      </template>
+      <p v-if="!echo.skills.interference.success">Imani · “I need the duty register off that cartridge. Could you track down the buzz in the reader?”</p>
       <p v-else>You have two readings for Imani. The comparison is in the journal.</p>
     </template>
     <template v-else-if="here==='index'">
