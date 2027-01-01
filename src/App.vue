@@ -166,7 +166,7 @@ async function practiceAt(place:'bench'|'radio'|'archive'|'watch') {
     : place === 'archive' ? journey(station,'open')
     : dispatch(station,place === 'bench' ? 'workbench' : 'radio')
   dialog.value?.close()
-  if (place === 'bench' || place === 'radio') stationPanel.value?.showInstrument()
+  stationPanel.value?.showInstrument()
   regional(next)
   await nextTick()
   document.querySelector<HTMLElement>('main [tabindex="-1"]')?.focus()

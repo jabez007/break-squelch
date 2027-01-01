@@ -25,7 +25,7 @@ test('a watch is necessary, optional visits are not. An interrupted round preser
   const relay = run(dispatch(later,via),'next')
   assert.match(closingIssue(relay),/simplex only/)
   assert.equal(run(relay,'copy'),relay)
-  const regular = run(relay,'next')
+  const regular = run(relay,'next','yield')
   for (const tune of [{mode:'AM'},{squelch:10},{offset:0},{tone:0}] as const) {
     const bad = dispatch(regular,{tune})
     assert.ok(closingIssue(bad))
@@ -78,7 +78,7 @@ test('a scheduled round is no promise after leaving the shack or changing the st
   const ready = run(home,'operate','next')
   const expired = settle(settle(ready,'Quarry'),'Northlight')
   assert.match(closingIssue(expired),/off watch/)
-  const retry = run(await save(expired),'next')
+  const retry = run(await save(expired),'next','yield')
   const weak = dispatch(retry,{tune:{antenna:'whip',placement:'low',watts:1}})
   assert.ok(closingIssue(weak))
   assert.equal(run(weak,'copy'),weak)
@@ -87,4 +87,21 @@ test('a scheduled round is no promise after leaving the shack or changing the st
   const carried = await save(dispatch(live,{tune:{mode:'AM'}}))
   assert.equal(carried.closing?.exchange?.rig.mode,'FM')
   assert.equal(run(carried,'tomorrow').closing?.answer,'tomorrow')
+})
+
+test('the landing report occupies minute zero on both paths, but can be heard',async()=>{
+  for (const r of [home,dispatch(home,via)]) {
+    const first = run(r,'operate','next')
+    assert.equal(first.minute%30,0)
+    assert.match(closingIssue(first),/landing report/i)
+    assert.equal(run(first,'copy'),first)
+    const clear = run(first,'yield')
+    assert.equal(clear.minute,first.minute+1)
+    assert.equal(run(clear,'yield'),clear)
+    const checked = await save(run(clear,'copy'))
+    assert.equal(checked.last?.minute,clear.minute)
+    checked.closing!.exchange!.minute--
+    await assert.rejects(save(checked))
+  }
+  assert.ok(run(home,'listen','next','copy').closing?.exchange)
 })

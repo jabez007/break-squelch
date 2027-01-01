@@ -4,6 +4,7 @@ import { explain } from './radioReport.ts'
 import { nextWindow } from './schedule.ts'
 import { signed } from './toolkit/book.ts'
 import { dispatch, refreshStation } from './traffic.ts'
+import { busy, landingReport } from './watch.ts'
 import { status } from './quarry.ts'
 
 export interface Closing {
@@ -11,7 +12,7 @@ export interface Closing {
   exchange?:{minute:number,rig:Rig,online:boolean,level:number}
   answer?:'tea'|'stay'|'tomorrow'
 }
-export type RoundAction = Closing['role'] | NonNullable<Closing['answer']> | 'next' | 'copy'
+export type RoundAction = Closing['role'] | NonNullable<Closing['answer']> | 'next' | 'yield' | 'copy'
 
 function firstRound(r:Region) {
   const log = r.watch?.first ?? r.watch?.current.events
@@ -19,16 +20,17 @@ function firstRound(r:Region) {
 }
 
 // The landing crew shares Riverbend's site and watch, but only carries a simplex set.
-function problem(role:Closing['role'],signal:ReturnType<typeof assess>) {
+function problem(minute:number,role:Closing['role'],signal:ReturnType<typeof assess>) {
   if (signal.station!=='Riverbend') return 'Find Riverbend on the dial.'
   if (role==='listen' && signal.via) return 'The landing crew uses Riverbend simplex. You need to hear both sides.'
   if (!signal.heard || role==='operate' && signal.reason!=='contact') return explain(signal)
+  if (role==='operate' && landingReport(minute,signal)) return 'Frequency in use. The landing report is still on the air.'
   return ''
 }
 
 export function closingIssue(r:Region) {
   if (!r.closing || !signed(r) || r.minute<firstRound(r)) return 'Wait for the next watch after your signed shift.'
-  return problem(r.closing.role,assess(r.rig,r.site,r.minute,online(r)))
+  return problem(r.minute,r.closing.role,assess(r.rig,r.site,r.minute,online(r)))
 }
 
 export function validClosing(r:Region) {
@@ -38,7 +40,7 @@ export function validClosing(r:Region) {
   if (!exchange) return !answer
   if (exchange.minute<firstRound(r) || exchange.minute>r.minute) return false
   const signal = assess(exchange.rig,'Northlight',exchange.minute,exchange.online)
-  if (problem(role,signal) || signal.level!==exchange.level) return false
+  if (problem(exchange.minute,role,signal) || signal.level!==exchange.level) return false
   const contact = signal.via ? r.relay : r.direct
   return role==='listen' || !!contact && contact.minute<=exchange.minute
 }
@@ -51,6 +53,7 @@ export function finishRound(r:Region,a:RoundAction):Region {
   if (c?.exchange) return r
   if (a==='listen' || a==='operate') return {...r,closing:{role:a}}
   if (!c) return r
+  if (a==='yield') return c.role==='operate' && busy(r) ? refreshStation(r,{...r,minute:r.minute+1}) : r
   if (a==='next') return refreshStation(r,{...r,minute:nextWindow('Riverbend',r.minute)})
   if (closingIssue(r)) return r
   const next = c.role==='operate' ? dispatch(r,'call') : r

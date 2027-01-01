@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, ref } from 'vue'
 import { closingIssue, finishRound, keepsakes, type RoundAction } from './closing.ts'
 import type { Region } from './region.ts'
 import { localTime, nextWindow, simplexOnly } from './schedule.ts'
+import { busy } from './watch.ts'
 import { dispatch } from './traffic.ts'
 import RegionalRadio from './RegionalRadio.vue'
 import SignalStrip from './scene/SignalStrip.vue'
@@ -19,6 +20,7 @@ const next = computed(()=>nextWindow('Riverbend',props.region.minute))
 const hidden = places.Northlight.points.map(p=>p.id)
 const live = ref(false)
 const tea = ref(false)
+const call = ref<HTMLButtonElement>()
 const title = ref<HTMLElement>()
 function focusTitle() {
   nextTick(()=>{ title.value?.focus(); title.value?.scrollIntoView({block:'start'}) })
@@ -29,7 +31,8 @@ function act(a:RoundAction) {
   if (r===props.region) return
   live.value = a==='copy'
   emit('change',r)
-  if (a!=='next') focusTitle()
+  if (a==='yield') nextTick(()=>call.value?.focus())
+  else if (a!=='next') focusTitle()
 }
 const nia = [
   {clip:'close-next-round',text:'Riverbend checking in. Next watch is on the board.'},
@@ -62,7 +65,8 @@ const ev = [
         <strong>{{ operating ? 'Call Nia at Riverbend · direct or via Alder when available' : 'Listen to Nia and the landing crew · Riverbend simplex' }}</strong>
         <p role="status">{{ localTime(region.minute) }} · {{ issue || (operating ? 'Channel clear for Northlight.' : 'Both sides audible. Leave the mic on its hook.') }}</p>
         <div class="actions">
-          <button class="primary" :disabled="!!issue" @click="act('copy')">{{ operating ? 'Identify Northlight and check in' : 'Listen to the handoff' }}</button>
+          <button v-if="operating && busy(region)" @click="act('yield')">Yield one minute</button>
+          <button ref="call" class="primary" :disabled="!!issue" @click="act('copy')">{{ operating ? 'Identify Northlight and check in' : 'Listen to the handoff' }}</button>
           <button @click="act('next')">Next Riverbend watch · {{ localTime(next) }}{{ simplexOnly(next) ? ' · simplex only' : '' }}</button>
           <button @click="act(operating ? 'listen' : 'operate')">{{ operating ? 'Listen instead' : 'Take the mic' }}</button>
         </div>

@@ -105,7 +105,9 @@ test('Quarry to Millcross, a second fault and a live check-in survive offline in
   await photo(page,'millcross')
   await take('Return to Northlight','Join The Basin')
   await expect(page.locator('.moment')).toContainText('Rowan signed')
-  await take('I’ll take it','Next Riverbend watch','Identify Northlight')
+  await take('I’ll take it','Next Riverbend watch')
+  await expect(button(page,'Identify Northlight')).toBeDisabled()
+  await take('Yield one minute','Identify Northlight')
   await expect(page.locator('.caption')).toContainText('Riverbend checking in')
   await expect(button(page,'Stop playback')).toBeVisible()
   await reload(page)
@@ -143,4 +145,27 @@ test.describe('Narrow screen',()=>{
     await take('Free lab','Back to')
     await expect(page.getByRole('heading',{name:'Quarry Exchange'})).toBeVisible()
   })
+})
+
+test('checkpoint links leave the closing scene and preserve the pending round',async({page})=>{
+  const take = await open(page)
+  await take('Join The Basin','Let’s listen')
+  for (const link of ['Practice supply','Radio and traffic','Archive instruments']) {
+    await take('Settings','Technician checkpoint',link)
+    if (link==='Archive instruments') await take('Back to station')
+    else {
+      await expect(page.getByRole('heading',{name:link==='Practice supply'?'Practice supply':'VHF station'})).toBeVisible()
+      await take('Look around')
+    }
+    await take('Resume The Basin')
+    await expect(button(page,'Take the mic')).toBeVisible()
+  }
+})
+
+test('the service meter fits a 320 pixel screen',async({page})=>{
+  await page.setViewportSize({width:320,height:720})
+  const take = await open(page)
+  await take('Quarry Exchange · Plan','Visit Quarry','Work orders','Take Rowan','Pencil in R2')
+  await expect(page.locator('.meter')).toBeVisible()
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(320)
 })

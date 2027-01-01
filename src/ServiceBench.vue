@@ -96,6 +96,7 @@ async function act(a:BenchAction) {
 .slip strong,.slip p { color:inherit; line-height:inherit }
 .tools { display:grid; gap:18px; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)) }
 .meter { color:#b8e7d7; background:#0b1b1b; border:1px solid #486261; padding:12px; border-radius:8px }
+.meter .row { flex-wrap:wrap; gap:10px }
 .meter svg { width:100%; height:auto; max-height:140px }
 output { color:var(--green); font:600 16px/1.5 var(--mono) }
 .order button { min-height:44px }

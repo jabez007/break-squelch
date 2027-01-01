@@ -117,7 +117,10 @@ function inspect(target:Target) {
       inspection.value = 'Alder · Output '+mhz(repeater.output)+' MHz · Input '+mhz(repeater.input)+' MHz · CTCSS '+repeater.tone+' Hz'
   }
 }
-function showInstrument() { room.value = false }
+function showInstrument() {
+  ending.value = false
+  room.value = false
+}
 const handover = ref<HTMLElement>()
 function takeWatch(guided = false) {
   const now = Date.now()
