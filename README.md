@@ -94,6 +94,22 @@ Close all Break-Squelch tabs, then reopen the game to use the update.
   Ask Rowan about the Silence after you make contact to record their account.
   The simulation uses fictional station IDs and never transmits radio signals.
 
+### Find your way around Northlight
+
+Choose a marked object or **List actions**. On smaller screens the numbers
+in the painting match the buttons below it. Approach the meter to check the
+supply. Once the receiver works, try the radio. **Back to Northlight** or
+**Look around** returns you to the painting. Escape does the same while
+operating an instrument. You can resume at the same reading.
+
+After First Contact, open **Basin map** to pack a meter or borrow one at
+Alder Ridge. The lights at the cabinet follow the circuit. A slip pinned
+above your set records the first successful call to Riverbend through
+Alder, even if the relay goes quiet later.
+
+See [Alpha 5A · A Place to Call Home](docs/alpha-5a.md) for the route,
+including puzzle solutions, the scene audit and the renderer decision.
+
 ### Operate the regional station
 
 After the first two-way contact, choose **Rest at Northlight** for
@@ -103,8 +119,8 @@ and make the call. The basin map shows which paths could work with your
 present settings if you change just the frequency.
 
 To go straight to Riverbend's next watch, choose **The Regional Network**.
-Select the transceiver in the painting
-or choose **Radio**. Make a call to reveal antenna, placement and power
+Select the transceiver in the painting or choose **List actions** and
+**Use transceiver**. Make a call to reveal antenna, placement and power
 settings. Select **Alder output** to see the offset. A nonzero offset
 reveals the access tone. **Show all controls** opens everything without
 tuning the radio or marking the attempt guided.
@@ -123,7 +139,7 @@ offset, access tone and squelch before calling.
   without making a prediction.
 - Visit Alder Ridge to test the repeater controller. The simulated trip takes
   30 minutes each way. The service plate lists the repeater's frequencies and
-  tone. On narrow screens, **Route & plate** jumps to the field notes.
+  tone. **Route & plate** opens the field notes at any screen width.
 - A direct contact counts even if the repeater is down. To finish the relay
   task, contact Riverbend through Alder and return to Northlight, or confirm
   the relay from home. You can keep operating, change the rig, revisit the
@@ -280,10 +296,10 @@ before clearing site data or changing devices. To load a file, choose **Import s
 the mission step, and confirm replacement.
 
 The [save reader](src/save.ts) accepts only the current development format.
-Alpha 4C writes and reads format 6. If the browser holds an older save,
+Alpha 5A keeps Alpha 4C’s format 6. If the browser holds an older save,
 the game starts a temporary session with autosave paused. **Export save**
 copies that session. An export from the older build can only be used with
-a compatible build. Alpha 4C cannot import it. To replace the older progress
+a compatible build. Alpha 5A cannot import it. To replace the older progress
 and resume saving, open **Settings** and confirm **Restart mission** or
 import a format 6 save. Your optional nickname, motivation and
 experience are included in exported files.
