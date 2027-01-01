@@ -5,6 +5,10 @@ export type Layout = 'series'|'parallel'
 export type Mode = 'Ω'|'V'|'mA'
 export type Socket = Element|'link'
 
+export function bankCase(teach:boolean) {
+  return {voltage:6,second:200,layout:teach ? 'parallel' : 'series',fault:teach ? 'R1' : 'R2'} as const
+}
+
 // Isolated 100 Ω + interchangeable resistor. One open at most.
 export function loadBank(v:number,second:number,layout:Layout,open?:Element) {
   const r1 = open === 'R1' ? Infinity : 100
@@ -16,15 +20,20 @@ export function loadBank(v:number,second:number,layout:Layout,open?:Element) {
   return {ma,mw:v*ma,volts:[drop(r1),drop(r2)],ohms:[r1,r2]}
 }
 
+export function meterInterlock(on:boolean,mode:Mode,socket:Socket) {
+  if (mode==='mA' && socket!=='link') return 'Interlock · an ammeter across a load can short the supply.'
+  if (mode==='Ω' && on && socket!=='link') return 'Isolate the supply before measuring resistance.'
+}
+
 export function probe(bank:ReturnType<typeof loadBank>,on:boolean,mode:Mode,socket:Socket) {
+  const blocked = meterInterlock(on,mode,socket)
+  if (blocked) return blocked
   if (mode === 'mA') {
-    if (socket !== 'link') return 'Interlock · an ammeter across a load can short the supply.'
     return (on ? bank.ma : 0).toFixed(2)+' mA'
   }
   if (socket === 'link') return 'Use the two test points across a part.'
   const i = socket === 'R1' ? 0 : 1
   if (mode === 'V') return (on ? bank.volts[i] : 0).toFixed(2)+' V'
-  if (on) return 'Isolate the supply before measuring resistance.'
   return Number.isFinite(bank.ohms[i]) ? bank.ohms[i]+' Ω' : 'OL · open'
 }
 

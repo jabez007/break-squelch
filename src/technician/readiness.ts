@@ -1,3 +1,4 @@
+import { jobs as serviceJobs, titles, note } from '../service.ts'
 import { guideJob, jobs, type Toolkit } from '../toolkit/book.ts'
 import type { Game } from '../game.ts'
 import { practice, type Support } from '../learning.ts'
@@ -115,6 +116,13 @@ export function observations(g:Game):Observation[] {
     for (const m of [...t.first ?? [],...t.messages]) log.push(...demonstrations(id,m))
   }
   if (r.watch) log.push(...watchPractice(r.watch))
+  for (const id of serviceJobs) {
+    const order = r.quarry?.[id]
+    if (!order) continue
+    const support = order.filed ? order.help ?? 'independent' : undefined
+    log.push({group:'T7D',note:'Quarry service · '+titles[id]+' · '+localTime(order.filed ?? order.accepted)+' · '+note(id,order),
+      support,transfer:!!order.transfer})
+  }
   if (r.toolkit) log.push(...shopPractice(r.toolkit))
   return log
 }

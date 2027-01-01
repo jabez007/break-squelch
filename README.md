@@ -40,9 +40,12 @@ a comparison desk and a conversation with Ev about her old log.
 station, take traffic under Nia's direction and run the next round yourself.
 
 **The Operator's Toolkit**, Milestone 3D, opens after you sign the log.
-Take optional repairs for Quarry Exchange or help another operator with a
-station problem. The [Technician matrix](docs/technician-2026-2030.md)
+Practice equipment repairs or help another operator with a station problem. The [Technician matrix](docs/technician-2026-2030.md)
 lists the activities and their review status.
+
+[The Things We Build](docs/alpha-4c.md) opens the road to Quarry Exchange.
+Take a job for Rowan, try a second fault with Ben or spend the next
+Riverbend watch with Ev. You can keep playing after the closing scene.
 
 The story opens at Northlight Shack eleven months into the Silence. The
 [game design document](docs/break-squelch-game-design-document.md)
@@ -58,7 +61,7 @@ expand on local operators, institutions and relationships. The
 [principal character dossiers](docs/break-squelch-principal-character-dossiers.md)
 propose individual motives and relationships. The
 [Quarry Exchange and epilogue draft](docs/break-squelch-alpha-4c-quarry-and-epilogue.md)
-outlines the proposed close of the Technician campaign.
+inspired the [playable Technician ending](docs/alpha-4c.md#playable-walkthrough).
 
 ## Play locally
 
@@ -216,7 +219,22 @@ you filed a record from the date on the original.
    the load, duty limit and fault. Later drills repeat the same setup
    and messages. Try again after a day for spaced practice or repeat now.
 
-### Take a workshop request
+### Visit Quarry or join the next watch
+
+After Standing Watch, open **Basin map** at Northlight and choose
+**Visit Quarry Exchange**. Compare the stock tags, then open **Work orders**.
+Rowan needs a test box for the stores desk. You can leave it on the red tray
+and come back. After signing the card, check the return shelf and take
+the box to Rowan at Millcross. Look for Ben on the next shift.
+
+At Northlight, **Join The Basin Is Listening** starts the optional epilogue.
+You can go straight there after signing the watch. Choose to check in or
+listen to the landing crew, tune Riverbend and use **Next Riverbend watch**
+if needed. Yield to the first minute’s landing report before calling.
+See the [walkthrough](docs/alpha-4c.md#playable-walkthrough)
+for readings, routes and ways to pick up interrupted work.
+
+### Practice at Northlight
 
 At Northlight after your first signed watch, choose **Operator’s toolkit**.
 Browsing the desk starts no timers. Choose **Quarry** to test the faulty
@@ -262,12 +280,12 @@ before clearing site data or changing devices. To load a file, choose **Import s
 the mission step, and confirm replacement.
 
 The [save reader](src/save.ts) accepts only the current development format.
-Alpha 4B accepts only format 5. If the browser holds an older save,
+Alpha 4C writes and reads format 6. If the browser holds an older save,
 the game starts a temporary session with autosave paused. **Export save**
 copies that session. An export from the older build can only be used with
-a compatible build. Alpha 4B cannot import it. To replace the older progress
+a compatible build. Alpha 4C cannot import it. To replace the older progress
 and resume saving, open **Settings** and confirm **Restart mission** or
-import a format 5 save. Your optional nickname, motivation and
+import a format 6 save. Your optional nickname, motivation and
 experience are included in exported files.
 
 If another tab saves first, this tab stops saving. Export any progress you
@@ -467,7 +485,7 @@ lists sources, practice paths and outstanding specialist review.
 ### Operator's toolkit model and limits
 
 The [toolkit](src/toolkit/Toolkit.vue) runs at Northlight after the first
-signed watch. It leaves the station clock, rig, terrain, contacts, archive
+signed watch. Its practice load bank also opens at Quarry. It leaves the station clock, rig, terrain, contacts, archive
 and traffic agreements untouched. Tomas sends the tools to Northlight.
 Quarry has no new coordinates or simulated radio path. The [instrument
 models](src/toolkit/instruments.ts) run entirely in the browser.
@@ -571,12 +589,13 @@ The [update tests](tests/offline.spec.ts) check that the browser announces a
 waiting update and rejects a stale copy of the page.
 
 OpenAI image generation produced the [paintings](src/art) of Northlight,
-Larch Depot, Alder Ridge, Bellweather, Millcross and Riverbend for this game. Ev and Rowan's
+Larch Depot, Alder Ridge, Bellweather, Millcross, Riverbend and Quarry Exchange for this game. Ev and Rowan's
 [First Contact recordings](src/scene/voice) use synthetic voices generated
 with OpenAI Sound. The [Alpha 1 manifest](docs/alpha-1.md#asset-manifest),
-[Alpha 2 manifest](docs/alpha-2.md#asset-manifest) and
-[settlement manifest](docs/alpha-4a.md#asset-manifest) list the scripts
-and sources. The build bundles
+[Alpha 2 manifest](docs/alpha-2.md#asset-manifest),
+[settlements](docs/alpha-4a.md#asset-manifest),
+[Bellweather](docs/alpha-4b.md#implementation-and-assets) and
+[Quarry and the ending](docs/alpha-4c.md#asset-manifest) document the sources. The build bundles
 fonts and icons locally and includes third-party notices in `dist/licenses.txt`.
 
 ## Branches and deployment

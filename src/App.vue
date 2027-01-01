@@ -134,7 +134,8 @@ function open(title: string) {
     else if (r.watch?.open) regional(standWatch(r,'hint',Date.now()))
     else if (r.completedAt) {
       const next = dispatch(r,'manual')
-      regional(guideWatch(work(next,'hint',Date.now())))
+      const helped = work(next,'hint',Date.now())
+      regional(guideWatch(r.view==='Quarry' ? guideJob(helped,'T7D',Date.now()) : helped))
     }
   } else if (title === 'Repeater help' && r) {
     regional(dispatch(r,'manual'))
@@ -165,7 +166,7 @@ async function practiceAt(place:'bench'|'radio'|'archive'|'watch') {
     : place === 'archive' ? journey(station,'open')
     : dispatch(station,place === 'bench' ? 'workbench' : 'radio')
   dialog.value?.close()
-  if (place === 'bench' || place === 'radio') stationPanel.value?.showInstrument()
+  stationPanel.value?.showInstrument()
   regional(next)
   await nextTick()
   document.querySelector<HTMLElement>('main [tabindex="-1"]')?.focus()
@@ -340,10 +341,10 @@ async function restore(next = newGame()) {
     <p v-else-if="panel === 'Transceiver'">{{ powered ? 'Receiver online. ' + mentor(game) : 'The dial is dark. Check the power supply on the workbench.' }}</p>
     <template v-else-if="panel === 'Basin map'">
       <BasinMap @travel="dialog?.close(); stationPanel?.travel($event)" :region="game.region" @pack="regional(dispatch(game.region!,'pack-meter'))" :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
-      <button v-if="game.region && !town(game.region)" @click="dialog?.close(); stationPanel?.depart()">
+      <button v-if="game.region && !town(game.region) && game.region.view!=='Quarry'" @click="dialog?.close(); stationPanel?.depart()">
         {{ game.region.site === 'Ridge' ? 'Return to Northlight' : 'Depart for Alder Ridge' }} · 30 min
       </button>
-      <button v-if="game.region?.site==='Northlight' && !town(game.region)" @click="dialog?.close(); stationPanel?.depot()">Revisit Larch Depot · 25 min each way</button>
+      <button v-if="game.region?.site==='Northlight' && !town(game.region) && game.region.view!=='Quarry'" @click="dialog?.close(); stationPanel?.depot()">Revisit Larch Depot · 25 min each way</button>
       <button v-if="game.step === 5 && !game.away" @click="dialog?.close(); act(game.packed ? 'travel' : 'pack')">{{ game.packed ? 'Depart for Larch Depot' : 'Pack for the trail' }}</button>
     </template>
     <template v-else-if="panel === 'Field manual' && game.region && !game.region.completedAt">
@@ -393,6 +394,11 @@ async function restore(next = newGame()) {
       <SettlementLog v-if="game.region" :region="game.region" />
       <p v-if="game.region?.home?.identity?.name">Operator · {{ game.region.home.identity.name }}</p>
       <p v-if="game.region?.home?.checkIn">Latest morning check-in · Millcross · {{ localTime(game.region.home.checkIn) }}</p>
+      <template v-if="game.region?.closing?.exchange">
+        <h3>The Basin Is Listening</h3>
+        <p>{{ localTime(game.region.closing.exchange.minute) }} · {{ game.region.closing.exchange.rig.khz }} kHz ·
+          {{ game.region.closing.role==='operate' ? 'Northlight checked in with Nia at Riverbend.' : 'Heard Nia and the landing crew on simplex. Receive only.' }}</p>
+      </template>
       <template v-if="game.region?.watch">
         <h3>Standing Watch · station log</h3>
         <p v-for="e in game.region.watch.first ?? game.region.watch.current.events" :key="e.duty">

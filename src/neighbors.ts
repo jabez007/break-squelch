@@ -1,11 +1,13 @@
+import { service } from './service.ts'
+import { signed } from './toolkit/book.ts'
 import { openingTime } from './home.ts'
 import { exchangeTime } from './echoRecord.ts'
 import { refreshStation } from './traffic.ts'
-import { cartMinutes, landingProof, nextCart, town, type Town, type Neighbors } from './settlementRecord.ts'
+import { cartMinutes, quarryMinutes, landingProof, nextCart, town, type Town, type Neighbors } from './settlementRecord.ts'
 import { visits, encounter, type Reply, type Decision } from './encounters.ts'
 import type { Region } from './region.ts'
 
-export type Destination = Town | 'Northlight'
+export type Destination = Town | 'Quarry' | 'Northlight'
 export type VisitAction = Destination | Reply | Decision | 'tags'|'tally'
 
 export function roadsOpen(r:Region) {
@@ -14,8 +16,9 @@ export function roadsOpen(r:Region) {
 }
 
 export function journeyTime(r:Region,to:Destination) {
-  const from = town(r) ?? 'Northlight'
+  const from = r.view==='Quarry' ? r.view : town(r) ?? 'Northlight'
   if (from === to) return 0
+  if (from==='Quarry' || to==='Quarry') return quarryMinutes
   if (from !== 'Northlight' && to !== 'Northlight') return cartMinutes
   return from === 'Millcross' || to === 'Millcross' ? 35 : 55
 }
@@ -23,8 +26,13 @@ export function journeyTime(r:Region,to:Destination) {
 function visit(r:Region,to:Destination):Region {
   const travel = journeyTime(r,to)
   if (!travel) return r
+  if (r.view==='Quarry') r = service(r,r.quarry?.ben ? 'ben' : 'stores','defer').region
   const arrival = r.minute+travel
   const minute = to === 'Northlight' ? arrival : openingTime(arrival)
+  if (to==='Quarry') {
+    if (!signed(r)) return r
+    return refreshStation(r,{...r,minute,view:to,quarry:r.quarry ?? {first:minute}})
+  }
   const neighbors = {...r.neighbors}
   if (to !== 'Northlight') neighbors[to] ??= {first:minute}
   return refreshStation(r,{...r,minute,neighbors,view:to === 'Northlight' ? 'shack' : to})
@@ -61,7 +69,7 @@ function decide(r:Region,n:Neighbors,action:Decision):Region {
 
 export function settle(r:Region,action:VisitAction):Region {
   if (!roadsOpen(r)) return r
-  if (action === 'Northlight' || action === 'Millcross' || action === 'Riverbend') return visit(r,action)
+  if (action === 'Quarry' || action === 'Northlight' || action === 'Millcross' || action === 'Riverbend') return visit(r,action)
   const place = town(r)
   if (!place) return r
   const n = r.neighbors!

@@ -243,12 +243,12 @@ for (const recovery of ['restart', 'import']) {
   })
 }
 
-test('an incompatible development save stays in place until explicit replacement',async ({page})=>{
+for (const version of [4,5]) test('format '+version+' stays in place until explicit replacement',async ({page})=>{
   await page.goto('./')
   await repair(page)
   await expect(page.getByText('Saved locally')).toBeVisible()
-  // Exported by the Alpha 4A encoder at d31bea7 after First Contact.
-  const file = 'tests/fixtures/first-contact-format-4.json'
+  // First Contact exports from Alpha 4A and the merged Alpha 4B builds.
+  const file = 'tests/fixtures/first-contact-format-'+version+'.json'
   await writeCurrent(page, readFileSync(file,'utf8'))
   const warning = page.getByRole('alert')
   await expect(warning).toContainText('earlier progress')
@@ -260,7 +260,7 @@ test('an incompatible development save stays in place until explicit replacement
   await expect(page.getByRole('alert')).toContainText('Unsupported development save')
   await choose(page,'Settings')
   await page.locator('input[type=file]').setInputFiles(file)
-  await expect(page.getByRole('dialog')).toContainText('only format 5')
+  await expect(page.getByRole('dialog')).toContainText('only format 6')
   await choose(page,'Restart mission','Restart from the beginning')
   await expect(page.getByText('Saved locally')).toBeVisible()
   await page.reload()

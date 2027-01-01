@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { status as boxStatus } from './quarry.ts'
+import ClosingRound from './ClosingRound.vue'
+import QuarryScene from './QuarryScene.vue'
 import { computed, nextTick, ref, watchPostEffect } from 'vue'
 import { Check, Map, MapPin, RadioTower, Truck, Wrench } from '@lucide/vue'
 import { online, type Region } from './region.ts'
@@ -43,6 +46,7 @@ const desk = ref<InstanceType<typeof TrafficPanel>>()
 const selected = ref<RequestId>(props.region.traffic?.seeds.accepted || props.region.traffic?.gate?.messages[0]?.ack ? 'seeds' : 'gate')
 const home = computed(() => props.region.site === 'Northlight')
 // Resume an in-progress instrument. Travel always lands in the painting.
+const ending = ref(false)
 const room = ref(props.region.view === 'shack' || !props.region.last && props.region.view === 'radio' && !props.region.controller.fixed)
 const revealed = ref(0)
 const inspection = ref('')
@@ -79,6 +83,20 @@ async function trafficDesk() {
   desk.value?.focus()
 }
 const documents = { log:'Handwritten log', storage:'Storage cabinet', manual:'Field manual', map:'Basin map' }
+function speakAfterWatch(r:Region) {
+  const answer = r.closing?.answer
+  if (answer) {
+    const reply = {
+      tea:'I used to let the kettle go cold on watch. It’s good to have a second cup to pour.',
+      stay:'Slide that chair over a bit. I’d like to listen too.',
+      tomorrow:'Leave me a space on the board tomorrow. I can take a turn while you’re out.',
+    }
+    inspection.value = 'Ev · “'+reply[answer]+'”'
+    return
+  }
+  inspection.value = ''
+  if (!reviewAvailable(r) || r.home?.reviewed) ending.value = true
+}
 function inspect(target:Target) {
   if (target === 'log' && signed(props.region)) {
     inspection.value = ''
@@ -92,10 +110,7 @@ function inspect(target:Target) {
     case 'bench': return act('workbench')
     case 'radio': return act('radio')
     case 'ev':
-      if (signed(props.region)) {
-        inspection.value = ''
-        return
-      }
+      if (signed(props.region)) return speakAfterWatch(props.region)
       if (props.region.echo?.completedAt) return jump(handover.value)
       if (exchangeTime(props.region)) return investigate('open')
       inspection.value = 'Ev · “The old plate lists two frequencies. We kept a copy in the route notes.”'
@@ -112,7 +127,10 @@ function inspect(target:Target) {
       inspection.value = 'Alder · Output '+mhz(repeater.output)+' MHz · Input '+mhz(repeater.input)+' MHz · CTCSS '+repeater.tone+' Hz'
   }
 }
-function showInstrument() { room.value = false }
+function showInstrument() {
+  ending.value = false
+  room.value = false
+}
 const handover = ref<HTMLElement>()
 function takeWatch(guided = false) {
   const now = Date.now()
@@ -122,6 +140,7 @@ function takeWatch(guided = false) {
 async function travel(to:Destination) {
   const next = settle(props.region,to)
   if (next === props.region) return
+  ending.value = false
   room.value = true
   inspection.value = ''
   emit('change',next)
@@ -151,6 +170,7 @@ async function shopChange(r:Region) {
   if (!moved) return
   await nextTick()
   if (r.toolkit?.active) document.querySelector<HTMLElement>('.shop h1')?.focus()
+  else if (r.view==='Quarry') jump(document.querySelector<HTMLElement>('.world h2') ?? undefined)
   else title.value?.focus()
 }
 
@@ -221,8 +241,10 @@ async function act(action:Operation) {
     <section class="station-bar"><p role="status">{{ inspection || 'The hook where you found the microphone is empty. The tool case is still here.' }}</p></section>
   </main>
   <Toolkit v-else-if="region.toolkit?.active" :region="region" @change="shopChange" @checkpoint="emit('checkpoint')" />
+  <QuarryScene v-else-if="region.view==='Quarry'" :region="region" @map="emit('open','Basin map')" @travel="travel" @change="shopChange" />
   <WatchPanel v-else-if="region.watch?.open" :region="region" @change="watchChange" @checkpoint="emit('checkpoint')" />
   <EchoPanel :region="region" :account="account" :briefing="firstBriefing" v-else-if="region.echo && region.echo.view !== 'closed'" :echo="region.echo" :minute="region.minute" @act="investigate" />
+  <ClosingRound v-else-if="ending && home" :region="region" @change="emit('change',$event)" @leave="ending=false; explore()" />
   <main v-else class="wrap regional" :class="[{exploring:room},region.site,dayPart(region.minute)]">
     <article>
       <WorldScene v-if="room" :key="region.site" :place="home ? 'Northlight' : 'Ridge'" :minute="region.minute"
@@ -238,6 +260,7 @@ async function act(action:Operation) {
         <template v-if="room">
           <div class="eyebrow">{{ identity?.name || 'Northlight' }} · {{ current }} · {{ online(region) ? 'Relay online' : 'Relay offline' }}</div>
           <p ref="arrivalLine" aria-live="polite">{{ arrival }}</p>
+          <p v-if="home && region.quarry?.stores">{{ boxStatus(region) }}</p>
           <p v-if="home" class="slate">
             <button @click="board?.show()">View schedule &amp; operator page</button>
             <span role="status">{{ schedule.ready ? 'Rowan on watch now' : 'Rowan · '+localTime(schedule.at) }}</span>
@@ -275,6 +298,11 @@ async function act(action:Operation) {
           <button v-if="home && region.echo?.completedAt" :class="{primary:!signed(region)}" @click="takeWatch()">
             {{ region.watch ? 'Reopen Standing Watch' : 'Standing Watch' }}
           </button>
+          <template v-if="home && signed(region)">
+            <span v-if="region.closing?.answer">The Basin Is Listening · Technician story complete</span>
+            <button v-else class="primary" @click="ending=true">{{ region.closing ? 'Resume' : 'Join' }} The Basin Is Listening</button>
+          </template>
+          <button v-if="home && signed(region)" @click="emit('open','Basin map')">Quarry Exchange · Plan a visit</button>
           <button v-if="home && signed(region)" class="primary" @click="shopChange(openShop(region))"><Wrench /> Operator’s toolkit</button>
           <button v-if="home && region.echo?.completedAt" @click="emit('checkpoint')">Technician checkpoint</button>
           <button v-if="home && exchangeTime(region)" @click="investigate('open')">

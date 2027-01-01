@@ -1,3 +1,5 @@
+import type { Closing } from './closing.ts'
+import type { Quarry } from './quarry.ts'
 import { town, type Neighbors, type Town } from './settlementRecord.ts'
 import { atHome, isHomeAction, type Home, type HomeAction } from './home.ts'
 import type { Toolkit } from './toolkit/book.ts'
@@ -10,6 +12,7 @@ import { circuit, newController, repair, type Controller, type Repair } from './
 import { operate, startBench, type Bench, type BenchAction } from './bench.ts'
 import { supportLevel, type Support } from './learning.ts'
 
+export const ridgeMinutes = 30
 type Prediction = 'stronger' | 'weaker'
 interface Attempt {
   rig: Rig
@@ -23,7 +26,7 @@ interface Attempt {
 export interface Region {
   minute: number
   site: Location
-  view: Town | 'shack' | 'depot' | 'radio' | 'repair' | 'lab'
+  view: Town | 'Quarry' | 'shack' | 'depot' | 'radio' | 'repair' | 'lab'
   rig: Rig
   lab: Bench
   controller: Controller
@@ -41,6 +44,8 @@ export interface Region {
   watch?: Watch
   toolkit?: Toolkit
   home?: Home
+  closing?: Closing
+  quarry?: Quarry
   neighbors?: Neighbors
 }
 
@@ -107,11 +112,11 @@ export function atDepot(r:Region) {
 }
 
 export function atStation(r:Region) {
-  return r.site === 'Northlight' && !atDepot(r) && !town(r)
+  return r.site === 'Northlight' && !atDepot(r) && !town(r) && r.view!=='Quarry'
 }
 
 export function awayFromRig(r:Region,action:unknown) {
-  if (town(r)) return action !== 'manual'
+  if (r.view==='Quarry' || town(r)) return action !== 'manual'
   return atDepot(r) && action !== 'shack' && action !== 'manual'
 }
 
@@ -129,7 +134,7 @@ export function advance(r: Region, action: Action): Region {
   let next = r
   if (action === 'travel') {
     const home = r.site === 'Ridge'
-    next = {...r, home:{...r.home,ridge:true}, minute:r.minute + 30, site:home ? 'Northlight' : 'Ridge', view:home ? 'radio' : 'repair'}
+    next = {...r, home:{...r.home,ridge:true}, minute:r.minute + ridgeMinutes, site:home ? 'Northlight' : 'Ridge', view:home ? 'radio' : 'repair'}
   } else if (action === 'call') next = call(r)
   else return equipment(r,action)
   if (next.relay && next.site === 'Northlight' && !next.completedAt) return {...next, completedAt:next.minute}

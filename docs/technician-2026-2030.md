@@ -279,6 +279,12 @@ Compare a transmitter into a rated nonradiating dummy load with the complete sys
 
 ### T7D · T7D01 to T7D11
 
+[Quarry service](alpha-4c.md#how-the-work-orders-work) also exercises `tech.meters`.
+The operator measures load current, isolates the fixture, compares both
+resistances and verifies the repair. The parallel case can demonstrate
+transfer once across the service bench and Toolkit. NPC dialogue,
+delivery and the closing watch award no meter credit.
+
 Measure voltage across a component and current in series using the correct range and jack. Remove power and safely discharge stored energy before resistance checks. Electronics solder uses suitable noncorrosive flux. A poor joint may be intermittent.
 
 | Concept | Syllabus objective | Standing Watch baseline | Work request and explanation | Independent decision | Teaching variant | Status |

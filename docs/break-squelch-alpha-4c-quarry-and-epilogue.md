@@ -4,7 +4,7 @@
 
 **Purpose:** Develop T09 (Fix Something That Matters), T10 (The Basin Is Listening), the Quarry Exchange settlement visits, Tomas Reed and Ben Calderon's relationship, and the integration of practical electronics work into the story.
 
-**Status:** Proposed narrative and playable encounter design. Before implementation, check the prerequisites, Toolkit cases, equipment, names and dialogue against [Alpha 4B](alpha-4b.md). This draft expands the earlier Alpha 4 settlement quests. The history of the Silence remains authoritative.
+The [Alpha 4C implementation notes](alpha-4c.md) describe the playable workshop and ending, including changes to this draft and the deferred spare-parts request. The history of the Silence remains authoritative.
 
 ## 1. Dramatic premise
 

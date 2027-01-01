@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { indicator, loadBank, probe, transient, type Layout, type Mode, type Socket } from './instruments.ts'
+import BankDrawing from './BankDrawing.vue'
+import { bankCase, indicator, loadBank, probe, transient, type Layout, type Mode, type Socket } from './instruments.ts'
 
 const props = defineProps<{teach:boolean}>()
 const emit = defineEmits<{miss:[],file:[]}>()
-const fault = props.teach ? 'R1' : 'R2'
-const layout = ref<Layout>(props.teach ? 'parallel' : 'series')
-const voltage = ref(6)
-const second = ref(200)
+const drawing = bankCase(props.teach)
+const {fault} = drawing
+const layout = ref<Layout>(drawing.layout)
+const voltage = ref(drawing.voltage)
+const second = ref(drawing.second)
 const on = ref(true)
 const supply = ref<HTMLButtonElement>()
 const mode = ref<Mode>('V')
@@ -49,7 +51,7 @@ async function replace(part:string) {
 }
 function file() {
   if (!retested.value) return reject('Retest the repaired circuit at the current link with the supply connected.')
-  if (layout.value!==(props.teach?'parallel':'series') || voltage.value!==6 || second.value!==200)
+  if (layout.value!==drawing.layout || voltage.value!==drawing.voltage || second.value!==drawing.second)
     return reject('Return the bank to the drawing and retest before filing.')
   if (power.value!==bank.value.mw) return reject('Recheck the power. Multiply the supply voltage by the measured milliamps.')
   emit('file')
@@ -63,18 +65,7 @@ function file() {
     <p>Job drawing · 6 V DC, R1 100 Ω and R2 200 Ω in {{ teach?'parallel':'series' }}. Both resistors are rated for 1 W. Replace the open, retest total current and record total power.</p>
   </div>
   <div class="display">
-    <svg viewBox="0 0 350 122" role="img" :aria-label="'Resistors in '+layout+' with a series current link and '+(on?'closed':'open')+' switch'">
-      <g fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M24 52V25H63 M93 25H124 M24 62V101H324V25H300 M10 52H38 M17 62H31" />
-        <path :d="on?'M63 25H93':'M63 25L89 10'" />
-        <path d="M124 25h12l6 -8 10 16 10 -16 10 16 6 -8h24" />
-        <path :d="layout==='series'?'M202 25H220':'M202 25H300 M124 25V62H220 M300 62V25'" />
-        <path :transform="layout==='series'?'translate(0 0)':'translate(0 37)'" d="M220 25h8l6 -8 10 16 10 -16 10 16 6 -8H300" />
-        <circle cx="174" cy="101" r="5" fill="currentColor" />
-      </g>
-      <g fill="currentColor" font-size="13"><text x="36" y="69">{{ voltage }} V</text><text x="136" y="48">R1</text>
-        <text x="237" :y="layout==='series'?48:85">R2</text><text x="112" y="94">mA link</text></g>
-    </svg>
+    <BankDrawing :layout="layout" :on="on" :voltage="voltage" />
     <p>{{ layout }} · R1 100 Ω · R2 {{ second }} Ω · {{ on?'live':'isolated' }}</p>
     <output>{{ reading || 'Meter ready' }}</output>
   </div>

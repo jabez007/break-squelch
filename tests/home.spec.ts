@@ -163,6 +163,9 @@ test('a new operator returns for a morning round, takes the watch and resumes at
   await expect(page.getByRole('dialog')).toContainText('Signed at Northlight')
   await take('Close')
   await expect(page.locator('.station-bar')).not.toContainText('The Morning After')
+  await take('Join The Basin','Let’s listen','Riverbend 146','Next Riverbend watch','Listen to the handoff',
+    'Turn to Ev','What’s on the board for tomorrow','Back to Northlight')
+  await expect(page.locator('.station-bar')).toContainText('Technician story complete')
   await take('Operator’s toolkit','Quarry · Restore the load bank')
   await set('Probe points','R2')
   await set('Meter function','Ω')

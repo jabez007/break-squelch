@@ -1,4 +1,4 @@
-import { assess, type Rig } from './network.ts'
+import { assess, type Assessment, type Rig } from './network.ts'
 import { scheduled, nextWindow, localTime } from './schedule.ts'
 import { atStation, online, type Region } from './region.ts'
 import { refreshStation } from './traffic.ts'
@@ -73,9 +73,12 @@ function match(s:Shift,a:WatchAction,r:Region,now:number) {
 }
 
 // Riverbend shares its first minute with a scheduled local report.
+export function landingReport(minute:number,signal:Assessment) {
+  return signal.station === 'Riverbend' && signal.active && !scheduled(signal.station,minute-1)
+}
+
 export function busy(r:Region) {
-  const signal = assess(r.rig,r.site,r.minute,online(r))
-  return signal.station === 'Riverbend' && signal.active && !scheduled(signal.station,r.minute-1)
+  return landingReport(r.minute,assess(r.rig,r.site,r.minute,online(r)))
 }
 
 function listen(s:Shift,r:Region) {
@@ -85,7 +88,7 @@ function listen(s:Shift,r:Region) {
     s.notice = explain(signal)
     return
   }
-  if (busy(r)) {
+  if (landingReport(r.minute,signal)) {
     s.notice = 'Busy · a landing report is in progress. Leave the frequency clear.'
     return
   }
@@ -99,7 +102,7 @@ function netPath(s:Shift,r:Region,action:Call) {
   const signal = assess(r.rig,r.site,r.minute,online(r))
   if (signal.station !== destination(action)) return 'Wrong destination. Check the operator and frequency.'
   if (signal.reason !== 'contact') return explain(signal)
-  if (busy(r)) return 'Frequency in use. Yield to the transmission, then listen again.'
+  if (landingReport(r.minute,signal)) return 'Frequency in use. Yield to the transmission, then listen again.'
   if (s.listened !== r.rig.khz) return 'Listen on this channel before calling.'
   if (!s.identified) return 'Include the Northlight station ID.'
   return signal

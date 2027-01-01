@@ -41,7 +41,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
       <div><slot name="name"><strong>{{ scene.name }}</strong></slot><slot><span class="mono">{{ localTime(minute) }}</span></slot>
         <span v-if="suggested && !list && !failed" class="suggested" aria-hidden="true"><component :is="suggested.icon" />{{ suggested.label }}</span>
       </div>
-      <button v-if="!failed" @click="list=!list">
+      <button v-if="!failed && objects.length" @click="list=!list">
         <Scan v-if="list" /><List v-else /> {{ list ? 'Show hotspots' : 'List actions' }}
       </button>
     </div>
@@ -78,8 +78,8 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
 .Depot:is(.Morning,.Afternoon) .panes { backdrop-filter:grayscale(1) brightness(1.5); background:#377bb940 }
 .Depot.Night .panes { backdrop-filter:grayscale(1) brightness(.7); background:#081b3240 }
 .Ridge:is(.Morning,.Afternoon) img { filter:saturate(.7) }
-.Millcross.Evening img,.Riverbend.Evening img { filter:sepia(.28) brightness(.83) }
-.Millcross.Night img,.Riverbend.Night img,.Ridge.Night img { filter:brightness(.66) }
+:is(.Millcross,.Riverbend,.Quarry).Evening img { filter:sepia(.28) brightness(.83) }
+:is(.Millcross,.Riverbend,.Quarry,.Ridge).Night img { filter:brightness(.66) }
 .Ridge:not(.Evening) .sky {
   clip-path:polygon(23% 0,100% 0,100% 100%,29.5% 100%,29.5% 27%,27% 27%,27% 18%,32% 16%);
   mask-image:linear-gradient(black 43%,transparent 71%),radial-gradient(ellipse 17% 15% at 62% 53%,black 40%,transparent);

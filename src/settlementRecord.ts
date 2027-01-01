@@ -13,6 +13,7 @@ export function town(r:Region) {
 const time = z.int().nonnegative()
 const visit = z.strictObject({ first:time, met:time.optional() })
 export const cartMinutes = 45
+export const quarryMinutes = 45
 export const loadingMinutes = 30
 export function nextCart(minute:number) {
   return (Math.floor(minute/1440)+1)*1440+720

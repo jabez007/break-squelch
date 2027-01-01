@@ -2,6 +2,8 @@
 import { computed, nextTick, ref } from 'vue'
 import { Map, Footprints } from '@lucide/vue'
 import emptyCrates from './art/empty-crates.webp'
+import { handoff } from './quarry.ts'
+import TestBox from './TestBox.vue'
 import WorldScene from './scene/WorldScene.vue'
 import SignalStrip from './scene/SignalStrip.vue'
 import type { Target } from './scene/places.ts'
@@ -54,6 +56,12 @@ function inspect(id:Target) {
   focusSpeech()
 }
 
+function returnBox(action:'report'|'deliver') {
+  emit('change',handoff(props.region,action))
+  response.value = ''
+  focusSpeech()
+}
+
 function act(action:VisitAction,reply='',show?:Inspection) {
   if (show) object.value = show
   response.value = reply
@@ -67,6 +75,7 @@ function act(action:VisitAction,reply='',show?:Inspection) {
     <WorldScene :place="here" :minute="region.minute" :highlight="highlight" @use="inspect">
       <template #name><h2 tabindex="-1">{{ here }} · {{ here==='Millcross' ? 'Mill stores' : 'Landing' }}</h2></template>
       <template #layers>
+        <TestBox v-if="here==='Millcross' && region.quarry?.received" style="left:62%;bottom:4%" />
         <span v-if="n.proposed" class="chalk" aria-hidden="true">{{ mark }}</span>
         <img v-if="here==='Millcross' && n.loaded" class="collected" :src="emptyCrates" alt="Both crates stand empty after the pickup.">
       </template>
@@ -82,6 +91,12 @@ function act(action:VisitAction,reply='',show?:Inspection) {
         </DialogueReplies>
       </template>
       <p v-else role="status">{{ line.text }}</p>
+      <template v-if="here==='Millcross' && object==='person' && n.Millcross?.met && region.quarry?.stores">
+        <p v-if="region.quarry.received" class="live">Rowan sets the box beside the tally. “Good. I can check the supply here before I haul it out to the scales. Last time I made that walk twice.”</p>
+        <button v-else-if="region.quarry.collected" @click="returnBox('deliver')">Hand Rowan the tested box and signed card</button>
+        <button v-else-if="region.quarry.stores.deferred && !region.quarry.reported" @click="returnBox('report')">Report the unfinished test box</button>
+        <p v-else-if="region.quarry.reported">Rowan · “Thanks for telling me. I’ll keep the balance on the desk until it gets here.”</p>
+      </template>
       <SettlementLog v-if="object==='tally' || object==='ledger'" :region="region" />
       <div class="actions" v-if="here==='Millcross' && n.Millcross?.met && !response && (!n.tally || !n.tags)">
         <button v-if="!n.tally" @click="inspect('tally')">Check public tally</button>

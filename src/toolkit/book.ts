@@ -35,7 +35,7 @@ export function signed(r:Region) {
   return (r.watch?.first ?? r.watch?.current.events)?.at(-1)?.duty==='file'
 }
 function available(r:Region) {
-  return signed(r) && atStation(r) && !r.watch?.open && r.echo?.view==='closed'
+  return signed(r) && (atStation(r) || r.view==='Quarry') && !r.watch?.open && r.echo?.view==='closed'
 }
 export function validToolkit(r:Region) {
   const book = r.toolkit
@@ -100,8 +100,16 @@ export function work(r:Region,action:'hint'|'miss',at:number):Region {
 }
 
 export function guideJob(r:Region,group:Group|Group[],at:number) {
-  if (!r.toolkit) return r
   const groups = typeof group==='string' ? [group] : group
+  if (groups.includes('T7D') && r.quarry) {
+    const quarry = {...r.quarry}
+    for (const id of ['stores','ben'] as const) {
+      const o = quarry[id]
+      if (o && !o.filed) quarry[id] = {...o,help:'guided'}
+    }
+    r = {...r,quarry}
+  }
+  if (!r.toolkit) return r
   const log = {...r.toolkit.log}
   for (const [id,t] of Object.entries(log)) {
     if (groups.includes(jobs[id].group) && t.started!==undefined) {
@@ -137,7 +145,7 @@ export function fileResult(r:Region,at:number):Region {
   const previous = latest(t)
   const spaced = !!previous && t.started>=previous.at+day
   const support = retrySupport(t,spaced)
-  const transfer = support==='independent' && t.next==='teach' && !t.teach
+  const transfer = support==='independent' && t.next==='teach' && !t.teach && !(id==='bank' && r.quarry?.ben?.filed)
   const delayed = support==='independent' && spaced
   const result:Result = {support,minute:r.minute,at,transfer,delayed}
   const first = firstIndependent(t[t.next])
