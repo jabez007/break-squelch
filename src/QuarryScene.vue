@@ -16,6 +16,10 @@ const emit = defineEmits<{change:[region:Region],map:[],travel:[to:'Northlight']
 const q = computed(()=>props.region.quarry!)
 const due = computed(()=>benShift(props.region))
 const job = ref<Job>()
+function waitForBen() {
+  emit('change',service(props.region,'ben','wait').region)
+  focus()
+}
 function collect() {
   emit('change',handoff(props.region,'collect'))
   focus()
@@ -69,7 +73,7 @@ function reply(_:string,line:string) {
       <template v-else-if="here==='tomas' || here==='ben'">
         <p><strong>{{ here==='tomas' ? 'Tomas Reed' : 'Ben Calderon' }}</strong> · “{{ response || (here==='tomas' ? 'We keep the red tags away from the return shelf. Saves somebody a long walk back.' : 'When he says ‘the usual test’, I wish he’d remember I wasn’t here for the last ten years of usual tests.') }}”</p>
         <p v-if="here==='ben' && q.ben?.filed">Ben taps the method card. “It starts with what still works. I can show the next shift that much.”</p>
-        <p v-if="here==='ben' && region.echo?.book.shelf">“You put a copy of Bellweather’s bench card at Northlight? I like the part about writing down both readings.”</p>
+        <p v-if="here==='ben' && region.echo?.book.shelf">You tell Ben about the bench card at Northlight. <strong>Ben</strong> · “Could you show me how you keep track of the readings?”</p>
         <DialogueReplies :replies="conversations[here]" @choose="reply" />
       </template>
       <template v-else-if="here==='stock'">
@@ -100,7 +104,7 @@ function reply(_:string,line:string) {
         <h3>Ben’s bench · B2</h3>
         <template v-if="region.minute<due">
           <p>Ben · “Can I do the next one?” Tomas · “You can if you tell me why you’re doing it.”</p>
-          <button @click="emit('change',service(region,'ben','wait').region)">Stay for the next box · {{ localTime(due) }}</button>
+          <button @click="waitForBen">Stay for the next box · {{ localTime(due) }}</button>
         </template>
         <template v-else>
           <p v-if="!q.ben">Tomas reaches toward the meter, then stops. “No. Tell me what you’re looking for.” Ben pulls up another stool for you.</p>

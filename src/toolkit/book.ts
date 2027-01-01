@@ -145,7 +145,7 @@ export function fileResult(r:Region,at:number):Region {
   const previous = latest(t)
   const spaced = !!previous && t.started>=previous.at+day
   const support = retrySupport(t,spaced)
-  const transfer = support==='independent' && t.next==='teach' && !t.teach
+  const transfer = support==='independent' && t.next==='teach' && !t.teach && !(id==='bank' && r.quarry?.ben?.filed)
   const delayed = support==='independent' && spaced
   const result:Result = {support,minute:r.minute,at,transfer,delayed}
   const first = firstIndependent(t[t.next])

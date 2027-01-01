@@ -8,7 +8,7 @@ import { afterEchoes } from './checkpoints.ts'
 import { settle } from '../src/neighbors.ts'
 import { dispatch } from '../src/traffic.ts'
 import { decode, encode } from '../src/save.ts'
-import { openJob, leaveShop } from '../src/toolkit/book.ts'
+import { openJob, leaveShop, fileResult, guideJob } from '../src/toolkit/book.ts'
 import type { Region } from '../src/region.ts'
 
 const game = afterWatch()
@@ -103,4 +103,23 @@ test('deferral, a report to Rowan, pickup and receipt are distinct and survive b
   delete bad.quarry!.collected
   await assert.rejects(restore(bad))
   await assert.rejects(restore({...carry,quarry:{...carry.quarry!,received:carry.minute}}))
+})
+
+test('a live deferred box is inconsistent even when the checksum matches',async()=>{
+  const idle = run(visit(),'stores',...bench,'defer')
+  idle.quarry!.stores!.on = true
+  await assert.rejects(restore(idle))
+})
+
+test('an unfinished order retains reference help and repeating the parallel case earns no second transfer',async()=>{
+  const start = run(visit(),'stores',...bench,'defer')
+  const helped = await restore(guideJob(start,'T7D',10))
+  assert.equal(helped.quarry!.stores!.help,'guided')
+  const session = (r:Region)=>leaveShop(fileResult(openJob(r,'bank',1),2))
+  const practice = (r:Region)=>session(session(r))
+  const changed = (r:Region)=>run(r,'ben','wait',...bench,{fit:'R1'},'switch',testLink,{file:540})
+  for (const r of [practice(changed(stores())),changed(practice(stores()))]) {
+    const log = observations({...game,region:await restore(r)})
+    assert.equal(log.filter(row=>row.group==='T7D' && row.transfer).length,1)
+  }
 })

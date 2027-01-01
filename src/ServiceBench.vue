@@ -69,7 +69,7 @@ async function act(a:BenchAction) {
             <label>Test points <select v-model="socket"><option value="link">Current link</option><option>R1</option><option>R2</option></select></label>
             <button class="primary" @click="act({mode,socket})">Measure</button>
           </div>
-          <output>{{ message || 'Meter ready' }}</output>
+          <output>{{ message || 'Meter ready · simulated 6 V bench' }}</output>
         </div>
         <div class="repair">
           <p v-if="!order.before">Read total mA at the link before disturbing the box.</p>
@@ -96,7 +96,7 @@ async function act(a:BenchAction) {
 .slip strong,.slip p { color:inherit; line-height:inherit }
 .tools { display:grid; gap:18px; grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr)) }
 .meter { color:#b8e7d7; background:#0b1b1b; border:1px solid #486261; padding:12px; border-radius:8px }
-.meter svg { width:100%; max-height:140px }
+.meter svg { width:100%; height:auto; max-height:140px }
 output { color:var(--green); font:600 16px/1.5 var(--mono) }
 .order button { min-height:44px }
 </style>

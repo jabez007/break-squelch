@@ -121,7 +121,7 @@ export function observations(g:Game):Observation[] {
     if (!order) continue
     const support = order.filed ? order.help ?? 'independent' : undefined
     log.push({group:'T7D',note:'Quarry service · '+titles[id]+' · '+localTime(order.filed ?? order.accepted)+' · '+note(id,order),
-      support,transfer:id==='ben' && support==='independent'})
+      support,transfer:!!order.transfer})
   }
   if (r.toolkit) log.push(...shopPractice(r.toolkit))
   return log

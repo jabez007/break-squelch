@@ -16,7 +16,7 @@ const reading = z.string().min(1).max(30).optional()
 export const serviceRecord = z.strictObject({
   accepted:time,on:z.boolean(),suspect:part.optional(),help:z.enum(['guided','feedback']).optional(),
   before:reading,R1:reading,R2:reading,fitted:part.optional(),after:reading,
-  deferred:z.literal(true).optional(),filed:time.optional(),mw:z.number().optional(),
+  transfer:z.literal(true).optional(),deferred:z.literal(true).optional(),filed:time.optional(),mw:z.number().optional(),
 })
 export type Order = z.infer<typeof serviceRecord>
 
@@ -27,6 +27,7 @@ export function fixture(id:Job,repaired=false) {
 
 export function validOrder(id:Job,o:Order,earliest:number,now:number) {
   if (o.accepted<earliest || o.accepted>now) return false
+  if (o.deferred && o.on || o.transfer && (id!=='ben' || !o.filed || o.help)) return false
   if (!o.suspect && (o.before || o.R1 || o.R2)) return false
   const original = fixture(id)
   for (const point of ['R1','R2'] as const) {
@@ -112,5 +113,7 @@ export function service(r:Region,id:Job,a:BenchAction) {
   if (a==='defer') { o.deferred = true; o.on = false }
   if (a==='resume') delete o.deferred
   const notice = handle(o,id,a,r.minute)
+  // The same parallel drawing can be encountered first on the practice bank.
+  if (id==='ben' && o.filed && !o.help && !r.toolkit?.log.bank?.teach) o.transfer = true
   return {region:{...r,quarry:{...q,[id]:o}},notice}
 }

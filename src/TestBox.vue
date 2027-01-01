@@ -12,5 +12,5 @@
   </svg>
 </template>
 <style scoped>
-.box { position:absolute; width:12%; filter:drop-shadow(1px 4px 3px #271908bc); pointer-events:none }
+.box { position:absolute; width:12%; height:auto; filter:drop-shadow(1px 4px 3px #271908bc); pointer-events:none }
 </style>
