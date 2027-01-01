@@ -105,6 +105,10 @@ test.describe('portrait and landscape',()=>{
         expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width)
       }
     }
+    const markers = page.locator('.markers span')
+    const bench = (await markers.nth(0).boundingBox())!
+    const board = (await markers.nth(8).boundingBox())!
+    expect(Math.hypot(bench.x-board.x,bench.y-board.y)).toBeGreaterThanOrEqual(bench.width)
     await tap('Use transceiver','Alder output','Make call','Look around','Basin map','Pack bench meter','Depart for Alder')
     await expect(page.locator('.trail')).toHaveCount(0)
     await tap('Use relay cabinet','Coil out')

@@ -173,6 +173,8 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
   .world { animation:arrive .48s ease-out }
   .lamp { animation:blink 2s ease infinite alternate }
   .weather { background:radial-gradient(ellipse at 20% 25%,#ffb54820,transparent 41%); animation:glow 5s ease-in-out infinite alternate }
+  /* Keep the lamp animated without blending a moving wash over the entire filtered window. */
+  .Northlight .weather { animation:none; opacity:.6 }
   .Ridge .weather,.Depot .weather { background:radial-gradient(ellipse at 50% 50%,#bceaff24,transparent 40%); animation:drift 14s ease-in-out infinite alternate }
   .Bellweather .weather { animation:rain 1s linear infinite }
   .world.paused,.world.paused * { animation-play-state:paused }
@@ -231,7 +233,11 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
   .ident :slotted(button) { font-size:11px; gap:3px; padding-inline:5px }
   .ident .suggested { font-size:14px }
 }
+@media(max-width:420px) {
+  .Northlight .markers span { width:18px; font-size:11px; line-height:16px }
+}
 @media(min-width:961px) and (pointer:fine) {
+  :is(.Ridge,.Northlight) .pins span { pointer-events:none }
   :is(.Ridge,.Northlight) .pins button {
     background:#141b1ed4; border-color:#f6d9a7; box-shadow:0 0 0 4px #07121a61,0 4px 15px #0009;
   }
@@ -242,7 +248,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
   :is(.Ridge,.Northlight) .pins .target span { display:block; color:#ffd399; box-shadow:0 3px 8px #0007 }
   .pins:has(button:not(.target):is(:hover,:focus-visible)) .target span { display:none }
   .Northlight .pins [data-object="bench"] span { bottom:126% }
-  .Northlight .pins [data-object="radio"] span { bottom:auto; top:125% }
+  .Northlight .pins :is([data-object="radio"],[data-object="log"]) span { bottom:auto; top:125% }
   .Northlight .pins [data-object="exit"] span { right:0 }
 }
 </style>
