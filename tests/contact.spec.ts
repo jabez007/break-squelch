@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { test, expect, type Page } from '@playwright/test'
 import { firstContact, saveFile } from './checkpoints.ts'
 import { newGame } from '../src/game.ts'
@@ -246,12 +247,21 @@ test('an incompatible development save stays in place until explicit replacement
   await page.goto('./')
   await repair(page)
   await expect(page.getByText('Saved locally')).toBeVisible()
-  await writeCurrent(page, JSON.stringify({version:1}))
-  await expect(page.getByRole('alert')).toContainText('Unsupported development save')
+  // Exported by the Alpha 4A encoder at d31bea7 after First Contact.
+  const file = 'tests/fixtures/first-contact-format-4.json'
+  await writeCurrent(page, readFileSync(file,'utf8'))
+  const warning = page.getByRole('alert')
+  await expect(warning).toContainText('earlier progress')
+  await expect(warning).toContainText('Settings')
+  await expect(warning).toContainText('Export save')
+  await expect(warning).toContainText('Autosave is paused')
   await choose(page,'Inspect the circuit')
   await page.reload()
   await expect(page.getByRole('alert')).toContainText('Unsupported development save')
-  await choose(page,'Settings','Restart mission','Restart from the beginning')
+  await choose(page,'Settings')
+  await page.locator('input[type=file]').setInputFiles(file)
+  await expect(page.getByRole('dialog')).toContainText('only format 5')
+  await choose(page,'Restart mission','Restart from the beginning')
   await expect(page.getByText('Saved locally')).toBeVisible()
   await page.reload()
   await expect(page.getByRole('alert')).toHaveCount(0)

@@ -45,7 +45,7 @@ export function useProgress() {
           mode = 'unreadable'
           backup = undefined
           status.value = 'Autosave paused'
-          warning.value = error.message + ' Local data stays untouched until you confirm a restart or import.'
+          warning.value = error.message + ' Your earlier progress can’t open here. Autosave is paused. Export save copies only this session. In Settings, confirm Restart mission or Import save to replace your earlier progress.'
           return
         }
       }

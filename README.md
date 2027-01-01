@@ -260,9 +260,12 @@ before clearing site data or changing devices. To load a file, choose **Import s
 the mission step, and confirm replacement.
 
 The [save reader](src/save.ts) accepts only the current development format.
-Alpha 4B uses format 5. An older local save pauses autosave until you
-confirm a restart or import. Use an older build to export that progress
-before replacing it. Your optional nickname, motivation and
+Alpha 4B accepts only format 5. If the browser holds an older save,
+the game starts a temporary session with autosave paused. **Export save**
+copies that session. An export from the older build can only be used with
+a compatible build. Alpha 4B cannot import it. To replace the older progress
+and resume saving, open **Settings** and confirm **Restart mission** or
+import a format 5 save. Your optional nickname, motivation and
 experience are included in exported files.
 
 If another tab saves first, this tab stops saving. Export any progress you
