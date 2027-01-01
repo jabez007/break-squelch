@@ -61,7 +61,9 @@ Tone: contemplative, mysterious, humane, occasionally tense; rebuilding offers h
 
 ### The world after the Silence
 
-The exact cause of the catastrophe is intentionally undecided during pre-production. The working name for the event is the Silence. Infrastructure failed unevenly: some isolated stations, batteries, automatic transmitters, and communities survived. The player starts in a fictional region with valleys, wooded ridges, settlements, roadways, and obsolete infrastructure. Later chapters expand the radio network without requiring a continent-sized traversable map.
+At first, the player knows only what happened locally during the Silence. Infrastructure failed unevenly. Some isolated stations, batteries, automatic transmitters, and communities survived. Play begins in a fictional region with valleys, wooded ridges, settlements, roadways, and obsolete infrastructure. Later chapters expand the radio network without requiring a continent-sized traversable map.
+
+**Full campaign spoilers for writers.** [The True History of the Silence](break-squelch-silence-history.md) establishes the causes, chronology and limits of what players can learn from each source.
 
 The game has two overlapping spaces:
 
@@ -70,9 +72,9 @@ The game has two overlapping spaces:
 
 ### Mentor
 
-The mentor is an experienced amateur operator/technician. A physical presence at the starter shack is recommended because the mentor can demonstrate controls before reliable wireless communication exists. Their identity, name, and backstory remain open.
+In First Contact, Evelyn "Ev" Calder is an experienced amateur operator and technician. She demonstrates the controls at Northlight Shack before the player can reach anyone by radio.
 
-They are not the omniscient narrator. Their explanations may be incomplete, but incorrect hypotheses are clearly distinguished from verified facts. Their involvement progresses from demonstration, to guided practice, to collaboration, to a partnership in which the player makes independent discoveries. They assign core field expeditions, contextual learning tasks, and investigation leads. Guidance remains callable after the tutorial.
+Ev distinguishes what she observed at Northlight from what she suspects. At first she demonstrates each procedure. Later she works alongside the player and asks them to explain discoveries of their own. She assigns field expeditions and suggests leads. Players can still ask her for guidance after the tutorial.
 
 ### Mystery structure
 
@@ -82,7 +84,7 @@ Evidence records contain what was observed, its source, receiver configuration, 
 
 Potential fictional signal sources include automatic beacons, archived broadcasts, station identifications, scientific instruments, and voice/data messages. Distinguish reception of non-amateur signals and fictional story transmissions from lawful amateur transmitting practice. Do not teach encryption or concealment as a normal amateur-radio puzzle solution; any fictional non-amateur signal is labeled as such.
 
-Ending: the player reconstructs a defensible explanation of the Silence and establishes a sustainable network of communities. The campaign concludes narratively, but the simulator, sandbox, and recurring operating activities continue. Decide the actual catastrophe and final causal chain before writing final story content, not during the prototype.
+By the end of the campaign, the player reconstructs a defensible explanation of the Silence and establishes a sustainable network of communities. The campaign concludes narratively, but the simulator, sandbox, and recurring operating activities continue.
 
 ## 4. Core gameplay loop and gameplay modes
 
@@ -432,7 +434,7 @@ Only the host serves files. GitHub Actions is a **build-time** pipeline, not a g
 | Audio                        | Web Audio API; original clips, locally synthesized RF audio effects/Morse   | User gesture to enable sound; transcripts; no hardware PTT       |
 | Storage                      | IndexedDB (Dexie optional), Cache Storage for assets                        | Separate authoritative saves from disposable caches              |
 | Validation                   | JSON Schema or Zod, generated TypeScript types                              | Validate content and imported saves                              |
-| Test                         | Vitest, fast-check optional, Playwright                                     | Numerical, property, scenario, browser and offline coverage      |
+| Test                         | `node:test` and Playwright in First Contact, optional fast-check             | Numerical, property, scenario, browser and offline coverage      |
 | Distribution                 | Vite static build, manifest, service worker (Workbox or equivalent)         | HTTPS and scoped paths; installability optional                  |
 
 Use npm or pnpm with lockfile and pinned dependencies. No WASM unless an independently tested JS prototype proves inadequate or an existing portable solver is justified. Do not require WebGPU, WebUSB, Web Serial, browser background scheduling, or cross-origin-isolated SharedArrayBuffer. Web Audio, Web Workers and ordinary rendering paths suffice for the base concept.
@@ -505,6 +507,8 @@ references: [ref.operating.repeaters, ref.rf.terrain]
 Compiled content contains only whitelisted evaluator/action IDs plus validated data. No downloaded arbitrary JS, eval, inline scripts, or executable mission plugins. CI checks duplicate IDs, graph cycles where prerequisites must be acyclic, asset references, reachable required story milestones, scenario validity, curriculum version validity and coverage. Authored dialogue and clues should support localization and text alternatives from the outset.
 
 ### Persistence
+
+Save compatibility and migration fixtures start with the first publicly released save format.
 
 IndexedDB stores profile/settings, campaign snapshot, active mission and deterministic seed/RNG state, simulated time, inventory, clue and contact log, lab projects, concept evidence and derived mastery. Use transactions and schema versioning. Keep last-known-good checkpoint and a bounded rolling backup, plus a bounded event journal for recovery and evidence; do not retain unlimited raw telemetry.
 
@@ -628,14 +632,14 @@ Decisions made in this draft, subject to user approval:
 
 - Eight chapters, with the Technician arc ending after Chapter 4 and General after Chapter 8.
 - Fictional region rather than real geography; hopeful reconstruction focus, no core combat/survival-stat system.
-- Mentor physically present initially, no committed name or catastrophe cause.
+- Ev Calder starts at Northlight Shack. The player uncovers the established history of the Silence over the campaign.
 - Single-player, local-only saves with portable export/import, modular TypeScript/Vue approach, expedition nodes or compact scenes rather than a full open world.
 - Real-world US regulatory scope; general engineering principles portable elsewhere.
 - No compulsory practice exam gates, no Extra completeness requirement, and no assumed hardware purchase.
 
 Next design questions:
 
-1. Is the catastrophe ultimately grounded in plausible science or speculative science fiction? Build a mystery bible before final chapter scripting.
+1. Which independent records and witnesses can players use to reconstruct the chronology if they miss a particular clue?
 2. What level of physical expedition gameplay is desirable: point-and-click scenes, map-based choices, or top-down movement?
 3. How much equipment realism versus abstraction feels satisfying to both novices and licensed operators? Prototype the receiver and lab before deciding.
 4. What art style, resources, and accessibility device matrix can the team sustain?
