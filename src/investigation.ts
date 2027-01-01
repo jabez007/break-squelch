@@ -45,8 +45,8 @@ export const archiveEntry = z.strictObject({
   id:recordId,minute:z.int().nonnegative(),origin:line,source:line,text:line,limit:line,
 }).refine(item => {
   const original = records[item.id]
-  return item.origin===original.origin && item.source===original.source && item.limit===original.limit &&
-    (item.id!=='clue.e08' || item.text===original.text)
+  return item.origin===original.origin && item.source===original.source &&
+    item.limit===original.limit && item.text===original.text
 })
 export type Artifact = z.infer<typeof archiveEntry>
 export const conclusion = z.strictObject({
