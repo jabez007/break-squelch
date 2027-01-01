@@ -16,6 +16,7 @@ const power = ref<number>()
 const message = ref('')
 const sheet = ref<HTMLElement>()
 const meter = ref<HTMLButtonElement>()
+const signed = ref<HTMLElement>()
 const parts = ['R1','R2'] as const
 async function act(a:BenchAction) {
   const before = document.activeElement
@@ -23,14 +24,15 @@ async function act(a:BenchAction) {
   message.value = result.notice
   emit('change',result.region)
   await nextTick()
-  if (!before?.isConnected) (meter.value ?? sheet.value)?.focus()
+  if (signed.value) signed.value.focus()
+  else if (!before?.isConnected) (meter.value ?? sheet.value)?.focus()
 }
 </script>
 
 <template>
   <section ref="sheet" tabindex="-1" class="order" :aria-label="titles[id]">
     <h2>{{ titles[id] }}</h2>
-    <p v-if="order.filed" class="live">Signed · {{ localTime(order.filed) }} · Supply isolated</p>
+    <p v-if="order.filed" ref="signed" tabindex="-1" class="live">Signed · {{ localTime(order.filed) }} · Supply isolated</p>
     <p v-else-if="id==='ben'">Ben · “Both tags said ‘bad load’. This one has two branches. Can we check what still draws current before we pull anything?”</p>
     <p v-else>Rowan’s slip · “Our test box draws nothing. We use it to check the six volt supply before we take it out to the scales. No rush. We’ve still got the balance.”</p>
     <div class="slip">

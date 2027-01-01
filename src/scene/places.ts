@@ -1,5 +1,5 @@
 import quarry from '../art/quarry.webp'
-import { town } from '../settlementRecord.ts'
+import { quarryMinutes, town } from '../settlementRecord.ts'
 import mill from '../art/millcross.webp'
 import landing from '../art/riverbend.webp'
 import { Moon, Archive, BookOpen, BookMarked, Boxes, Cable, ClipboardList, Footprints, Map, MessageCircle, Radio, Satellite, Wrench, RadioTower } from '@lucide/vue'
@@ -78,7 +78,7 @@ export const places = {
       point('test','Test bench',Wrench,52,79),
       point('returns','Return shelf',Archive,93,30),
       point('map','Basin map',Map,10,44),
-      point('exit','Return to Northlight · 45 min',Footprints,9,74),
+      point('exit','Return to Northlight · '+quarryMinutes+' min',Footprints,9,74),
     ],
   },
   Bellweather: {

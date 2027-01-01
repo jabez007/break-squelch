@@ -1,3 +1,5 @@
+import { quarryMinutes } from './settlementRecord.ts'
+import { openingTime } from './home.ts'
 import { benShift, serviceRecord, validOrder } from './service.ts'
 import { z } from 'zod'
 import type { Region } from './region.ts'
@@ -16,12 +18,23 @@ export function validQuarry(r:Region) {
   if (!q) return r.view!=='Quarry'
   if (!signed(r)) return false
   const filed = (r.watch!.first ?? r.watch!.current.events).at(-1)!
-  if (q.first<filed.minute || q.first>r.minute) return false
+  if (q.first<filed.minute+quarryMinutes || q.first>r.minute || openingTime(q.first)!==q.first) return false
   if (q.stores && !validOrder('stores',q.stores,q.first,r.minute)) return false
-  const due = benShift(r)
-  if (q.ben && (!due || !validOrder('ben',q.ben,due,r.minute))) return false
+  if (!validBen(r,q.ben)) return false
+  if (r.view!=='Quarry' && (q.stores?.on || q.ben?.on)) return false
   if (!validHandoff(r,q)) return false
   return r.view!=='Quarry' || (r.site==='Northlight' && !r.watch?.open && r.echo?.view==='closed')
+}
+
+function validBen(r:Region,order:Quarry['ben']) {
+  if (!order) return true
+  const due = benShift(r)
+  if (!due || !validOrder('ben',order,due,r.minute)) return false
+  const practice = r.toolkit?.log.bank?.teach
+  if (!order.transfer || !practice) return true
+  // Practice can follow the signed card in the same simulated minute.
+  const first = practice.firstIndependent ?? practice
+  return !first.transfer && !practice.transfer && first.minute>=order.filed!
 }
 
 export const conversations:Record<'tomas'|'ben',DialogueReply<string>[]> = {
@@ -38,10 +51,10 @@ export const conversations:Record<'tomas'|'ben',DialogueReply<string>[]> = {
 function validHandoff(r:Region,q:Quarry) {
   const met = r.neighbors?.Millcross?.met
   const o = q.stores
-  if (q.reported && (!o || !met || q.reported<Math.max(met,o.accepted+45) ||
-      q.reported>r.minute || o.filed && o.filed<q.reported+45)) return false
+  if (q.reported && (!o || !met || q.reported<Math.max(met,o.accepted+quarryMinutes) ||
+      q.reported>r.minute || o.filed && o.filed<q.reported+quarryMinutes)) return false
   if (q.collected && (!o?.filed || q.collected<o.filed || q.collected>r.minute)) return false
-  return !q.received || !!(met && q.collected && q.received>=Math.max(met,q.collected+45) && q.received<=r.minute)
+  return !q.received || !!(met && q.collected && q.received>=Math.max(met,q.collected+quarryMinutes) && q.received<=r.minute)
 }
 
 export function status(r:Region) {

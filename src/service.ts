@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { bankCase, loadBank, probe, type Element, type Mode, type Socket } from './toolkit/instruments.ts'
+import { bankCase, loadBank, meterInterlock, probe, type Element, type Mode, type Socket } from './toolkit/instruments.ts'
 import type { Region } from './region.ts'
 import { refreshStation } from './traffic.ts'
 import { supportLabels } from './learning.ts'
@@ -59,6 +59,8 @@ function miss(o:Order,why:string) {
 }
 
 function measure(o:Order,id:Job,mode:Mode,socket:Socket) {
+  const blocked = meterInterlock(o.on,mode,socket)
+  if (blocked) return miss(o,blocked)
   const reading = probe(fixture(id,!!o.fitted),o.on,mode,socket)
   if (mode==='Ω' && !o.on && socket!=='link' && !o.fitted) o[socket] = reading
   if (mode==='mA' && o.on && socket==='link') o[o.fitted ? 'after' : 'before'] = reading

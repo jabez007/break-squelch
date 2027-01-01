@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
 import ServiceBench from './ServiceBench.vue'
+import { dayPart } from './home.ts'
 import { localTime } from './schedule.ts'
 import { benShift, note, service, type Job } from './service.ts'
 import TestBox from './TestBox.vue'
@@ -16,6 +17,7 @@ const emit = defineEmits<{change:[region:Region],map:[],travel:[to:'Northlight']
 const q = computed(()=>props.region.quarry!)
 const due = computed(()=>benShift(props.region))
 const job = ref<Job>()
+const lamps = computed(()=>['Evening','Night'].includes(dayPart(props.region.minute)))
 function waitForBen() {
   emit('change',service(props.region,'ben','wait').region)
   focus()
@@ -66,7 +68,8 @@ function reply(_:string,line:string) {
       <ServiceBench v-if="job" :key="job" :region="region" :id="job" @change="emit('change',$event)" />
       <template v-else-if="!here">
         <h2>The Things Worth Keeping</h2>
-        <p v-if="region.minute===region.quarry!.first">Sunlight catches the worn edge of the bench. A fan turns beside a clock with a new minute hand.</p>
+        <p v-if="lamps">The bench lamps are on. Under the clock, Ben holds a tag close to the light to read the faded ink.</p>
+        <p v-else-if="region.minute===region.quarry!.first">Sunlight catches the worn edge of the bench. A fan turns beside a clock with a new minute hand.</p>
         <p v-else>Ben has moved his notebook into the patch of sunlight. The minute hand is still going.</p>
         <p><strong>Tomas Reed</strong> · “{{ region.minute===region.quarry!.first ? 'Northlight, is it? Let’s see how you like our bench.' : 'Left you a space by the meter.' }}”</p>
       </template>
@@ -112,6 +115,7 @@ function reply(_:string,line:string) {
           <button @click="begin('ben')">{{ q.ben?.filed ? 'Read Ben’s method' : 'Work alongside Ben' }}</button>
         </template>
       </div>
+      <p v-if="(q.stores && !q.stores.filed) || (q.ben && !q.ben.filed)">Leaving Quarry disconnects the supply and puts unfinished work on the red tray.</p>
       <div class="actions">
         <button v-if="q.stores?.filed && here!=='returns'" @click="show('returns')">Check return shelf</button>
         <button v-if="job || here!=='orders'" @click="show('orders')">Read the board</button>

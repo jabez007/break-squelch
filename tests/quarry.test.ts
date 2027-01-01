@@ -146,3 +146,35 @@ test('every reachable measurement and repair checkpoint survives a save',async t
     t.diagnostic('Checked '+states.size+' distinct '+id+' work orders')
   }
 })
+
+test('leaving Quarry puts either open job on the isolated tray for resumption',async()=>{
+  for (const id of ['stores','ben'] as const) {
+    const atBench = run(id==='ben' ? run(stores(),'ben','wait') : visit(),id,'accept',{suspect:'R2'},testLink)
+    const home = await restore(settle(atBench,'Northlight'))
+    assert.equal(home.quarry![id]!.on,false)
+    assert.ok(home.quarry![id]!.deferred)
+    const resumed = run(settle(home,'Quarry'),id,'resume')
+    assert.equal(resumed.quarry![id]!.before,atBench.quarry![id]!.before)
+  }
+})
+
+test('meter interlocks correct both unsafe attempts and prevent transfer on Ben’s job',async()=>{
+  for (const invalid of [r1,{mode:'mA',socket:'R1'}] as const) {
+    const b = run(stores(),'ben','wait','accept',{suspect:'R1'},invalid)
+    const done = await restore(run(b,'ben',testLink,'switch',r1,r2,{fit:'R1'},'switch',testLink,{file:540}))
+    assert.equal(done.quarry!.ben!.help,'feedback')
+    assert.ok(!done.quarry!.ben!.transfer)
+  }
+})
+
+test('reject a night arrival and a second first transfer after the practice bank',async()=>{
+  const night = visit()
+  night.quarry!.first = 1440+180
+  await assert.rejects(restore(night))
+  const session = (r:Region)=>leaveShop(fileResult(openJob(r,'bank',1),2))
+  const earlier = session(session(stores()))
+  const done = run(earlier,'ben','wait',...bench,{fit:'R1'},'switch',testLink,{file:540})
+  assert.ok(!done.quarry!.ben!.transfer)
+  done.quarry!.ben!.transfer = true
+  await assert.rejects(restore(done))
+})
