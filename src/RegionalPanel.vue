@@ -249,13 +249,18 @@ async function act(action:Operation) {
           <span class="mono">{{ localTime(region.minute) }}</span>
           <button @click="explore">← Look around</button>
         </div>
-        <button v-if="home && room && region.echo?.visited && !region.watch && !region.echo.book.plan"
-          @click="investigate('open')">The Blank Column · {{ region.echo.book.blank ? 'Return to Ev’s log' : 'Open Ev’s notebook' }}</button>
+        <button v-if="home && room && region.echo?.visited && !region.watch"
+          @click="investigate('open')">
+          The Blank Column ·
+          <template v-if="region.echo.book.plan">Review watch plan</template>
+          <template v-else>{{ region.echo.book.blank ? 'Return to Ev’s log' : 'Open Ev’s notebook' }}</template>
+        </button>
         <section v-if="home && region.echo?.completedAt && (!room || !signed(region))" ref="handover" tabindex="-1" class="handover">
           <p v-if="!room && !region.watch">{{ watchNote(region) }}</p>
           <template v-if="!region.watch">
-            <p v-if="region.echo.book.plan">Watch card · {{ planText(region.echo.book.plan) }}</p>
-            <p>Nia’s next round · {{ localTime(nextWindow('Riverbend',region.minute)) }}. Check the supply and feed line first. If the relay is quiet, try simplex or wait for another round.</p>
+            <p v-if="region.echo.book.plan">Watch card · {{ planText(region) }}</p>
+            <p v-else>Nia’s next round · {{ localTime(nextWindow('Riverbend',region.minute)) }}.</p>
+            <p>Check the supply and feed line first. If the relay is quiet, try simplex or wait for another round.</p>
             <button @click="takeWatch(true)">Ask Ev for a guided safety check</button>
           </template>
           <p v-else-if="!signed(region)">Ev’s pencil is still tucked into the unfinished watch card.</p>

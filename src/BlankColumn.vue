@@ -2,6 +2,7 @@
 import { computed, nextTick, ref } from 'vue'
 import { localTime, nextWindow } from './schedule.ts'
 import { assess, riverbend, repeater } from './network.ts'
+import { explain } from './radioReport.ts'
 import { online, type Region } from './region.ts'
 import { signed } from './toolkit/book.ts'
 import { notes, planText, verifiedRoute, type Inquiry } from './remember.ts'
@@ -21,8 +22,8 @@ const tested = computed(()=>([
   {name:'Simplex',khz:riverbend,offset:0,tone:0},
 ] as const).map(({name,khz,offset,tone})=>{
   const r = props.region
-  const path = assess({...r.rig,khz,offset,tone},'Northlight',round.value,online(r))
-  return name+' · '+(path.reason==='contact' ? 'looks usable' : 'unconfirmed')
+  const path = assess({...r.rig,khz,offset,tone,mode:'FM',squelch:0},'Northlight',round.value,online(r))
+  return name+' · '+(path.reason==='contact' ? 'looks usable' : explain(path))
 }))
 const answers = [
   {id:'wait',label:'Full of things people were waiting for.',line:'I used to leave the last column for the answer.'},
@@ -96,7 +97,7 @@ function plan() {
     </template>
     <template v-else-if="scene==='plan'">
       <p>Next Riverbend watch · {{ localTime(round) }}</p>
-      <p>Estimates from Northlight with each channel set up · {{ tested.join(' / ') }}</p>
+      <p>Estimates from Northlight with FM and open squelch · {{ tested.join(' / ') }}</p>
       <p v-if="fallback">Two-way simplex verified from {{ fallback.site }} · {{ localTime(fallback.minute) }}. Conditions can change.</p>
       <p v-else>No direct contact on file. Leave the test open until you’ve checked the route together.</p>
       <p v-if="region.neighbors?.limit">Nia’s card also records a weak signal from {{ region.neighbors.limit.site }} · {{ localTime(region.neighbors.limit.minute) }}.</p>
@@ -108,7 +109,8 @@ function plan() {
       <p v-else>Ev · “You take the first call again. I’ll put the kettle on.”</p>
     </template>
     <p v-else role="status">Ev · “All right. The book will still be here.”</p>
-    <p v-if="book.plan" class="live">Watch card · {{ planText(book.plan) }}</p>
+    <button v-if="book.plan && scene==='book'" @click="show('plan')">Prepare the next round</button>
+    <p v-if="book.plan" class="live">Watch card · {{ planText(region) }}</p>
     <button v-if="scene==='later' || scene==='chair'" @click="show('book')">Back to the open book</button>
     <button v-else class="quiet" @click="postpone">Leave this for another time</button>
   </section>

@@ -10,7 +10,7 @@ import { decode, encode } from '../src/save.ts'
 import { settle, type VisitAction } from '../src/neighbors.ts'
 import type { Region } from '../src/region.ts'
 import { bulletin, relationship, timeline } from '../src/investigation.ts'
-import { seedComparison, leads } from '../src/remember.ts'
+import { seedComparison, leads, planText } from '../src/remember.ts'
 
 const run = (r:Region,...steps:Step[]) => steps.reduce(journey,r)
 const trip = (r:Region,...steps:VisitAction[]) => steps.reduce(settle,r)
@@ -116,4 +116,27 @@ test('The Morning After reads the first duty entries including requests for guid
   first[0].support='feedback'
   assert.match(watchNote(r),/tried again/)
   assert.equal(events[0].support,'independent')
+})
+
+test('a pending watch follows the next round and a later direct call without rewriting the filed note',async ()=>{
+  const r = run({...afterEchoes().region,direct:null},'open',{note:'talk'},{note:'plan'},'close')
+  const morning = dispatch(dispatch(r,'rest'),'rest')
+  assert.match(planText(morning),/Day 3 · 07:30 local.*simplex only/)
+  assert.doesNotMatch(planText(morning),/Keep the relay/)
+  const tuned = dispatch(dispatch(morning,'radio'),{tune:{khz:146550,offset:0}})
+  const called = await restore(dispatch(dispatch(tuned,'wait'),'call'))
+  assert.match(watchNote(called),/another route to try from Northlight/)
+  assert.match(planText(called),/Try simplex from Northlight/)
+  assert.doesNotMatch(planText(called),/pending/)
+  assert.deepEqual(called.echo!.book.plan,{minute:r.minute})
+})
+
+test('Ev distinguishes an unplanned path from a weak check filed with Nia',()=>{
+  const r = {...afterEchoes().region,direct:null}
+  assert.doesNotMatch(watchNote(r),/second path/)
+  const home = trip(r,'Riverbend','hello','plan','Northlight')
+  const rig = dispatch(dispatch(dispatch(home,'radio'),{tune:{khz:146550,offset:0,watts:0.25}}),'wait')
+  const filed = trip(operateVisit(rig,'probe'),'Riverbend','file','Northlight')
+  assert.ok(filed.neighbors?.filed)
+  assert.match(watchNote(filed),/too weak from Northlight/)
 })

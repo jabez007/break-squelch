@@ -66,7 +66,7 @@ function link() {
       <p v-if="book.copies">{{ notes.copies }}</p>
       <p v-if="book.blank?.id==='talk'">Ev Calder · In person · {{ localTime(book.blank.minute) }} · Ev remembers unanswered calls after the pause. We don’t know what happened to those operators.</p>
       <p v-if="book.reflection">{{ notes.reflection }}</p>
-      <p v-if="book.plan">{{ planText(book.plan) }}</p>
+      <p v-if="book.plan">Watch card filed {{ localTime(book.plan.minute) }}. {{ planText(region) }}</p>
     </section>
     <p v-if="!chronology.length">Find two independent records for each conclusion. D0 is the day of the first disruption.</p>
     <section v-for="c in chronology" :key="c.claim" class="finding">

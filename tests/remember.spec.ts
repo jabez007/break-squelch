@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { pendingReceipt, complete, saveFile } from './checkpoints.ts'
+import { pendingReceipt, complete, saveFile, afterEchoes } from './checkpoints.ts'
 import { dispatch } from '../src/traffic.ts'
 import { settle, type VisitAction } from '../src/neighbors.ts'
 
@@ -98,3 +98,27 @@ test.describe('A notebook on a phone',()=>{
     await expect(page.locator('.journal')).not.toContainText('Player conclusion')
   })
 })
+
+for (const morning of [true,false]) {
+  test('Ev previews a configured FM channel with the rig left in AM at '+(morning?'dawn':'night'), async ({page})=>{
+    const game = afterEchoes()
+    const rig = {...game.region.rig,mode:'AM' as const,squelch:9}
+    const region = dispatch({...game.region,direct:null,rig},morning?'rest':'shack')
+    await page.goto('./')
+    const button = (name:string)=>page.getByRole('button',{name})
+    await button('Play muted').click()
+    await button('Settings').click()
+    await page.locator('input[type=file]').setInputFiles(await saveFile({...game,region}))
+    for (const action of ['Replace progress','The Blank Column','Sit beside Ev','There are still gaps','Ask about the relay','Prepare the next round']) {
+      await button(action).click()
+    }
+    const desk = page.locator('.column')
+    await expect(desk).toContainText(morning?'Riverbend is monitoring simplex only':'Alder · looks usable')
+    await expect(desk).toContainText('Simplex · looks usable')
+    await button('Mark fallback test pending').click()
+    await button('Back to station').click()
+    await expect(page.locator('.handover')).toContainText(morning?'simplex only':'00:00 local')
+    await button('The Blank Column').click()
+    await expect(button('Prepare the next round')).toBeVisible()
+  })
+}

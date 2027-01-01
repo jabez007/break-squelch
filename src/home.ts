@@ -1,4 +1,4 @@
-import { verifiedRoute } from './remember.ts'
+import { handoverRoute } from './remember.ts'
 import { z } from 'zod'
 import type { Action, Region } from './region.ts'
 import { arrival, localTime, nextWindow, scheduled } from './schedule.ts'
@@ -116,9 +116,7 @@ function laterNote(r:Region,offer:string) {
 export function watchNote(r:Region) {
   const watch = r.watch
   if (!watch) {
-    const site = r.echo?.book.plan?.site ?? verifiedRoute(r)?.site
-    const route = site ? ' You’ve got another route to try from '+site+'.' : ' We still need to test that second path.'
-    return 'The Chair Beside the Bench · Ev reaches for the dial. She stops. “The pump crew needs me for an hour. You can do the next one. I’ll be close.'+route+'”'
+    return 'The Chair Beside the Bench · Ev reaches for the dial. She stops. “The pump crew needs me for an hour. You can do the next one. I’ll be close.'+handoverRoute(r)+'”'
   }
   const events = watch.first ?? watch.current.events
   const filed = events.find(e => e.duty === 'file')

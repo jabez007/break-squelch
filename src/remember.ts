@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { recordId, relationship, type RecordId } from './investigation.ts'
-import { localTime, nextWindow } from './schedule.ts'
+import { localTime, nextWindow, simplexOnly } from './schedule.ts'
 import type { Region } from './region.ts'
 import type { Echo } from './echoRecord.ts'
 import type { DialogueReply } from './encounters.ts'
@@ -48,9 +48,23 @@ export function verifiedRoute(r:Region) {
   return r.neighbors?.fallback ?? r.direct
 }
 
-export function planText(plan:NonNullable<Echo['book']['plan']>) {
-  const how = plan.site ? 'Try simplex from '+plan.site+' if Alder goes quiet.' : 'Simplex test pending. Keep the relay plan.'
-  return 'Riverbend round · '+localTime(nextWindow('Riverbend',plan.minute))+' · '+how
+export function handoverRoute(r:Region) {
+  const proof = verifiedRoute(r)
+  if (proof) return ' You’ve got another route to try from '+proof.site+'.'
+  const limit = r.neighbors?.limit
+  if (limit) return ' That signal was too weak from '+limit.site+'. Try another position before you count on it.'
+  return r.echo?.book.plan || r.neighbors?.plan ? ' We still need to test that second path.' : ''
+}
+
+// The filing time stays in the journal. The working card follows the next watch.
+export function planText(r:Region) {
+  const round = nextWindow('Riverbend',r.minute)
+  const direct = simplexOnly(round)
+  const proof = verifiedRoute(r)
+  const when = 'Riverbend round · '+localTime(round)+(direct ? ' · simplex only' : '')
+  if (proof) return when+' · Try simplex from '+proof.site+(direct ? '.' : ' if Alder goes quiet.')
+  if (r.neighbors?.limit) return when+' · Weak simplex signal. Try another position or wait for another round.'
+  return when+' · Simplex test pending.'+(direct ? ' Try direct or wait for the next round.' : '')
 }
 
 function sources(e:Echo,minute:number,...ids:RecordId[]) {
