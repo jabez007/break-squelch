@@ -60,6 +60,7 @@ function replay(clip:Cue) {
   audio.stopPlayback()
   cue.value = clip
 }
+const scene = ref<InstanceType<typeof WorldScene>>()
 const inRoom = ref(false)
 const room = computed(() => inRoom.value || ([0,5,7].includes(game.value.step) && !game.value.testing))
 const focusPoint = computed<Target>(() => {
@@ -70,7 +71,7 @@ const focusPoint = computed<Target>(() => {
 })
 function returnToScene() {
   inRoom.value = true
-  nextTick(() => mission.value?.querySelector<HTMLButtonElement>('.target')?.focus())
+  nextTick(() => scene.value?.returnFocus(focusPoint.value))
 }
 function resume() {
   inRoom.value = false
@@ -240,15 +241,15 @@ async function restore(next = newGame()) {
       </div>
     </section>
   </RegionalPanel>
-  <main v-else class="wrap" :class="{ exploring:room }">
+  <main v-else class="wrap habitat" :class="{ exploring:room }" @keydown.esc="!room && returnToScene()">
     <article ref="mission">
-      <WorldScene v-if="room" :key="place" :place="place" :minute="game.minute" :highlight="focusPoint"
+      <WorldScene ref="scene" :approach="room ? undefined : focusPoint" :key="place" :place="place" :minute="game.minute" :highlight="focusPoint"
         :exit-label="!game.away && game.step===5 && game.packed ? 'Trailhead to Larch Depot · 25 min' : undefined"
         :hidden="game.away ? (game.microphone ? ['mic','tester'] : game.testing || !circuit(game.field).amps ? ['mic'] : ['tester']) : []"
         :live="powered && !game.away" @use="interact">
         <button v-if="!game.away" aria-label="Wall clock" @click="open('Wall clock')"><Clock /> {{ localTime(game.minute) }}</button>
       </WorldScene>
-      <button v-else class="back quiet" @click="returnToScene">← Back to {{ game.away ? 'Larch Depot' : 'Northlight' }}</button>
+      <button v-if="!room" class="back" @click="returnToScene">← Back to {{ game.away ? 'Larch Depot' : 'Northlight' }}</button>
       <RadioPanel v-if="!room && [3,4,6].includes(game.step)" :audio="audio" :game="game" @act="act" />
       <BenchPanel v-else-if="!room" :bench="game.testing ? game.field : game.bench" @operate="act({ bench: $event })" @done="act('continue')" />
       <section class="speech">
@@ -283,24 +284,27 @@ async function restore(next = newGame()) {
         </div>
       </section>
     </article>
-    <aside>
-      <section class="mission">
-        <div class="eyebrow"><Crosshair /> {{ game.step === 7 ? 'Contact established' : 'Active mission' }}</div>
-        <h1>First Contact</h1>
-        <ol>
-          <li v-for="(task, index) in objectives" :key="task" :class="{ past: index < game.step }"
-              :aria-current="index === game.step ? 'step' : undefined">
-            <i><Check v-if="index < game.step" /></i>{{ task }}
-          </li>
-        </ol>
-      </section>
-      <section class="status">
-        <h2>Station status</h2>
-        <div><Zap /> Power <span :class="{ live: powered }">{{ powered ? '12 V' : 'Offline' }}</span></div>
-        <div><Radio /> Receiver <span :class="{ live: powered }">{{ powered ? 'Online' : 'Offline' }}</span></div>
-        <div><Mic /> Microphone <span :class="{live: game.connected}">{{ game.connected ? 'Connected' : game.microphone ? 'In pack' : 'Damaged' }}</span></div>
-      </section>
-    </aside>
+    <details class="fieldbook">
+      <summary>Station status &amp; First Contact notes</summary>
+      <aside>
+        <section class="mission">
+          <div class="eyebrow"><Crosshair /> {{ game.step === 7 ? 'Contact established' : 'Active mission' }}</div>
+          <h1>First Contact</h1>
+          <ol>
+            <li v-for="(task, index) in objectives" :key="task" :class="{ past: index < game.step }"
+                :aria-current="index === game.step ? 'step' : undefined">
+              <i><Check v-if="index < game.step" /></i>{{ task }}
+            </li>
+          </ol>
+        </section>
+        <section class="status">
+          <h2>Station status</h2>
+          <div><Zap /> Power <span :class="{ live: powered }">{{ powered ? '12 V' : 'Offline' }}</span></div>
+          <div><Radio /> Receiver <span :class="{ live: powered }">{{ powered ? 'Online' : 'Offline' }}</span></div>
+          <div><Mic /> Microphone <span :class="{live: game.connected}">{{ game.connected ? 'Connected' : game.microphone ? 'In pack' : 'Damaged' }}</span></div>
+        </section>
+      </aside>
+    </details>
   </main>
   <footer class="wrap row mono">
     <span>{{ warning ? 'Check save status' : status }}</span>

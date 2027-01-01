@@ -143,3 +143,18 @@ test('starting muted disables receiver hiss until sound is enabled',async ({page
   await expect(button(page,'Hiss')).toBeDisabled()
   await expect(button(page,'Hiss')).toHaveAttribute('aria-pressed','false')
 })
+
+test('the same painting stays behind the bench and Escape restores the object list',async ({page})=>{
+  await page.goto('./')
+  await button(page,'Play muted').click()
+  const image = await page.locator('.painting img').elementHandle()
+  await button(page,'List actions').press('Enter')
+  await button(page,'Use workbench').press('Enter')
+  await page.getByRole('button',{name:'Supply'}).press('Enter')
+  await page.keyboard.press('Escape')
+  await expect(button(page,'Use workbench')).toBeFocused()
+  await expect(button(page,'Show hotspots')).toBeVisible()
+  expect(await image?.evaluate(img=>img.isConnected)).toBe(true)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('button',{name:'Supply'})).toContainText('12 V')
+})

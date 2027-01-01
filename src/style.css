@@ -139,3 +139,41 @@ dialog fieldset { margin:16px 0; border:1px solid var(--line); min-width:0 }
 dialog fieldset label { display:grid; grid-template-columns:5em 1fr 3em; align-items:center; min-height:44px; gap:8px }
 dialog fieldset input { width:100%; min-width:0; accent-color:var(--gold) }
 @media(max-width:390px){ nav button,nav button:last-child { padding:6px } }
+
+/* A single stage. Field notes follow the scene instead of squeezing its width. */
+main.habitat { display:block; width:min(100%,1680px); padding:0; isolation:isolate }
+.habitat > article { overflow:visible; border-radius:0; border:0; background:none; box-shadow:none }
+.habitat .world:not(.approach) { scroll-margin-top:64px }
+.habitat.exploring .speech { padding:18px max(4%,calc((100% - 1180px)/2)); background:linear-gradient(#17252b,#0d181f) }
+.habitat .fieldbook { margin:0 auto; max-width:1180px; padding:0 4% 16px }
+.fieldbook summary { padding:14px 0; color:#e8cea4; cursor:pointer }
+.fieldbook aside { margin:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr)) }
+.habitat:not(.exploring) { padding:2vh 3vw 22px }
+.habitat:not(.exploring) > article {
+  width:min(100%,max(60%,730px)); margin-left:auto;
+  background:linear-gradient(124deg,#253139fa,#111e25fa 75%); color:#faf3e6;
+  border:1px solid #687078; border-radius:10px; box-shadow:0 8px 44px #030807b8,inset 0 3px #b0b5b631;
+}
+.habitat:not(.exploring) > .fieldbook { background:#0c161cde; border-radius:7px; margin-block:14px }
+.habitat .back { color:#ffe1ad; margin:12px 18px 0; background:#101c24; border-color:#997652 }
+.habitat .instrument { padding:18px clamp(14px,1.6vw,28px); gap:12px }
+.habitat .instrument h2 { scroll-margin-top:90px }
+.habitat .instrument :is(.display,.receiver,.meter) { box-shadow:inset 0 3px 10px #050d11,0 1px #adb4ae40 }
+.habitat .instrument select { background-color:#17242b }
+.habitat .instrument button:not(.primary,[aria-pressed=true]):hover { border-color:var(--gold) }
+body:has(.habitat) :is(header,.sound-choice,header ~ p) { position:relative; z-index:1 }
+body:has(.habitat) header { background:#0b141a; border-color:#786449 }
+body:has(.habitat) footer { background:#0d161f; padding:12px 4%; width:min(100%,1680px); gap:6px; flex-wrap:wrap }
+@media(max-width:960px) {
+  .habitat:not(.exploring) { padding:clamp(52px,10vh,110px) 0 0 }
+  .habitat:not(.exploring) > article { width:100% }
+  .habitat .instrument { padding:14px 12px }
+  body:has(.habitat) .logo { font-size:18px; gap:4px }
+  body:has(.habitat) nav button { min-width:44px }
+  .habitat .back { margin:8px 10px 0 }
+  .habitat .speech .activity { float:none; margin:0 0 6px }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .habitat:not(.exploring) > article > .instrument { animation:lift .28s ease-out }
+  @keyframes lift { from { opacity:.5; transform:translateY(12px) } }
+}
