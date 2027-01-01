@@ -1,3 +1,4 @@
+import { validClosing } from './closing.ts'
 import { quarryRecord, validQuarry } from './quarry.ts'
 import { settlementRecord, town, towns, validNeighbors } from './settlementRecord.ts'
 import { homeRecord, reviewAvailable } from './home.ts'
@@ -121,8 +122,13 @@ const region = z.strictObject({
     && a.rig.tone === repeater.tone && a.reading.via).nullable(),
   last:attempt.nullable(),
   heardAt:minute.optional(), traffic:trafficRecord.optional(),echo:echoRecord.optional(),watch:watchRecord.optional(),
+  closing:z.strictObject({
+    role:z.enum(['operate','listen']),
+    exchange:z.strictObject({minute,rig,online:flag,level:z.int().min(1).max(9)}).optional(),
+    answer:z.enum(['tea','stay','tomorrow']).optional(),
+  }).optional(),
   quarry:quarryRecord.optional(), toolkit:toolkitRecord.optional(), home:homeRecord.optional(), neighbors:settlementRecord.optional(),
-}).refine(validRegion).refine(validQuarry).refine(validNeighbors).refine(validEcho).refine(validWatch).refine(validToolkit).refine(r => !r.heardAt || r.heardAt <= r.minute)
+}).refine(validRegion).refine(validQuarry).refine(validClosing).refine(validNeighbors).refine(validEcho).refine(validWatch).refine(validToolkit).refine(r => !r.heardAt || r.heardAt <= r.minute)
   .refine(r => !r.traffic || (!!r.completedAt && requestIds.every(id =>
     validTicket(id,r.traffic![id],r.completedAt!,r.minute))))
 

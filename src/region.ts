@@ -1,3 +1,4 @@
+import type { Closing } from './closing.ts'
 import type { Quarry } from './quarry.ts'
 import { town, type Neighbors, type Town } from './settlementRecord.ts'
 import { atHome, isHomeAction, type Home, type HomeAction } from './home.ts'
@@ -42,6 +43,7 @@ export interface Region {
   watch?: Watch
   toolkit?: Toolkit
   home?: Home
+  closing?: Closing
   quarry?: Quarry
   neighbors?: Neighbors
 }

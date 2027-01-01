@@ -41,7 +41,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
       <div><slot name="name"><strong>{{ scene.name }}</strong></slot><slot><span class="mono">{{ localTime(minute) }}</span></slot>
         <span v-if="suggested && !list && !failed" class="suggested" aria-hidden="true"><component :is="suggested.icon" />{{ suggested.label }}</span>
       </div>
-      <button v-if="!failed" @click="list=!list">
+      <button v-if="!failed && objects.length" @click="list=!list">
         <Scan v-if="list" /><List v-else /> {{ list ? 'Show hotspots' : 'List actions' }}
       </button>
     </div>

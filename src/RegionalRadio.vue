@@ -13,9 +13,9 @@ import { followUps } from './traffic.ts'
 import { explain } from './radioReport.ts'
 import PathProfile from './PathProfile.vue'
 
-const props = defineProps<{ region:Region }>()
+const props = defineProps<{ region:Region, managed?:boolean }>()
 const emit = defineEmits<{ act:[action:Action] }>()
-const onWatch = computed(() => props.region.watch?.open)
+const onWatch = computed(() => props.managed || props.region.watch?.open)
 const rig = computed(() => props.region.rig)
 // Disclosure never tunes the rig. Keep controls once seen, including across site changes.
 const revealed = defineModel<number>('revealed',{default:0})

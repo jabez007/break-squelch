@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { status as boxStatus } from './quarry.ts'
+import ClosingRound from './ClosingRound.vue'
 import QuarryScene from './QuarryScene.vue'
 import { computed, nextTick, ref, watchPostEffect } from 'vue'
 import { Check, Map, MapPin, RadioTower, Truck, Wrench } from '@lucide/vue'
@@ -45,6 +46,7 @@ const desk = ref<InstanceType<typeof TrafficPanel>>()
 const selected = ref<RequestId>(props.region.traffic?.seeds.accepted || props.region.traffic?.gate?.messages[0]?.ack ? 'seeds' : 'gate')
 const home = computed(() => props.region.site === 'Northlight')
 // Resume an in-progress instrument. Travel always lands in the painting.
+const ending = ref(false)
 const room = ref(props.region.view === 'shack' || !props.region.last && props.region.view === 'radio' && !props.region.controller.fixed)
 const revealed = ref(0)
 const inspection = ref('')
@@ -95,6 +97,7 @@ function inspect(target:Target) {
     case 'radio': return act('radio')
     case 'ev':
       if (signed(props.region)) {
+        if (!props.region.closing?.answer && (!reviewAvailable(props.region) || props.region.home?.reviewed)) ending.value = true
         inspection.value = ''
         return
       }
@@ -124,6 +127,7 @@ function takeWatch(guided = false) {
 async function travel(to:Destination) {
   const next = settle(props.region,to)
   if (next === props.region) return
+  ending.value = false
   room.value = true
   inspection.value = ''
   emit('change',next)
@@ -227,6 +231,7 @@ async function act(action:Operation) {
   <QuarryScene v-else-if="region.view==='Quarry'" :region="region" @map="emit('open','Basin map')" @travel="travel" @change="shopChange" />
   <WatchPanel v-else-if="region.watch?.open" :region="region" @change="watchChange" @checkpoint="emit('checkpoint')" />
   <EchoPanel :region="region" :account="account" :briefing="firstBriefing" v-else-if="region.echo && region.echo.view !== 'closed'" :echo="region.echo" :minute="region.minute" @act="investigate" />
+  <ClosingRound v-else-if="ending && home" :region="region" @change="emit('change',$event)" @leave="ending=false; explore()" />
   <main v-else class="wrap regional" :class="[{exploring:room},region.site,dayPart(region.minute)]">
     <article>
       <WorldScene v-if="room" :key="region.site" :place="home ? 'Northlight' : 'Ridge'" :minute="region.minute"
@@ -280,6 +285,10 @@ async function act(action:Operation) {
           <button v-if="home && region.echo?.completedAt" :class="{primary:!signed(region)}" @click="takeWatch()">
             {{ region.watch ? 'Reopen Standing Watch' : 'Standing Watch' }}
           </button>
+          <template v-if="home && signed(region)">
+            <span v-if="region.closing?.answer">The Basin Is Listening · Technician story complete</span>
+            <button v-else class="primary" @click="ending=true">{{ region.closing ? 'Resume' : 'Join' }} The Basin Is Listening</button>
+          </template>
           <button v-if="home && signed(region)" @click="emit('open','Basin map')">Quarry Exchange · Plan a visit</button>
           <button v-if="home && signed(region)" class="primary" @click="shopChange(openShop(region))"><Wrench /> Operator’s toolkit</button>
           <button v-if="home && region.echo?.completedAt" @click="emit('checkpoint')">Technician checkpoint</button>
