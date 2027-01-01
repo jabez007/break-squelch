@@ -123,3 +123,26 @@ test('an unfinished order retains reference help and repeating the parallel case
     assert.equal(log.filter(row=>row.group==='T7D' && row.transfer).length,1)
   }
 })
+
+test('every reachable measurement and repair checkpoint survives a save',async t=>{
+  const attempts:BenchAction[] = ['accept','switch','hint','resume','defer',{suspect:'R1'},{suspect:'R2'},
+    testLink,r1,r2,{mode:'mA',socket:'R2'},{mode:'V',socket:'R1'},{fit:'R1'},{fit:'R2'},{file:120},{file:540}]
+  for (const id of ['stores','ben'] as const) {
+    const first = id==='stores' ? visit() : run(stores(),'ben','wait')
+    const states = new Map<string,Region>()
+    function visitState(r:Region) {
+      const key = JSON.stringify(r.quarry![id] ?? {},Object.keys(r.quarry![id] ?? {}).sort())
+      if (!states.has(key)) states.set(key,r)
+    }
+    visitState(first)
+    let filed = false
+    for (const r of states.values()) {
+      const resumed = await restore(r)
+      assert.deepEqual(resumed.quarry,r.quarry)
+      if (resumed.quarry![id]?.filed) filed = true
+      for (const action of attempts) visitState(run(resumed,id,action))
+    }
+    assert.ok(filed)
+    t.diagnostic('Checked '+states.size+' distinct '+id+' work orders')
+  }
+})
