@@ -4,7 +4,7 @@ import ClosingRound from './ClosingRound.vue'
 import QuarryScene from './QuarryScene.vue'
 import { computed, nextTick, ref, watchPostEffect } from 'vue'
 import { Check, Map, MapPin, RadioTower, Truck, Wrench } from '@lucide/vue'
-import { online, type Region } from './region.ts'
+import { online, ridgeMinutes, type Region } from './region.ts'
 import { dispatch, stationStatus, type Operation } from './traffic.ts'
 import { frequencies, stations, type RequestId } from './trafficContent.ts'
 import Toolkit from './toolkit/Toolkit.vue'
@@ -40,7 +40,23 @@ const board = ref<InstanceType<typeof WorkBoard>>()
 const schedule = computed(() => appointment(props.region))
 const identity = computed(() => props.region.home?.identity)
 const title = ref<HTMLElement>()
+const scene = ref<InstanceType<typeof WorldScene>>()
+const instrument = computed(() => props.region.view === 'radio' ? 'radio' : 'bench')
 const notes = ref<HTMLElement>()
+const reading = ref(false)
+async function showNotes() {
+  reading.value = true
+  await nextTick()
+  jump(notes.value)
+}
+function closeNotes() {
+  reading.value = false
+  jump(title.value)
+}
+function leaveView() {
+  if (reading.value) closeNotes()
+  else if (!room.value) explore()
+}
 const firstBriefing = ref(false)
 const desk = ref<InstanceType<typeof TrafficPanel>>()
 const selected = ref<RequestId>(props.region.traffic?.seeds.accepted || props.region.traffic?.gate?.messages[0]?.ack ? 'seeds' : 'gate')
@@ -54,11 +70,15 @@ const highlight = computed<Target>(() => {
   if (home.value && signed(props.region)) return 'log'
   if (home.value && props.region.echo?.completedAt && !props.region.watch) return 'ev'
   if (home.value) return props.region.trial && !props.region.controller.fixed ? 'exit' : 'radio'
-  if (props.region.relay) return 'exit'
+  if (props.region.relay && online(props.region)) return 'exit'
   return online(props.region) ? 'radio' : 'bench'
 })
 const arrival = computed(() => {
   if (inspection.value) return inspection.value
+  if (!home.value && props.region.relay && online(props.region))
+    return 'Riverbend answered through Alder. The downhill trail leads back to Northlight.'
+  if (!home.value && props.region.controller.fixed && !online(props.region))
+    return 'The new return strap is in place. The controller is switched off.'
   if (!home.value) return online(props.region)
     ? 'The relay holds. On the case beside the trail, the portable set is ready for a call.'
     : 'Wind tugs at the tower stays. The relay is silent. '+(props.region.home?.meter ? 'Your bench meter is in the pack.' : 'Borrow the meter in the cabinet.')
@@ -73,10 +93,12 @@ watchPostEffect(() => {
   if (reviewAvailable(props.region)) reviewShown.value = true
 })
 function explore() {
+  const target = instrument.value
+  reading.value = false
   if (home.value) emit('change',dispatch(props.region,'shack'))
   inspection.value = ''
   room.value = true
-  nextTick(() => document.querySelector<HTMLButtonElement>('.world .target')?.focus())
+  nextTick(() => scene.value?.returnFocus(target))
 }
 async function trafficDesk() {
   await act('radio')
@@ -206,11 +228,8 @@ async function act(action:Operation) {
   const next = dispatch(props.region,action)
   const wasRoom = room.value
   if (action === 'rest' || action === 'join' || action === 'postpone') inspection.value = ''
-  if (action === 'travel') {
-    room.value = true
-    inspection.value = ''
-  } else if (action === 'radio' || action === 'workbench') room.value = false
-  if (action === 'depot' || action === 'shack') {
+  if (action === 'radio' || action === 'workbench') room.value = false
+  if (action === 'travel' || action === 'depot' || action === 'shack') {
     room.value = true
     inspection.value = ''
   }
@@ -225,6 +244,7 @@ async function act(action:Operation) {
     result?.focus({preventScroll:true})
     result?.scrollIntoView({block:'nearest'})
   } else if (moved || (focused && !focused.isConnected && document.activeElement === document.body)) {
+    reading.value = false
     jump(title.value)
   }
 }
@@ -245,20 +265,41 @@ async function act(action:Operation) {
   <WatchPanel v-else-if="region.watch?.open" :region="region" @change="watchChange" @checkpoint="emit('checkpoint')" />
   <EchoPanel :region="region" :account="account" :briefing="firstBriefing" v-else-if="region.echo && region.echo.view !== 'closed'" :echo="region.echo" :minute="region.minute" @act="investigate" />
   <ClosingRound v-else-if="ending && home" :region="region" @change="emit('change',$event)" @leave="ending=false; explore()" />
-  <main v-else class="wrap regional" :class="[{exploring:room},region.site,dayPart(region.minute)]">
+  <main v-else class="wrap regional habitat" @keydown.esc="leaveView" :class="[{exploring:room},region.site,dayPart(region.minute)]">
     <article>
-      <WorldScene v-if="room" :key="region.site" :place="home ? 'Northlight' : 'Ridge'" :minute="region.minute"
+      <WorldScene ref="scene" :approach="room ? undefined : instrument" :key="region.site" :place="home ? 'Northlight' : 'Ridge'" :minute="region.minute"
         :signed="signed(region)" :settled="home" :rest-label="'Rest until '+localTime(nextMorning(region.minute))"
-        :exit-label="home ? 'Trailhead to Alder Ridge · 30 min' : 'Downhill trail to Northlight · 30 min'"
+        :exit-label="(home ? 'Trailhead to Alder Ridge' : 'Downhill trail to Northlight')+' · '+ridgeMinutes+' min'"
         :highlight="highlight" :live="home || online(region)" @use="inspect">
         <template v-if="home" #layers><DeskMarks :region="region" /></template>
         <span class="mono" aria-live="polite">{{ dayPart(region.minute) }} · {{ localTime(region.minute) }}</span>
         <template #name><h2 ref="title" tabindex="-1">{{ home ? 'Northlight Shack' : 'Alder Ridge' }}</h2></template>
       </WorldScene>
       <WorkBoard v-if="home && room" ref="board" :region="region" @act="act" @traffic="selected=$event; trafficDesk()" />
+      <div v-if="!room" class="return-strip">
+        <button @click="explore">← Look around</button>
+        <h2 ref="title" tabindex="-1"><MapPin /> {{ home ? 'Northlight Shack' : 'Alder Ridge' }}</h2>
+        <span class="mono">{{ localTime(region.minute) }}</span>
+        <button @click="showNotes">Route &amp; plate</button>
+      </div>
+      <RegionalRadio v-if="!room && region.view === 'radio'" v-model:revealed="revealed" :region="region" @act="act">
+        <SettlementRadio v-if="region.neighbors" :region="region" @change="emit('change',$event)" />
+        <TrafficPanel v-if="region.completedAt" ref="desk" v-model="selected" :region="region"
+          @act="emit('change',dispatch(region,$event))" @controls="jump(title)" />
+      </RegionalRadio>
+      <ControllerPanel v-else-if="!room && region.view === 'repair'" :controller="region.controller" @act="act" />
+      <template v-else-if="!room">
+        <BenchPanel :bench="region.lab" @operate="act({lab:$event})" @done="act('radio')" />
+        <section class="speech">
+          <h2>Practice supply</h2>
+          <p>This bench is separate from the live station. Change the load or start a fresh repair.</p>
+          <div class="actions"><button @click="act('reset-lab')">Reset practice circuit</button></div>
+        </section>
+      </template>
       <section class="station-bar">
         <template v-if="room">
-          <div class="eyebrow">{{ identity?.name || 'Northlight' }} · {{ current }} · {{ online(region) ? 'Relay online' : 'Relay offline' }}</div>
+          <div class="eyebrow">{{ identity?.name || (home ? 'Northlight' : 'Alder Ridge') }} · {{ current }} · {{ online(region) ? 'Relay online' : 'Relay offline' }}</div>
+          <span v-if="home && region.relay" class="sr">Riverbend contact logged via Alder · {{ localTime(region.relay.minute) }}</span>
           <p ref="arrivalLine" aria-live="polite">{{ arrival }}</p>
           <p v-if="home && region.quarry?.stores">{{ boxStatus(region) }}</p>
           <p v-if="home" class="slate">
@@ -267,11 +308,6 @@ async function act(action:Operation) {
             <span v-if="identity?.reason">{{ reasons[identity.reason] }}</span>
           </p>
         </template>
-        <div v-else class="row">
-          <h2 ref="title" tabindex="-1"><MapPin /> {{ home ? 'Northlight Shack' : 'Alder Ridge' }}</h2>
-          <span class="mono">{{ localTime(region.minute) }}</span>
-          <button @click="explore">← Look around</button>
-        </div>
         <button v-if="home && room && region.echo?.visited && !region.watch"
           @click="investigate('open')">
           The Blank Column ·
@@ -290,8 +326,8 @@ async function act(action:Operation) {
           <button v-else-if="!room" @click="emit('open','Logbook')">Read your signed log</button>
         </section>
         <div class="actions">
-          <button :aria-pressed="!room && region.view === 'radio'" @click="act('radio')"><RadioTower /> Radio</button>
-          <button v-if="!room || !home" :aria-pressed="!room && region.view !== 'radio'" @click="act('workbench')"><Wrench /> {{ home ? 'Workbench' : 'Controller' }}</button>
+          <button v-if="!room" :aria-pressed="region.view === 'radio'" @click="act('radio')"><RadioTower /> Radio</button>
+          <button v-if="!room" :aria-pressed="region.view !== 'radio'" @click="act('workbench')"><Wrench /> {{ home ? 'Workbench' : 'Controller' }}</button>
           <button v-if="region.completedAt && (room || region.view === 'radio')" :class="{primary:!region.echo}" @click="trafficDesk">
             <RadioTower /> Traffic desk
           </button>
@@ -308,32 +344,20 @@ async function act(action:Operation) {
           <button v-if="home && exchangeTime(region)" @click="investigate('open')">
             <Map /> {{ region.echo ? 'Reopen investigation' : 'Talk to Ev · Echoes of Yesterday' }}
           </button>
-          <button @click="act('travel')"><Truck /> {{ home ? 'Ride to Alder Ridge' : 'Return to Northlight' }} · 30 min</button>
+          <button :key="region.site" @click="act('travel')"><Truck /> {{ home ? 'Ride to Alder Ridge' : 'Return to Northlight' }} · {{ ridgeMinutes }} min</button>
         </div>
         <p v-if="home && region.echo?.completedAt" class="live">Chronology filed. The receiver kit and training pass are available in the investigation.</p>
-        <div class="compact row">
-          <span>{{ current }}</span>
-          <button class="quiet" @click="jump(notes)">Route &amp; plate</button>
+        <div class="tools">
+          <span v-if="region.completedAt" class="mono live">Free exploration</span>
+          <button v-if="room" class="quiet" @click="showNotes">Route &amp; plate</button>
+          <button v-if="!room || !home" class="quiet" @click="emit('open','Basin map')"><Map /> Basin map</button>
+          <slot :room="room" />
         </div>
       </section>
-      <RegionalRadio v-if="!room && region.view === 'radio'" v-model:revealed="revealed" :region="region" @act="act">
-        <SettlementRadio v-if="region.neighbors" :region="region" @change="emit('change',$event)" />
-        <TrafficPanel v-if="region.completedAt" ref="desk" v-model="selected" :region="region"
-          @act="emit('change',dispatch(region,$event))" @controls="jump(title)" />
-      </RegionalRadio>
-      <ControllerPanel v-else-if="!room && region.view === 'repair'" :controller="region.controller" @act="act" />
-      <template v-else-if="!room">
-        <BenchPanel :bench="region.lab" @operate="act({lab:$event})" @done="act('radio')" />
-        <section class="speech">
-          <h2>Practice supply</h2>
-          <p>This bench is separate from the live station. Change the load or start a fresh repair.</p>
-          <div class="actions"><button @click="act('reset-lab')">Reset practice circuit</button></div>
-        </section>
-      </template>
     </article>
-    <aside ref="notes" tabindex="-1" aria-label="Regional field notes">
+    <aside v-if="reading" ref="notes" tabindex="-1" aria-label="Regional field notes">
       <section class="mission">
-        <div class="eyebrow" aria-live="polite">{{ region.completedAt ? 'Free exploration' : 'Active mission' }}</div>
+        <button @click="closeNotes">← Back to controls</button>
         <h1>The Regional Network</h1>
         <p v-if="region.echo?.completedAt" class="live">The Bellweather records are in your logbook.<span v-if="!home"> Return to Northlight to use the recovered instruments.</span></p>
         <p v-else-if="exchangeTime(region)" class="live">{{ home ? 'The basin map has roads to Millcross and Riverbend. Ev has a lead on the Bellweather records. Open the investigation at the station.' : 'Return to Northlight to check in with Ev.' }}</p>
@@ -348,7 +372,6 @@ async function act(action:Operation) {
             <i><Check v-if="task.done" /></i>{{ task.name }}<span v-if="task.done" class="sr"> complete</span>
           </li>
         </ol>
-        <button v-if="!room || !home" @click="emit('open','Basin map')"><Map /> Basin map</button>
       </section>
       <section class="status">
         <h2>Alder service plate</h2>
@@ -367,9 +390,7 @@ async function act(action:Operation) {
         <p>Riverbend listens for {{ windowText('Riverbend') }}. {{ simplexWindowText() }}</p>
         <p>Millcross listens on simplex for {{ windowText('Millcross') }}.</p>
         <p class="mono">FM · Local time · Simulation only</p>
-        <button class="compact" @click="jump(title)">Back to controls</button>
       </section>
-      <slot :room="room" />
     </aside>
   </main>
 </template>
@@ -378,22 +399,30 @@ async function act(action:Operation) {
 .handover { margin-block:12px; padding-left:16px; border-left:3px solid #be9254 }
 .handover button { margin-top:8px }
 .slate { display:flex; flex-wrap:wrap; gap:12px; align-items:center; color:var(--green) }
-.regional { align-items:start }
-.world h2 { font-size:clamp(22px,2.8vw,42px); scroll-margin-top:24px }
-.exploring .station-bar { background:linear-gradient(#152630,#111c24); border-top:2px solid #ca924f }
-.exploring .station-bar p { font-size:19px; margin-top:8px }
-.compact { display:none }
-@media(max-width:950px) {
-  .compact { display:flex; margin-top:12px; font-size:15px; color:var(--green) }
-  .station-bar .compact button { padding:4px; font-size:15px; flex:none }
-  .station-bar .compact span { color:var(--gold) }
-
+.world h2 { font-size:clamp(22px,2.8vw,42px); scroll-margin-top:96px }
+.return-strip,.tools { display:flex; flex-wrap:wrap; align-items:center; gap:7px 14px }
+.return-strip { padding:10px 16px; background:#0b171ded; border-bottom:1px solid #a7825c; border-radius:9px 9px 0 0 }
+.return-strip h2 { font-size:22px; scroll-margin-top:96px }
+.return-strip button { color:#ffe1ad; background:#131f24; border-color:#746045; padding:7px 12px }
+.return-strip button:last-child { margin-left:auto }
+.tools { margin-top:8px; color:var(--muted) }
+.habitat aside { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr)); align-items:start; padding:12px; max-width:1024px; margin:0 auto }
+.exploring .station-bar { padding:16px max(4%,calc((100% - 1180px)/2)); background:linear-gradient(#17252b,#0d181f); border-top:2px solid #ca924f }
+.exploring .station-bar p { font-size:18px; margin-top:7px }
+.exploring .station-bar .slate { font-size:16px }
+@media(max-width:640px){
+  .return-strip { gap:4px; padding:6px 9px; justify-content:space-between }
+  .return-strip button:last-child { margin-left:0 }
+  .return-strip h2 { font-size:19px; scroll-margin-top:185px }
+  .return-strip h2 svg { display:none }
+  .return-strip .mono { order:4 }
+  .return-strip button { font-size:14px; padding:6px }
 }
 .station-bar { background:linear-gradient(115deg,#283b48,#19242e); padding:20px clamp(17px,2.2vw,34px); border-bottom:1px solid var(--line) }
 .station-bar .row { flex-wrap:wrap }
 .station-bar .actions { margin-top:15px; gap:8px }
 .station-bar button { padding:9px 12px }
-.station-bar span,.status p { color:#c1d1db }
+.station-bar span:not(.live),.status p { color:#c1d1db }
 .station-bar h2 svg { color:var(--gold) }
 h1 { margin-bottom:12px }
 ol { grid-template-rows:repeat(4,auto); margin:15px 0; padding-top:10px }

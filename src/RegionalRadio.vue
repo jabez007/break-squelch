@@ -75,9 +75,9 @@ function value(event: Event) {
 
 <template>
   <section class="instrument">
-    <div class="row face site-banner" :class="{shack:region.site==='Northlight'}" :style="{backgroundImage:'linear-gradient(90deg,#081318ec,var(--fade,#08131833 70%),#081318a6),url('+places[region.site].art+')'}">
+    <div class="row face" :class="{'site-banner':onWatch,shack:onWatch && region.site==='Northlight'}" :style="onWatch && {backgroundImage:'linear-gradient(90deg,#081318ec,var(--fade,#08131833 70%),#081318a6),url('+places[region.site].art+')'}">
       <h2><Radio /> VHF station</h2>
-      <span class="mono">{{ places[region.site].name }}</span>
+      <span v-if="onWatch" class="mono">{{ places[region.site].name }}</span>
       <button :disabled="silent" :aria-pressed="monitor && !silent" @click="monitor=!monitor">Hiss</button>
       <button v-if="!onWatch" @click="emit('act','wait')"><Clock /> Next watch · {{ next }}</button>
     </div>
@@ -169,6 +169,8 @@ function value(event: Event) {
 </template>
 
 <style scoped>
+.face:not(.site-banner) { padding:0; justify-content:flex-start }
+.face:not(.site-banner) h2 { margin-right:auto }
 .face { background-size:cover; background-position:50% 49%; padding:16px; border-radius:6px; color:white; text-shadow:0 1px 3px #000 }
 .lamp { color:#bed1d4; margin-top:6px }
 .lamp.lit { color:var(--green) }

@@ -28,7 +28,7 @@ test('The driver and the landing clerk leave separate marks after a radio bookin
   await expect(page.getByRole('button',{name:'Stop playback'})).toHaveCount(0)
   await take('Resume collection','Plan next trip','Visit Riverbend','Speak to Nia','What needs','Keep talking',
     'Plan a fallback','Return to Northlight','Use transceiver','Riverbend 146')
-  const watch = () => page.locator('.site-banner button').filter({hasText:'Next watch'}).click()
+  const watch = () => page.getByRole('button',{name:/^Next watch · \d\d:\d\d/}).click()
   await watch()
   await expect(page.getByRole('button',{name:'Identify and ask'})).toHaveCount(0)
   await take('Listen for Riverbend','Millcross 146')

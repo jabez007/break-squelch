@@ -26,7 +26,7 @@ import InvestigationJournal from './InvestigationJournal.vue'
 import TrafficLog from './TrafficLog.vue'
 import { dispatch } from './traffic.ts'
 import { dayPart, nextMorning, reviewLog } from './home.ts'
-import { regionalPractice, startRegion, type Region } from './region.ts'
+import { regionalPractice, ridgeMinutes, startRegion, type Region } from './region.ts'
 import { practice, supportLabels } from './learning.ts'
 import { circuit } from './bench.ts'
 import { headings, routeRequest } from './story.ts'
@@ -47,8 +47,20 @@ const mission = ref<HTMLElement>()
 const place = computed(() => location(game.value))
 const trail = ref('')
 watch(place,(to,from) => {
-  if (ready.value) trail.value = places[from].name+' → '+places[to].name
+  if (ready.value && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    trail.value = places[from].name+' → '+places[to].name
 },{flush:'sync'})
+// The journey is already committed. Dismissing its caption never travels again.
+watch(trail,(caption,_,cleanup) => {
+  if (!caption) return
+  const skip = () => { trail.value = '' }
+  document.addEventListener('keydown',skip)
+  document.addEventListener('pointerdown',skip)
+  cleanup(() => {
+    document.removeEventListener('keydown',skip)
+    document.removeEventListener('pointerdown',skip)
+  })
+})
 const daylight = computed(() => ['Morning','Afternoon'].includes(dayPart(game.value.region?.minute ?? game.value.minute)))
 const audio = useAudio(place,daylight)
 provide(mixerKey,audio)
@@ -60,6 +72,7 @@ function replay(clip:Cue) {
   audio.stopPlayback()
   cue.value = clip
 }
+const scene = ref<InstanceType<typeof WorldScene>>()
 const inRoom = ref(false)
 const room = computed(() => inRoom.value || ([0,5,7].includes(game.value.step) && !game.value.testing))
 const focusPoint = computed<Target>(() => {
@@ -70,7 +83,7 @@ const focusPoint = computed<Target>(() => {
 })
 function returnToScene() {
   inRoom.value = true
-  nextTick(() => mission.value?.querySelector<HTMLButtonElement>('.target')?.focus())
+  nextTick(() => scene.value?.returnFocus(focusPoint.value))
 }
 function resume() {
   inRoom.value = false
@@ -226,29 +239,24 @@ async function restore(next = newGame()) {
   <Broadcast v-if="cue" :cue="cue" :audio="audio" @done="cue=undefined" />
   <p v-if="warning" role="alert" class="wrap feedback">{{ warning }}</p>
   <RegionalPanel v-if="game.region" :key="restored" ref="stationPanel" v-slot="{room:atScene}" :account="account" :region="game.region" @change="regional" @open="open" @checkpoint="open('Technician checkpoint')">
-    <section class="mission first-call">
-      <div class="eyebrow">{{ localTime(game.minute) }}</div>
-      <h2>First Contact</h2>
+    <div class="first-call actions">
       <p v-if="account" ref="reply" tabindex="-1">Rowan Hale · “{{ account.text }}”</p>
-      <template v-else>
-        <p>Revisit your first call with Millcross.</p>
-        <button @click="revisitCall">Ask Rowan about the Silence</button>
+      <button v-else class="quiet" @click="revisitCall">Ask Rowan about the Silence</button>
+      <template v-if="game.region.site === 'Northlight'">
+        <button v-if="!atScene" class="quiet" @click="open('Handwritten log')"><Notebook /> Ev's log</button>
+        <button class="quiet" @click="open('Wall clock')"><Clock /> Wall clock</button>
       </template>
-      <div v-if="game.region.site === 'Northlight'" class="actions">
-        <button v-if="!atScene" @click="open('Handwritten log')"><Notebook /> Ev's log</button>
-        <button @click="open('Wall clock')"><Clock /> Wall clock</button>
-      </div>
-    </section>
+    </div>
   </RegionalPanel>
-  <main v-else class="wrap" :class="{ exploring:room }">
+  <main v-else class="wrap habitat" :class="{ exploring:room }" @keydown.esc="!room && returnToScene()">
     <article ref="mission">
-      <WorldScene v-if="room" :key="place" :place="place" :minute="game.minute" :highlight="focusPoint"
+      <WorldScene ref="scene" :approach="room ? undefined : focusPoint" :key="place" :place="place" :minute="game.minute" :highlight="focusPoint"
         :exit-label="!game.away && game.step===5 && game.packed ? 'Trailhead to Larch Depot · 25 min' : undefined"
         :hidden="game.away ? (game.microphone ? ['mic','tester'] : game.testing || !circuit(game.field).amps ? ['mic'] : ['tester']) : []"
         :live="powered && !game.away" @use="interact">
         <button v-if="!game.away" aria-label="Wall clock" @click="open('Wall clock')"><Clock /> {{ localTime(game.minute) }}</button>
       </WorldScene>
-      <button v-else class="back quiet" @click="returnToScene">← Back to {{ game.away ? 'Larch Depot' : 'Northlight' }}</button>
+      <button v-if="!room" class="back" @click="returnToScene">← Back to {{ game.away ? 'Larch Depot' : 'Northlight' }}</button>
       <RadioPanel v-if="!room && [3,4,6].includes(game.step)" :audio="audio" :game="game" @act="act" />
       <BenchPanel v-else-if="!room" :bench="game.testing ? game.field : game.bench" @operate="act({ bench: $event })" @done="act('continue')" />
       <section class="speech">
@@ -283,31 +291,34 @@ async function restore(next = newGame()) {
         </div>
       </section>
     </article>
-    <aside>
-      <section class="mission">
-        <div class="eyebrow"><Crosshair /> {{ game.step === 7 ? 'Contact established' : 'Active mission' }}</div>
-        <h1>First Contact</h1>
-        <ol>
-          <li v-for="(task, index) in objectives" :key="task" :class="{ past: index < game.step }"
-              :aria-current="index === game.step ? 'step' : undefined">
-            <i><Check v-if="index < game.step" /></i>{{ task }}
-          </li>
-        </ol>
-      </section>
-      <section class="status">
-        <h2>Station status</h2>
-        <div><Zap /> Power <span :class="{ live: powered }">{{ powered ? '12 V' : 'Offline' }}</span></div>
-        <div><Radio /> Receiver <span :class="{ live: powered }">{{ powered ? 'Online' : 'Offline' }}</span></div>
-        <div><Mic /> Microphone <span :class="{live: game.connected}">{{ game.connected ? 'Connected' : game.microphone ? 'In pack' : 'Damaged' }}</span></div>
-      </section>
-    </aside>
+    <details class="fieldbook">
+      <summary>Station status &amp; First Contact notes</summary>
+      <aside>
+        <section class="mission">
+          <div class="eyebrow"><Crosshair /> {{ game.step === 7 ? 'Contact established' : 'Active mission' }}</div>
+          <h1>First Contact</h1>
+          <ol>
+            <li v-for="(task, index) in objectives" :key="task" :class="{ past: index < game.step }"
+                :aria-current="index === game.step ? 'step' : undefined">
+              <i><Check v-if="index < game.step" /></i>{{ task }}
+            </li>
+          </ol>
+        </section>
+        <section class="status">
+          <h2>Station status</h2>
+          <div><Zap /> Power <span :class="{ live: powered }">{{ powered ? '12 V' : 'Offline' }}</span></div>
+          <div><Radio /> Receiver <span :class="{ live: powered }">{{ powered ? 'Online' : 'Offline' }}</span></div>
+          <div><Mic /> Microphone <span :class="{live: game.connected}">{{ game.connected ? 'Connected' : game.microphone ? 'In pack' : 'Damaged' }}</span></div>
+        </section>
+      </aside>
+    </details>
   </main>
   <footer class="wrap row mono">
     <span>{{ warning ? 'Check save status' : status }}</span>
     <button v-if="offline.startsWith('Retry')" @click="install">{{ offline }}</button>
     <span v-else role="status">{{ offline }}</span>
   </footer>
-  <dialog ref="dialog" @close="!dialog?.open && (panel = '')" aria-labelledby="panel-title">
+  <dialog ref="dialog" :class="{ atlas:panel==='Basin map' }" @close="!dialog?.open && (panel = '')" aria-labelledby="panel-title">
     <div class="row">
       <h2 id="panel-title" ref="panelTitle" tabindex="-1">{{ panel }}</h2>
       <button aria-label="Close" @click="dialog?.close()"><X /></button>
@@ -340,10 +351,11 @@ async function restore(next = newGame()) {
     <p v-else-if="panel === 'Workbench'">Receiver supply · {{ powered ? '12 V' : 'No power' }}. {{ mentor(game) }}</p>
     <p v-else-if="panel === 'Transceiver'">{{ powered ? 'Receiver online. ' + mentor(game) : 'The dial is dark. Check the power supply on the workbench.' }}</p>
     <template v-else-if="panel === 'Basin map'">
-      <BasinMap @travel="dialog?.close(); stationPanel?.travel($event)" :region="game.region" @pack="regional(dispatch(game.region!,'pack-meter'))" :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site" />
-      <button v-if="game.region && !town(game.region) && game.region.view!=='Quarry'" @click="dialog?.close(); stationPanel?.depart()">
-        {{ game.region.site === 'Ridge' ? 'Return to Northlight' : 'Depart for Alder Ridge' }} · 30 min
-      </button>
+      <BasinMap @travel="dialog?.close(); stationPanel?.travel($event)" :region="game.region" @pack="regional(dispatch(game.region!,'pack-meter'))" :evidence="game.evidence" :recovered="game.microphone" :linked="game.region?.relay?.site" :direct="game.region?.direct?.site">
+        <button v-if="game.region && !town(game.region) && game.region.view!=='Quarry'" class="primary" @click="dialog?.close(); stationPanel?.depart()">
+          {{ game.region.site === 'Ridge' ? 'Return to Northlight' : 'Depart for Alder Ridge' }} · {{ ridgeMinutes }} min
+        </button>
+      </BasinMap>
       <button v-if="game.region?.site==='Northlight' && !town(game.region) && game.region.view!=='Quarry'" @click="dialog?.close(); stationPanel?.depot()">Revisit Larch Depot · 25 min each way</button>
       <button v-if="game.step === 5 && !game.away" @click="dialog?.close(); act(game.packed ? 'travel' : 'pack')">{{ game.packed ? 'Depart for Larch Depot' : 'Pack for the trail' }}</button>
     </template>

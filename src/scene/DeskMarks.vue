@@ -1,11 +1,23 @@
 <script setup lang="ts">
 import type { Region } from '../region.ts'
+import { localTime } from '../schedule.ts'
 import { signed } from '../toolkit/book.ts'
 defineProps<{region:Region}>()
 </script>
 
 <template>
   <svg viewBox="0 0 580 242" aria-hidden="true" class="marks">
+    <!-- A paper log of the first call survives a later loss of power. -->
+    <g v-if="region.relay" class="contact-slip" transform="translate(280 9) rotate(4)">
+      <rect x="2" y="2" width="84" height="37" fill="#10090480"/>
+      <path d="M0 0h84v34l-4 3H0z" fill="#f3d399" stroke="#5e3716"/>
+      <path d="M4 14h76M4 24h76" stroke="#926933" stroke-width=".5"/>
+      <text x="6" y="11" class="ink">RIVERBEND</text>
+      <text x="6" y="21">VIA ALDER</text>
+      <text x="6" y="32">{{ localTime(region.relay.minute) }}</text>
+      <path d="M69 16l4 4 6-9" fill="none" stroke="#266146" stroke-width="2"/>
+      <circle cx="42" cy="1" r="3" fill="#a43e24" stroke="#562918"/>
+    </g>
     <!-- Pencil marks follow the folded map and the edge of the bench. -->
     <g transform="matrix(1 -.12 .5 .54 103 216)">
       <path d="M12 12L65 8" stroke="#883821" stroke-width="3"/>
@@ -44,4 +56,6 @@ defineProps<{region:Region}>()
 <style scoped>
 .marks { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
 text { font:700 6px var(--mono); letter-spacing:1px }
+.contact-slip text { letter-spacing:0; font-size:6px }
+.contact-slip .ink { fill:#83341c; letter-spacing:1px; font-size:8px }
 </style>

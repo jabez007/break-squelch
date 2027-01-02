@@ -5,7 +5,7 @@ import { dayPart } from '../home.ts'
 import { localTime } from '../schedule.ts'
 import { places, type Place, type Target } from './places.ts'
 
-const props = defineProps<{ place:Place, minute:number, highlight?:Target, hidden?:Target[], settled?:boolean, signed?:boolean, restLabel?:string, live?:boolean, exitLabel?:string }>()
+const props = defineProps<{ place:Place, approach?:Target, minute:number, highlight?:Target, hidden?:Target[], settled?:boolean, signed?:boolean, restLabel?:string, live?:boolean, exitLabel?:string }>()
 const emit = defineEmits<{ use:[id:Target] }>()
 const scene = computed(() => places[props.place])
 const objects = computed(() => scene.value.points
@@ -14,6 +14,17 @@ const objects = computed(() => scene.value.points
   .map(p => p.id === 'rest' && props.restLabel ? {...p,label:props.restLabel} : p)
   .filter(p => !props.hidden?.includes(p.id))
   .map(p => p.id === 'exit' && props.exitLabel ? {...p,label:props.exitLabel} : p))
+// The camera and input use one set of coordinates, even after resizing.
+const aim = computed(() => scene.value.points.find(p => p.id === props.approach))
+const surface = ref<HTMLElement>()
+function returnFocus(id:Target) {
+  const root = surface.value!
+  const button = root.querySelector<HTMLButtonElement>('[data-object="'+id+'"]') ?? root.querySelector<HTMLButtonElement>('.target')
+  button?.focus({preventScroll:true})
+  root.scrollIntoView({block:'start'})
+  button?.scrollIntoView({block:'nearest'})
+}
+defineExpose({returnFocus})
 const suggested = computed(() => objects.value.find(p => p.id === props.highlight))
 const list = ref(false)
 const failed = ref(false)
@@ -24,20 +35,22 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
 </script>
 
 <template>
-  <section class="world" :class="[place,dayPart(minute),{paused}]" :aria-label="'Explore ' + scene.name">
-    <div v-if="!failed" class="painting">
+  <section ref="surface" class="world" :class="[place,dayPart(minute),{paused,approach:aim}]" :aria-hidden="aim ? true : undefined" :aria-label="'Explore ' + scene.name">
+    <div v-if="!failed" class="painting" :style="aim && {'--x':aim.x+'%','--y':aim.y+'%'}">
       <img :src="scene.art" :alt="scene.alt" width="1942" height="809" fetchpriority="high" @error="failed=true">
       <div v-if="place==='Northlight' || place==='Depot' || place==='Ridge'" class="sky" :style="{'--art':'url('+scene.art+')'}" aria-hidden="true"></div>
       <div v-if="place==='Northlight' || place==='Depot'" class="panes" aria-hidden="true"></div>
       <slot name="layers" />
-      <div v-if="!list" class="markers" aria-hidden="true">
+      <div v-if="!list && !aim" class="markers" aria-hidden="true">
         <span v-for="(p,i) in objects" :key="p.id" :style="{left:p.x+'%',top:p.y+'%'}">{{ i+1 }}</span>
       </div>
       <div class="weather"></div>
+      <i v-if="place==='Northlight' && !live" class="unlit"></i>
+      <i v-if="place==='Ridge'" class="cabinet" :class="{energized:live}"></i>
       <i v-if="live" class="lamp"></i>
     </div>
     <p v-else role="status">Illustration unavailable. {{ scene.alt }}</p>
-    <div class="ident">
+    <div v-if="!aim" class="ident">
       <div><slot name="name"><strong>{{ scene.name }}</strong></slot><slot><span class="mono">{{ localTime(minute) }}</span></slot>
         <span v-if="suggested && !list && !failed" class="suggested" aria-hidden="true"><component :is="suggested.icon" />{{ suggested.label }}</span>
       </div>
@@ -45,8 +58,8 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
         <Scan v-if="list" /><List v-else /> {{ list ? 'Show hotspots' : 'List actions' }}
       </button>
     </div>
-    <div :class="list || failed ? 'actions' : 'pins'">
-      <button v-for="p in objects" :key="p.id" :class="{ target:highlight===p.id }"
+    <div v-if="!aim" :class="list || failed ? 'actions' : 'pins'">
+      <button v-for="p in objects" :key="p.id" :data-object="p.id" :class="{ target:highlight===p.id }"
         :style="{ left:p.x+'%',top:p.y+'%' }" :aria-label="p.label" @click="emit('use',p.id)">
         <component :is="p.icon" /><span :class="{ right:p.x>68, below:p.y<35 }">{{ p.label }}</span>
       </button>
@@ -137,7 +150,7 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
 .painting::after { content:''; position:absolute; inset:0; background:linear-gradient(#081320aa,transparent 26%,transparent 78%,#08121a77) }
 .ident { display:flex; justify-content:space-between; align-items:start; gap:6px; padding:clamp(9px,1.6vw,24px); text-shadow:0 2px 6px #000 }
 .painting + .ident { z-index:1; position:absolute; inset:0 0 auto }
-.ident :slotted(button) { background:#0b1821bd; font:500 12px var(--mono); padding:4px 8px; min-height:34px; margin-top:3px }
+.ident :slotted(button) { background:#0b1821bd; font:500 12px var(--mono); padding:4px 8px; min-height:44px; margin-top:3px }
 .ident strong { font:700 clamp(22px,2.8vw,42px)/1 var(--title); display:block }
 .ident button,.pins button { background:#0b1821dd; border:1px solid #ffe1a88c; color:#fff0cd; box-shadow:0 2px 9px #0006 }
 .ident button { padding:6px 12px }
@@ -156,23 +169,26 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
 .weather { position:absolute; inset:0; pointer-events:none }
 .Bellweather .weather { background:repeating-linear-gradient(107deg,transparent 0 17px,#dff7ff30 18px,transparent 19px 31px); width:42%; height:20%; mask-image:linear-gradient(black,transparent) }
 @media(prefers-reduced-motion:no-preference){
-  .painting { animation:arrive .65s ease-out }
-  .painting::after { animation:curtain .78s ease-out }
-  @keyframes curtain { from { box-shadow:inset 0 0 80px 50px #050a10 } }
+  /* Enter a site once. Changing tools must not restart the arrival fade. */
+  .world { animation:arrive .48s ease-out }
   .lamp { animation:blink 2s ease infinite alternate }
   .weather { background:radial-gradient(ellipse at 20% 25%,#ffb54820,transparent 41%); animation:glow 5s ease-in-out infinite alternate }
+  /* Keep the lamp animated without blending a moving wash over the entire filtered window. */
+  .Northlight .weather { animation:none; opacity:.6 }
   .Ridge .weather,.Depot .weather { background:radial-gradient(ellipse at 50% 50%,#bceaff24,transparent 40%); animation:drift 14s ease-in-out infinite alternate }
   .Bellweather .weather { animation:rain 1s linear infinite }
-  .paused * { animation-play-state:paused }
+  .world.paused,.world.paused * { animation-play-state:paused }
 }
 @keyframes blink { to { opacity:.4 } }
-@keyframes arrive { from { opacity:.2; transform:translateY(5px) } }
+@keyframes arrive { from { opacity:.2 } }
 @keyframes glow { to { opacity:.2 } }
 @keyframes drift { from { translate:-22% } to { translate:20% } }
 @keyframes rain { to { background-position:-32px 0 } }
 @media(max-width:960px){
   .suggested { display:flex; gap:6px; align-items:center; color:var(--gold); font-size:15px; margin-top:5px }
   .painting + .ident { position:static; align-items:center }
+  .ident :slotted(span) { display:block; font-size:12px }
+  .ident button { padding:6px 8px }
   .world { display:flex; flex-direction:column }
   .ident { order:-1 }
   .painting { aspect-ratio:1942/809 }
@@ -186,5 +202,53 @@ onUnmounted(() => document.removeEventListener('visibilitychange',visibility))
   .pins button svg { display:none }
   .pins button span { display:block; position:static; white-space:normal; color:inherit; background:none; padding:0 }
   .actions button,.ident button { min-height:44px }
+}
+
+/* Keep the painted device in the exposed part of the room beside the controls. */
+.world.approach { position:fixed; inset:0; overflow:hidden; pointer-events:none; z-index:-1 }
+.approach .painting {
+  position:absolute; width:max(164vw,310vh); left:21vw; top:50%;
+  translate:calc(0% - var(--x)) calc(0% - clamp(40%,var(--y),60%));
+}
+.approach::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,#09111225,#09111255 32%,#091112eb 80%) }
+.cabinet { position:absolute; left:13.8%; top:54%; width:5.4%; height:6%; background:#190d09c9; border:1px solid #402416; border-radius:2px }
+.cabinet.energized {
+  border:none;
+  background:radial-gradient(ellipse,#edffe0 0 8%,#73ffaecc 22%,#0dcb7799 42%,transparent 73%) 0 0 / 33.333% 100%;
+  filter:drop-shadow(0 0 4px #7cfda0);
+}
+.unlit { position:absolute; inset:58.5% 48.5% 33% 31.6%; background:#14191cba; backdrop-filter:grayscale(1); border-radius:2px }
+@media(prefers-reduced-motion:no-preference) {
+  .approach .painting { animation:approach .3s ease-out; transform-origin:var(--x) var(--y) }
+  @keyframes approach { from { transform:scale(.82); opacity:.45 } }
+}
+@media(max-width:960px) {
+  .approach .painting { width:172%; left:clamp(26%,var(--x),74%); top:calc(44px + 5vh); translate:calc(0% - var(--x)) calc(0% - var(--y)) }
+  :is(.Northlight,.Ridge) .pins { grid-template-columns:repeat(2,minmax(0,1fr)); padding:6px; gap:3px }
+  :is(.Northlight,.Ridge) .pins button { border-radius:3px; font-size:14px; gap:7px; border:0; border-bottom:1px solid #554732; box-shadow:none; min-height:45px }
+  :is(.Northlight,.Ridge) .pins button::before { color:var(--gold) }
+  :is(.Northlight,.Ridge) .pins button:is(.target,:hover,:focus-visible)::before { color:inherit }
+  .approach::after { background:linear-gradient(transparent 12vh,#091112 36vh) }
+  .ident button { font-size:14px }
+  .ident :slotted(button) { font-size:11px; gap:3px; padding-inline:5px }
+  .ident .suggested { font-size:14px }
+}
+@media(max-width:420px) {
+  .Northlight .markers span { width:18px; font-size:11px; line-height:16px }
+}
+@media(min-width:961px) and (pointer:fine) {
+  :is(.Ridge,.Northlight) .pins span { pointer-events:none }
+  :is(.Ridge,.Northlight) .pins button {
+    background:#141b1ed4; border-color:#f6d9a7; box-shadow:0 0 0 4px #07121a61,0 4px 15px #0009;
+  }
+  :is(.Ridge,.Northlight) .pins .target,
+  :is(.Ridge,.Northlight) .pins button:is(:hover,:focus-visible) {
+    background:#ffc881; color:#201609; box-shadow:0 0 0 4px #20191188,0 0 0 5px #ffdaa1,0 2px 12px #15140f;
+  }
+  :is(.Ridge,.Northlight) .pins .target span { display:block; color:#ffd399; box-shadow:0 3px 8px #0007 }
+  .pins:has(button:not(.target):is(:hover,:focus-visible)) .target span { display:none }
+  .Northlight .pins [data-object="bench"] span { bottom:126% }
+  .Northlight .pins :is([data-object="radio"],[data-object="log"]) span { bottom:auto; top:125% }
+  .Northlight .pins [data-object="exit"] span { right:0 }
 }
 </style>
